@@ -1,0 +1,36 @@
+import os
+from pathlib import Path
+
+from flask import Flask
+
+from backend.database import db
+from .modules.rezepte.api.routes import rezepte_api
+
+
+def create_app() -> Flask:
+    app = Flask(__name__)
+    app.url_map.strict_slashes = False
+
+    instance_path = app.instance_path
+    if instance_path is None:
+        raise RuntimeError("Das Flask-Instance-Verzeichnis fehlt.")
+
+    Path(instance_path).mkdir(parents=True, exist_ok=True)
+
+    database_uri = os.getenv("SQLALCHEMY_DATABASE_URI")
+    if not database_uri:
+        raise RuntimeError("SQLALCHEMY_DATABASE_URI fehlt.")
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = database_uri
+    db.init_app(app)
+
+    app.register_blueprint(rezepte_api)
+
+    @app.get("/")
+    def index():
+        return {
+            "name": "Brausteuerung Backend",
+            "api": "/api/v1",
+        }
+
+    return app

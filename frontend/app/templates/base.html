@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Brausteuerung{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+</head>
+<body>
+  <nav aria-label="Module">
+    <a href="{{ url_for('hardware.index') }}">Hardware</a>
+    <a href="{{ url_for('rezepte.index') }}">Rezepte</a>
+    <a href="{{ url_for('steuerung.index') }}">Steuerung</a>
+    <a href="{{ url_for('lagerhaltung.index') }}">Lagerhaltung</a>
+    <a href="{{ url_for('belegungsplanung.index') }}">Belegungsplanung</a>
+    <a href="{{ url_for('protokolle.index') }}">Protokolle</a>
+    <a href="{{ url_for('benutzer.index') }}">Benutzer</a>
+  </nav>
+  <main>{% block content %}{% endblock %}</main>
+</body>
+</html>
