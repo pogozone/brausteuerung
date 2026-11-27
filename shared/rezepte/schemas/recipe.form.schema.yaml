@@ -1,0 +1,339 @@
+$schema: http://json-schema.org/draft-04/schema#
+
+title: Rezept entwickeln
+type: object
+additionalProperties: false
+
+required:
+  - name
+
+properties:
+  name:
+    title: Rezeptname
+    type: string
+    minLength: 1
+    maxLength: 200
+    pattern: '\S'
+    propertyOrder: 10
+
+  version_name:
+    title: Versionsname
+    description: Ohne Angabe übernimmt die Anwendung den Rezeptnamen.
+    type: string
+    minLength: 1
+    maxLength: 200
+    pattern: '\S'
+    propertyOrder: 20
+
+  description:
+    title: Beschreibung
+    type: string
+    format: textarea
+    propertyOrder: 30
+
+  beer_style:
+    title: Bierstil
+    type: string
+    maxLength: 100
+    propertyOrder: 40
+
+  author_name:
+    title: Autor
+    type: string
+    maxLength: 200
+    propertyOrder: 50
+
+  change_note:
+    title: Änderungen dieser Version
+    type: string
+    format: textarea
+    propertyOrder: 60
+
+  batch_volume_l:
+    title: Ausschlagmenge in Litern
+    description: Optional. Dezimalpunkt verwenden, beispielsweise 20 oder 20.5.
+    type: string
+    pattern: '^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$'
+    not:
+      pattern: '^0(\.0+)?$'
+    propertyOrder: 70
+
+  target_original_extract_plato:
+    title: Zielstammwürze in °P
+    type: string
+    pattern: '^((0|[1-9][0-9]?)(\.[0-9]{1,2})?|100(\.0{1,2})?)$'
+    propertyOrder: 80
+
+  target_final_extract_plato:
+    title: Scheinbarer Restextrakt in °P
+    type: string
+    pattern: '^-?(0|[1-9][0-9]{0,2})(\.[0-9]{1,2})?$'
+    propertyOrder: 90
+
+  target_abv_percent:
+    title: Zielalkoholgehalt in Volumenprozent
+    type: string
+    pattern: '^((0|[1-9][0-9]?)(\.[0-9]{1,2})?|100(\.0{1,2})?)$'
+    propertyOrder: 100
+
+  target_bitterness_ibu:
+    title: Zielbittere in IBU
+    type: string
+    pattern: '^(0|[1-9][0-9]{0,3})(\.[0-9]{1,2})?$'
+    propertyOrder: 110
+
+  target_color_ebc:
+    title: Zielfarbe in EBC
+    type: string
+    pattern: '^(0|[1-9][0-9]{0,4})(\.[0-9]{1,2})?$'
+    propertyOrder: 120
+
+  assumed_brewhouse_efficiency_percent:
+    title: Angenommene Sudhausausbeute in Prozent
+    type: string
+    pattern: '^((0|[1-9][0-9]?)(\.[0-9]{1,2})?|100(\.0{1,2})?)$'
+    propertyOrder: 130
+
+  ingredients:
+    title: Zutaten
+    description: Zutaten unabhängig von ihrer späteren Verwendung erfassen.
+    type: array
+    minItems: 0
+    propertyOrder: 140
+    items:
+      $ref: "#/definitions/ingredient"
+
+  steps:
+    title: Brauschritte
+    description: Ablauf mit beliebig vielen Schritten und zugehörigen Zugaben.
+    type: array
+    minItems: 0
+    propertyOrder: 150
+    items:
+      $ref: "#/definitions/step"
+
+definitions:
+  ingredient:
+    title: Zutat
+    type: object
+    additionalProperties: false
+
+    required:
+      - position
+      - ingredient_type
+      - name
+      - amount
+      - unit
+
+    properties:
+      position:
+        title: Zutatenposition
+        description: Eindeutige Nummer innerhalb der Zutatenliste.
+        type: integer
+        minimum: 1
+        propertyOrder: 10
+
+      ingredient_type:
+        title: Kategorie
+        type: string
+        enum:
+          - malt
+          - hop
+          - yeast
+          - water
+          - sugar
+          - honey
+          - spice
+          - other
+        options:
+          enum_titles:
+            - Malz und Schüttung
+            - Hopfen
+            - Hefe
+            - Wasser
+            - Zucker
+            - Honig
+            - Kräuter und Gewürze
+            - Sonstiges
+        propertyOrder: 20
+
+      name:
+        title: Bezeichnung
+        type: string
+        minLength: 1
+        maxLength: 200
+        pattern: '\S'
+        propertyOrder: 30
+
+      amount:
+        title: Gesamtmenge
+        description: Dezimalpunkt verwenden, beispielsweise 3.8.
+        type: string
+        pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,4})?$'
+        not:
+          pattern: '^0(\.0+)?$'
+        propertyOrder: 40
+
+      unit:
+        title: Einheit
+        type: string
+        enum:
+          - kg
+          - g
+          - l
+          - ml
+          - piece
+        options:
+          enum_titles:
+            - Kilogramm
+            - Gramm
+            - Liter
+            - Milliliter
+            - Stück
+        propertyOrder: 50
+
+      alpha_acid_percent:
+        title: Alphasäure in Prozent
+        description: Nur bei Hopfen erforderlich, wenn damit gerechnet wird.
+        type: string
+        pattern: '^((0|[1-9][0-9]?)(\.[0-9]{1,2})?|100(\.0{1,2})?)$'
+        propertyOrder: 60
+
+      notes:
+        title: Hinweise zur Zutat
+        type: string
+        format: textarea
+        propertyOrder: 70
+
+  step:
+    title: Brauschritt
+    type: object
+    additionalProperties: false
+
+    required:
+      - position
+      - name
+      - step_type
+
+    properties:
+      position:
+        title: Schrittnummer
+        description: Bestimmt die Reihenfolge im Brauablauf.
+        type: integer
+        minimum: 1
+        propertyOrder: 10
+
+      name:
+        title: Bezeichnung
+        type: string
+        minLength: 1
+        maxLength: 200
+        pattern: '\S'
+        propertyOrder: 20
+
+      step_type:
+        title: Schrittart
+        description: >
+          Beispielsweise mash, decoction, lautering, boil, whirlpool,
+          cooling, fermentation, maturation oder packaging.
+        type: string
+        minLength: 1
+        maxLength: 30
+        pattern: '\S'
+        propertyOrder: 30
+
+      temperature_c:
+        title: Temperatur in °C
+        type: string
+        pattern: '^-?(0|[1-9][0-9]{0,3})(\.[0-9]{1,2})?$'
+        propertyOrder: 40
+
+      duration_minutes:
+        title: Dauer in Minuten
+        type: string
+        pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,2})?$'
+        propertyOrder: 50
+
+      completion_type:
+        title: Abschluss des Schrittes
+        type: string
+        default: manual
+        enum:
+          - manual
+          - duration
+          - measurement
+        options:
+          enum_titles:
+            - Manuelle Bestätigung
+            - Nach Ablauf der Dauer
+            - Nach Erreichen einer Messbedingung
+        propertyOrder: 60
+
+      completion_note:
+        title: Abschlussbedingung
+        description: Beispielsweise stabiler Restextrakt.
+        type: string
+        format: textarea
+        propertyOrder: 70
+
+      instructions:
+        title: Arbeitsanweisung
+        type: string
+        format: textarea
+        propertyOrder: 80
+
+      additions:
+        title: Zutatenzugaben
+        description: Teilmengen aus der bereits erfassten Zutatenliste.
+        type: array
+        minItems: 0
+        propertyOrder: 90
+        items:
+          $ref: "#/definitions/addition"
+
+  addition:
+    title: Zugabe
+    type: object
+    additionalProperties: false
+
+    required:
+      - position
+      - ingredient_position
+      - amount
+
+    properties:
+      position:
+        title: Zugabeposition
+        description: Eindeutige Nummer innerhalb dieses Schrittes.
+        type: integer
+        minimum: 1
+        propertyOrder: 10
+
+      ingredient_position:
+        title: Zutatenposition
+        description: Nummer der Zutat aus der Zutatenliste, keine Datenbank-ID.
+        type: integer
+        minimum: 1
+        propertyOrder: 20
+
+      amount:
+        title: Zugabemenge
+        description: Teilmenge in derselben Einheit wie die ausgewählte Zutat.
+        type: string
+        pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,4})?$'
+        not:
+          pattern: '^0(\.0+)?$'
+        propertyOrder: 30
+
+      addition_after_minutes:
+        title: Zugabe nach Minuten
+        description: Zeitpunkt ab Schrittbeginn. 0 bedeutet sofort.
+        type: string
+        pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,2})?$'
+        propertyOrder: 40
+
+      notes:
+        title: Hinweise zur Zugabe
+        type: string
+        format: textarea
+        propertyOrder: 50

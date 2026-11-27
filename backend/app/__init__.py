@@ -9,6 +9,11 @@ from .modules.rezepte.api.routes import rezepte_api
 
 def create_app() -> Flask:
     app = Flask(__name__)
+
+    app.config["SHARED_DIR"] = (
+        Path(__file__).resolve().parents[2] / "shared"
+    )
+
     app.url_map.strict_slashes = False
 
     instance_path = app.instance_path

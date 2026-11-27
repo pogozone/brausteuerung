@@ -1,9 +1,22 @@
-"""Flask-Weboberfläche mit moduleigenen Jinja-Blueprints."""
+import os
+from pathlib import Path
+
 from flask import Flask, redirect, url_for
 from .config import Config
 
 def create_app():
     app = Flask(__name__)
+
+    app.config["SHARED_DIR"] = (
+        Path(__file__).resolve().parents[2] / "shared"
+    )
+    backend_api_url = os.getenv("BACKEND_API_URL")
+
+    if not backend_api_url:
+        raise RuntimeError("BACKEND_API_URL fehlt in der Konfiguration.")
+
+    app.config["BACKEND_API_URL"] = backend_api_url.rstrip("/")
+
     app.config.from_object(Config)
     from .modules.hardware import blueprint as hardware_blueprint
     app.register_blueprint(hardware_blueprint)

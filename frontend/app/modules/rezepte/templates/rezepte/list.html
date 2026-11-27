@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Rezepte · Brausteuerung{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full lg:w-3/4" aria-labelledby="recipes-title">
+    <header class="mb-6">
+        <h1 id="recipes-title" class="text-2xl font-semibold tracking-tight">
+            Rezepte
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+            {{ recipes | length }}
+            {{ 'Rezept' if recipes | length == 1 else 'Rezepte' }}
+        </p>
+    </header>
+
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <table class="w-full min-w-[36rem] text-left text-sm">
+            <caption class="sr-only">
+                Vorhandene Rezepte, sortierbar nach Name und Erstellungsdatum
+            </caption>
+
+            <thead class="border-b border-slate-200 bg-slate-50 text-slate-600">
+                <tr>
+                    <th scope="col"
+                        aria-sort="ascending"
+                        class="px-6 py-4 text-left font-medium">
+                        <a href="?sort=name"
+                           data-sort="name"
+                           class="inline-flex items-center gap-2 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
+                            Name
+                            <span class="sort-indicator w-3" aria-hidden="true">↑</span>
+                        </a>
+                    </th>
+
+                    <th scope="col"
+                        aria-sort="none"
+                        class="whitespace-nowrap px-6 py-4 text-left font-medium">
+                        <a href="?sort=date"
+                           data-sort="date"
+                           class="inline-flex items-center gap-2 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
+                            Erstellt am
+                            <span class="sort-indicator w-3" aria-hidden="true"></span>
+                        </a>
+                    </th>
+
+                    <th scope="col" class="px-6 py-4 text-left font-medium">
+                        Aktionen
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody id="recipe-list" class="divide-y divide-slate-100">
+                {% for recipe in recipes %}
+                <tr class="recipe-row hover:bg-slate-50"
+                    data-name="{{ recipe.name }}"
+                    data-date="{{ recipe.created_at or '' }}">
+
+                    <th scope="row" class="w-1/2 px-6 py-4 text-left font-medium">
+                        <a href="{{ url_for('rezepte.detail', recipe_id=recipe.id) }}"
+                           class="break-words hover:text-emerald-700 hover:underline">
+                            {{ recipe.name }}
+                        </a>
+                    </th>
+
+                    <td class="whitespace-nowrap px-6 py-4 text-slate-500">
+                        {{ (recipe.created_at or '')[:10] or 'Nicht angegeben' }}
+                    </td>
+
+                    <td class="px-6 py-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="{{ url_for('rezepte.edit', recipe_id=recipe.id) }}"
+                               class="inline-flex items-center rounded-md px-3 py-2 font-medium text-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600">
+                                Bearbeiten
+                            </a>
+
+                            <a href="{{ url_for('rezepte.archive', recipe_id=recipe.id) }}"
+                               class="inline-flex items-center rounded-md px-3 py-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-slate-500">
+                                Archivieren
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="px-6 py-12 text-center text-slate-500">
+                        Noch keine Rezepte vorhanden.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<script src="{{ url_for('rezepte.static', filename='js/list.js') }}" defer></script>
+{% endblock %}

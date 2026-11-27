@@ -1,0 +1,297 @@
+/* Gestaltung ausschließlich innerhalb des Rezepteditors. */
+
+[data-recipe-editor] {
+    --editor-accent: #047857;
+    --editor-accent-soft: #ecfdf5;
+    --editor-text: #1e293b;
+    --editor-muted: #64748b;
+    --editor-border: #cbd5e1;
+    --editor-surface: #ffffff;
+    --editor-background: #f8fafc;
+
+    min-width: 0;
+    color: var(--editor-text);
+    font: inherit;
+    line-height: 1.5;
+}
+
+[data-recipe-editor] *,
+[data-recipe-editor] *::before,
+[data-recipe-editor] *::after {
+    box-sizing: border-box;
+}
+
+[data-recipe-editor] [hidden],
+[data-recipe-editor] input[type="hidden"] {
+    display: none !important;
+}
+
+/* Die verfügbare Breite des Editors bestimmt das responsive Layout. */
+
+[data-recipe-editor] [data-editor-fields] {
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Eigenes Raster: ersetzt die bisherigen 100%-Spaltenregeln. */
+
+[data-recipe-editor] .recipe-editor-row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+    gap: 0.9rem 1rem;
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
+[data-recipe-editor] .recipe-editor-row > .recipe-editor-column {
+    grid-column: span var(--field-columns, 12);
+    float: none;
+    width: auto;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+[data-recipe-editor] [data-schemapath] {
+    min-width: 0;
+}
+
+/* Abschnittsüberschriften und Bedienelemente */
+
+[data-recipe-editor] [data-editor-fields] :is(h3, h4, h5) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.25rem 0 0.75rem;
+    color: var(--editor-text);
+    font-size: 1rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+[data-recipe-editor] [data-editor-fields] h3:first-child {
+    margin-top: 0;
+}
+
+/* Objektkarten: Zutaten, Schritte und Zugaben */
+
+[data-recipe-editor] [data-editor-fields] .je-indented-panel {
+    clear: both;
+    min-width: 0;
+    margin: 0.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--editor-border);
+    border-radius: 0.75rem;
+    background: var(--editor-surface);
+}
+
+[data-recipe-editor]
+[data-editor-fields]
+[data-schemapath="root"]
+> .je-indented-panel {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+[data-recipe-editor]
+[data-editor-fields]
+[data-schemapath^="root.ingredients."]
+> .je-indented-panel {
+    border-left: 3px solid var(--editor-accent);
+}
+
+[data-recipe-editor]
+[data-editor-fields]
+[data-schemapath^="root.steps."]
+> .je-indented-panel {
+    background: var(--editor-background);
+}
+
+/* Falls ein Generatorabschnitt ein fieldset verwendet */
+
+[data-recipe-editor] [data-editor-fields] fieldset {
+    min-width: 0;
+    margin: 0.75rem 0;
+    padding: 1rem;
+    border: 1px solid var(--editor-border);
+    border-radius: 0.75rem;
+}
+
+[data-recipe-editor] [data-editor-fields] legend {
+    max-width: 100%;
+    padding-inline: 0.4rem;
+    font-weight: 600;
+}
+
+/* Feldbeschriftungen */
+
+[data-recipe-editor] [data-editor-fields] label {
+    display: block;
+    margin: 0 0 0.35rem;
+    color: var(--editor-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* Felder füllen ihre Rasterzelle, nicht die gesamte Formularbreite. */
+
+[data-recipe-editor] [data-editor-fields] input:not(
+    [type="checkbox"],
+    [type="radio"],
+    [type="hidden"],
+    [type="button"],
+    [type="submit"]
+),
+[data-recipe-editor] [data-editor-fields] select,
+[data-recipe-editor] [data-editor-fields] textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--editor-border);
+    border-radius: 0.5rem;
+    background: var(--editor-surface);
+    color: var(--editor-text);
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+[data-recipe-editor] [data-editor-fields] textarea {
+    min-height: 6rem;
+    resize: vertical;
+}
+
+[data-recipe-editor] [data-editor-fields] input::placeholder,
+[data-recipe-editor] [data-editor-fields] textarea::placeholder {
+    color: var(--editor-muted);
+}
+
+[data-recipe-editor] [data-editor-fields] input[type="checkbox"],
+[data-recipe-editor] [data-editor-fields] input[type="radio"] {
+    width: 1rem;
+    height: 1rem;
+    margin-right: 0.4rem;
+    accent-color: var(--editor-accent);
+}
+
+[data-recipe-editor] [data-editor-fields] :is(
+    input,
+    select,
+    textarea
+):disabled {
+    background: var(--editor-background);
+    color: var(--editor-muted);
+    cursor: not-allowed;
+}
+
+/* Generator-Buttons */
+
+[data-recipe-editor] [data-editor-fields] button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    max-width: 100%;
+    min-height: 2rem;
+    margin: 0.2rem 0.3rem 0.2rem 0;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid var(--editor-border);
+    border-radius: 0.45rem;
+    background: var(--editor-surface);
+    color: var(--editor-text);
+    font: inherit;
+    font-size: 0.78rem;
+    font-weight: 500;
+    white-space: normal;
+    cursor: pointer;
+}
+
+[data-recipe-editor] [data-editor-fields] button:hover:not(:disabled) {
+    border-color: var(--editor-accent);
+    background: var(--editor-accent-soft);
+    color: var(--editor-accent);
+}
+
+[data-recipe-editor] [data-editor-fields] button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+[data-recipe-editor] [data-editor-fields] .btn-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    max-width: 100%;
+}
+
+/* Hinweise */
+
+[data-recipe-editor] [data-editor-fields] p {
+    margin: 0.35rem 0 0;
+    color: var(--editor-muted);
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+}
+
+[data-recipe-editor] [data-editor-fields] .errmsg {
+    display: none !important;
+}
+
+[data-recipe-editor] .recipe-editor-error {
+    padding: 0.8rem;
+    border: 1px solid #fca5a5;
+    border-radius: 0.5rem;
+    background: #fef2f2;
+    color: #991b1b;
+}
+
+/* Tastaturbedienung */
+
+[data-recipe-editor] :is(
+    input,
+    select,
+    textarea,
+    button,
+    a
+):focus-visible {
+    outline: 2px solid var(--editor-accent);
+    outline-offset: 2px;
+}
+
+/*
+ * Bei einem schmalen Editor brechen breite Felder um.
+ * Kompakte Werte bleiben paarweise nebeneinander.
+ */
+
+@container (max-width: 480px) {
+    [data-recipe-editor]
+    .recipe-editor-row
+    > .recipe-editor-column {
+        grid-column: span 12;
+    }
+
+    [data-recipe-editor]
+    .recipe-editor-row
+    > .recipe-editor-column:has(
+        > [data-schemapath$=".amount"],
+        > [data-schemapath$=".unit"],
+        > [data-schemapath$=".temperature_c"],
+        > [data-schemapath$=".duration_minutes"]
+    ) {
+        grid-column: span 6;
+    }
+
+    [data-recipe-editor] [data-editor-fields] .je-indented-panel {
+        padding: 0.75rem;
+    }
+}

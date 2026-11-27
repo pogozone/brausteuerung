@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Rezept entwickeln{% endblock %}
+
+{% block styles %}
+<link rel="stylesheet"
+      href="{{ url_for('rezepte.static', filename='css/json_editor.css') }}">
+{% endblock %}
+
+{% block content %}
+<section id="develop-workspace"
+         class="flex min-h-[75vh] flex-col"
+         aria-labelledby="develop-title">
+
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-4">
+        <h1 id="develop-title" class="text-2xl font-semibold">
+            Rezept entwickeln
+        </h1>
+
+        <div class="flex flex-wrap gap-1 rounded-lg border border-slate-200 bg-white p-1"
+             role="group"
+             aria-label="Ansicht auswählen">
+
+            {% for view, label in [
+                ('split', 'Split Screen'),
+                ('chat', 'AI Chat'),
+                ('editor', 'JSON Editor'),
+                ('documentation', 'Documentation')
+            ] %}
+            <button type="button"
+                    data-view="{{ view }}"
+                    aria-pressed="{{ 'true' if view == 'split' else 'false' }}"
+                    class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 aria-pressed:bg-emerald-700 aria-pressed:text-white">
+                {{ label }}
+            </button>
+            {% endfor %}
+        </div>
+    </header>
+
+    <div id="develop-panels"
+         class="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-3">
+
+        <section data-panel="chat"
+                 id="chat-panel"
+                 aria-labelledby="chat-title"
+                 class="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+            <header class="border-b border-slate-200 px-5 py-4">
+                <h2 id="chat-title" class="font-semibold">AI Chat</h2>
+            </header>
+
+            <div id="chat-content"
+                 class="min-h-0 flex-1 overflow-auto p-5">
+                {% include "rezepte/components/brauknecht.html" %}
+            </div>
+
+        </section>
+
+        <section data-panel="editor"
+                 id="editor-panel"
+                 aria-labelledby="editor-title"
+                 class="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+            <header class="border-b border-slate-200 px-5 py-4">
+                <h2 id="editor-title" class="font-semibold">JSON Editor</h2>
+            </header>
+
+            <div id="editor-content"
+                 class="min-h-0 flex-1 overflow-auto p-5">
+                {% include "rezepte/components/json_editor.html" %}
+            </div>
+        </section>
+
+        <section data-panel="documentation"
+                 id="documentation-panel"
+                 aria-labelledby="documentation-title"
+                 class="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+            <header class="border-b border-slate-200 px-5 py-4">
+                <h2 id="documentation-title" class="font-semibold">
+                    Documentation
+                </h2>
+            </header>
+
+            <div id="documentation-content"
+                 class="min-h-0 flex-1 overflow-auto p-5">
+                {% include "rezepte/components/doc.html" %}
+            </div>
+        </section>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('rezepte.static', filename='js/develop.js') }}" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2/dist/jsoneditor.min.js" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/json_editor.js') }}" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/brauknecht.js') }}" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/recipe_conversion.js') }}" defer></script>
+{% endblock %}

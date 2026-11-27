@@ -17,6 +17,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    JSON,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.database import db
@@ -210,3 +211,65 @@ class IngredientAddition(db.Model):
 
     def __repr__(self) -> str:
         return f"<IngredientAddition step={self.step_id} amount={self.amount}>"
+
+class SystemRole(db.Model):
+    __tablename__ = "recipe_system_roles"
+
+    __table_args__ = (
+        CheckConstraint(
+            "(active = 1 AND active_slot IS NOT NULL AND active_slot = 1) "
+            "OR (active = 0 AND active_slot IS NULL)",
+            name="ck_recipe_system_role_active",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(
+        String(200), unique=True, nullable=False
+    )
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    active: Mapped[bool] = mapped_column(default=False, nullable=False)
+
+    # Internes Feld: verhindert mehrere aktive Rollen.
+    active_slot: Mapped[int | None] = mapped_column(
+        unique=True, nullable=True
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "content": self.content,
+            "active": self.active,
+        }
+
+class ArchivedChat(db.Model):
+    __tablename__ = "recipe_archived_chats"
+
+    id: Mapped[int] = mapped_column(
+        primary_key=True,
+        autoincrement=True,
+    )
+
+    # Verhindert doppelte Archive bei wiederholtem Absenden.
+    conversation_id: Mapped[str] = mapped_column(
+        String(36),
+        unique=True,
+        nullable=False,
+    )
+
+    title: Mapped[str] = mapped_column(
+        String(200),
+        nullable=False,
+    )
+
+    messages: Mapped[list[dict[str, str]]] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    archived_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=utc_now,
+        nullable=False,
+    )

@@ -1,19 +1,31 @@
 from decimal import Decimal, InvalidOperation
+from datetime import date, datetime
 
 from flask import Blueprint, request, jsonify
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
+from backend.app.modules.rezepte.application.rezept_service import RecipeService
 from backend.database import db
 from backend.app.modules.rezepte.infrastructure.persistence.models import (
     Recipe,
-    RecipeVersion, RecipeIngredient,
+    RecipeIngredient,
+    RecipeStep,
+    IngredientAddition, RecipeVersion,
 )
+from .role_system import role_system_api
+from .brauknecht import brauknecht_api
+from .chat_archive import chat_archive_api
+from .recipe_conversion import recipe_conversion_api
 
 rezepte_api = Blueprint(
     "rezepte_api",
     __name__,
     url_prefix="/api/v1/rezepte",
 )
+rezepte_api.register_blueprint(role_system_api)
+rezepte_api.register_blueprint(brauknecht_api)
+rezepte_api.register_blueprint(chat_archive_api)
+rezepte_api.register_blueprint(recipe_conversion_api)
 
 @rezepte_api.route("", methods=["GET"])
 def list_recipes():
@@ -26,14 +38,60 @@ def list_recipes():
             {
                 "id": recipe.id,
                 "name": recipe.name,
+                "created_at": (
+                    recipe.created_at.isoformat()
+                    if recipe.created_at is not None
+                    else None
+                ),
             }
             for recipe in recipes
         ]
     }
 
-@rezepte_api.route("/<int:recipe_id>", methods=["GET"])
-def get_recipe():
-    return {"recipes": []}
+@rezepte_api.get("/<int:recipe_id>")
+def detail(recipe_id):
+    recipe = db.session.get(Recipe, recipe_id)
+
+    if recipe is None:
+        return {"error": "Rezept nicht gefunden."}, 404
+
+    def fields(obj):
+        result = {}
+
+        for column in obj.__table__.columns:
+            value = getattr(obj, column.name)
+
+            if isinstance(value, Decimal):
+                value = str(value)
+            elif isinstance(value, (datetime, date)):
+                value = value.isoformat()
+
+            result[column.name] = value
+
+        return result
+
+    data = fields(recipe)
+    data["versions"] = []
+
+    for version in recipe.versions:
+        version_data = fields(version)
+        version_data["ingredients"] = [
+            fields(ingredient)
+            for ingredient in version.ingredients
+        ]
+        version_data["steps"] = []
+
+        for step in version.steps:
+            step_data = fields(step)
+            step_data["additions"] = [
+                fields(addition)
+                for addition in step.additions
+            ]
+            version_data["steps"].append(step_data)
+
+        data["versions"].append(version_data)
+
+    return data
 
 @rezepte_api.route("/add", methods=["POST"])
 def add_recipe():
@@ -65,7 +123,7 @@ def add_recipe():
     volume = None
     raw_volume = data.get("batch_volume_l")
 
-    if raw_volume is not None:
+    if raw_volume is not None and raw_volume != "":
         try:
             volume = Decimal(str(raw_volume))
         except InvalidOperation:
@@ -165,8 +223,9 @@ def add_recipe():
     }, 201
 
 @rezepte_api.route("/update/<int:recipe_id>", methods=["POST"])
-def update_recipe():
-    return {"recipe": None}
+def update_recipe(recipe_id):
+    data = request.get_json(silent=True)
+    return RecipeService.update(recipe_id, data)
 
 @rezepte_api.route("/delete/<int:recipe_id>", methods=["POST"])
 def delete_recipe():

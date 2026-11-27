@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Role System{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full max-w-4xl">
+    <h1 class="mb-5 text-2xl font-semibold">Admin</h1>
+
+    <nav class="mb-6 border-b border-slate-200 pb-3">
+        <a href="{{ url_for('rezepte.role_system') }}"
+           class="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
+            Role System
+        </a>
+    </nav>
+
+    <p class="mb-5 text-sm text-slate-500">
+        Ohne aktive Rolle wird der Default verwendet.
+    </p>
+
+    {% if error %}
+    <p role="alert" class="mb-5 rounded-lg bg-red-50 p-4 text-red-800">
+        {{ error }}
+    </p>
+    {% endif %}
+
+    <div class="mb-8 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
+        {% for role in roles %}
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div>
+                <strong>{{ role.name }}</strong>
+                <span class="ml-2 text-sm text-slate-500">
+                    {{ 'Aktiv' if role.active else 'Inaktiv' }}
+                </span>
+            </div>
+
+            <div class="flex items-center gap-4 text-sm">
+                <a href="{{ url_for('rezepte.role_system', edit=role.id) }}"
+                   class="text-emerald-700">
+                    Bearbeiten
+                </a>
+
+                <form method="post">
+                    <input type="hidden" name="id" value="{{ role.id }}">
+
+                    <button name="action"
+                            value="{{ 'deactivate' if role.active else 'activate' }}"
+                            class="cursor-pointer text-emerald-700">
+                        {{ 'Deaktivieren' if role.active else 'Aktivieren' }}
+                    </button>
+
+                    <button name="action"
+                            value="delete"
+                            onclick="return confirm('Rolle wirklich löschen?')"
+                            class="ml-4 cursor-pointer text-red-700">
+                        Löschen
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <p class="p-4 text-slate-500">Noch keine Rollen angelegt.</p>
+        {% endfor %}
+    </div>
+
+    <form method="post" class="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
+        <h2 class="text-lg font-semibold">
+            {{ 'Rolle bearbeiten' if editing_id else 'Neue Rolle' }}
+        </h2>
+
+        {% if editing_id %}
+        <input type="hidden" name="id" value="{{ editing_id }}">
+        {% endif %}
+
+        <label class="block">
+            <span class="mb-1 block text-sm">Name</span>
+            <input name="name"
+                   required
+                   maxlength="200"
+                   value="{{ values.name }}"
+                   class="w-full rounded-md border border-slate-300 px-3 py-2">
+        </label>
+
+        <label class="block">
+            <span class="mb-1 block text-sm">System Content</span>
+            <textarea name="content"
+                      required
+                      rows="10"
+                      class="w-full rounded-md border border-slate-300 px-3 py-2">{{ values.content }}</textarea>
+        </label>
+
+        <button name="action"
+                value="save"
+                class="rounded-md bg-emerald-700 px-4 py-2 text-white">
+            Speichern
+        </button>
+
+        {% if editing_id %}
+        <a href="{{ url_for('rezepte.role_system') }}"
+           class="ml-3 text-sm text-slate-500">
+            Abbrechen
+        </a>
+        {% endif %}
+    </form>
+</section>
+{% endblock %}

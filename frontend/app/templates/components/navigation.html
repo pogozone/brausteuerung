@@ -1,0 +1,19 @@
+<nav aria-label="Rezeptnavigation"
+     class="mb-6 flex gap-2 border-b border-slate-200 pb-3">
+    <a href="{{ url_for('rezepte.index') }}"
+       aria-current="{{ 'page' if request.endpoint == 'rezepte.index' else 'false' }}"
+       class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+        list
+    </a>
+
+    <a href="{{ url_for('rezepte.develop') }}"
+       aria-current="{{ 'page' if request.endpoint == 'rezepte.develop' else 'false' }}"
+       class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+        develop
+    </a>
+
+    <a href="{{ url_for('rezepte.role_system') }}"
+   class="rounded-md px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100">
+    Admin
+</a>
+</nav>
