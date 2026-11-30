@@ -1,0 +1,6 @@
+"""Registriert die Auswertungsseite als eigenständiges Frontend-Modul."""
+from flask import Blueprint
+
+blueprint = Blueprint("auswertungen", __name__, url_prefix="/auswertungen",
+                      template_folder="templates")
+from . import routes

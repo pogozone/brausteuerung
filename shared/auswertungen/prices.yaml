@@ -1,0 +1,11 @@
+# Nur für KostenSCHÄTZUNGEN, falls der Anbieter keine Kosten meldet.
+# Keine Beispielpreise aktiv: Preise selbst anhand des eigenen Tarifs eintragen.
+# Einheit: USD pro 1 Million Tokens. Modellkennung exakt wie beim Anbieter.
+# cached_input ist erforderlich, wenn gecachte Tokens gemeldet werden.
+# Beispielstruktur (mit echten Preisen ausfüllen):
+# openai:
+#   gpt-MODELL:
+#     input: ...
+#     output: ...
+#     cached_input: ...
+{}

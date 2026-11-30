@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Auswertungen · Brausteuerung{% endblock %}
+{% block content %}
+{% macro value(number) %}{{ number if number is not none else 'unbekannt' }}{% endmacro %}
+{% macro money(number, currency='€') %}{% if number is not none %}{{ '%.6f'|format(number|float) }} {{ currency }}{% else %}unbekannt{% endif %}{% endmacro %}
+<div class="mx-auto max-w-7xl space-y-8">
+  <h1 class="text-3xl font-semibold">Auswertungen</h1>
+  {% if error %}<p role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{{ error }}</p>{% endif %}
+  {% set recipes = overview.get('statistics', {}).get('rezepte', {}) %}
+  {% set hardware = overview.get('statistics', {}).get('hardware', {}) %}
+  <section aria-label="Bestandszahlen" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for label, count in [('Rezepte gesamt', recipes.get('recipes')), ('davon archiviert', recipes.get('archived_recipes')), ('Versionen', recipes.get('versions')), ('Module vorhanden', overview.get('modules_present')), ('Module mit Backend-API', overview.get('modules_with_api')), ('Brauanlagen', hardware.get('systems')), ('Komponenten', hardware.get('components'))] %}
+    <div class="rounded-xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">{{ label }}</p><p class="mt-2 text-3xl font-semibold">{{ value(count) }}</p></div>
+    {% endfor %}
+  </section>
+  <details class="rounded-xl bg-white p-4"><summary class="cursor-pointer">Modulübersicht</summary>
+    <ul class="mt-3 list-disc pl-6">{% for module in overview.get('modules', []) %}<li>{{ module.name }} — {{ 'Backend-API registriert' if module.api_registered else 'Verzeichnis vorhanden, keine Backend-API registriert' }}</li>{% endfor %}</ul>
+  </details>
+  <details class="rounded-xl bg-white p-4"><summary class="cursor-pointer">Alle Modulkennzahlen</summary>
+    {% for module, metrics in overview.get('statistics', {}).items() %}
+    <h2 class="mt-4 font-semibold">{{ module }}</h2>
+    <dl class="mt-2 grid grid-cols-2 gap-2">{% for name, count in metrics.items() %}<dt>{{ name }}</dt><dd>{{ value(count) }}</dd>{% endfor %}</dl>
+    {% endfor %}
+  </details>
+  <section class="space-y-4" aria-labelledby="usage-title">
+    <h2 id="usage-title" class="text-2xl font-semibold">KI-Verbrauch</h2>
+    <p class="text-sm text-slate-600">Erfassung ab Installation. Jede Anbieteranfrage zählt einzeln, einschließlich Tool-Folgerunden. Zeiträume und Monate gelten in UTC; das Bis-Datum ist ausgeschlossen.</p>
+    <form method="get" class="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <label class="text-sm">Von<input type="date" name="from" value="{{ request.args.get('from', '') }}" class="mt-1 block rounded border border-slate-300 p-2"></label>
+      <label class="text-sm">Bis (exklusiv)<input type="date" name="to" value="{{ request.args.get('to', '') }}" class="mt-1 block rounded border border-slate-300 p-2"></label>
+      <label class="text-sm">Gruppierung<select name="group_by" class="mt-1 block rounded border border-slate-300 p-2">
+        {% for key, label in [('month','Monat'), ('chat','Chat'), ('module','Modul'), ('model','Modell'), ('operation','Vorgang')] %}<option value="{{ key }}" {% if request.args.get('group_by', 'month') == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select></label>
+      <label class="text-sm">Modul<select name="module" class="mt-1 block rounded border border-slate-300 p-2"><option value="">Alle</option>{% for module in overview.get('modules', []) %}<option value="{{ module.name }}" {% if request.args.get('module') == module.name %}selected{% endif %}>{{ module.name }}</option>{% endfor %}</select></label>
+      <label class="text-sm">Modell<input name="model" value="{{ request.args.get('model', '') }}" class="mt-1 block w-48 rounded border border-slate-300 p-2"></label>
+      <label class="text-sm">Anbieter<select name="provider" class="mt-1 block rounded border border-slate-300 p-2"><option value="">Alle</option>{% for provider in ['openrouter', 'openai'] %}<option {% if request.args.get('provider') == provider %}selected{% endif %}>{{ provider }}</option>{% endfor %}</select></label>
+      <button class="rounded-lg bg-emerald-700 px-4 py-2 text-white">Anzeigen</button>
+      <a href="{{ url_for('auswertungen.index') }}" class="px-2 py-2 text-emerald-700 underline">Zurücksetzen</a>
+    </form>
+    {% set totals = usage.get('totals', {}) %}
+    <div class="rounded-xl bg-emerald-50 p-5">
+      <p><strong>Gesamt im gewählten Zeitraum:</strong> {{ totals.get('requests', 0) }} Anfragen · {{ value(totals.get('total_tokens')) }} bekannte Tokens · {{ money(totals.get('cost_usd'), 'USD') }} bekannte Anbieterkosten · {{ money(totals.get('cost_eur')) }} bekannte Eurokosten</p>
+      <p class="mt-2 text-sm">{{ totals.get('unknown_tokens', 0) }} Anfragen ohne Tokenangabe · {{ totals.get('unknown_original_costs', 0) }} ohne Kostenangabe · {{ totals.get('unknown_costs', 0) }} ohne Eurobetrag · {{ totals.get('estimated_costs', 0) }} mit geschätzten USD-Kosten.</p>
+      <p class="mt-1 text-sm">Fehlgeschlagen: {{ totals.get('failed', 0) }} · Abgebrochen: {{ totals.get('aborted', 0) }} · Offen: {{ totals.get('pending', 0) }}</p>
+    </div>
+    {% if totals.get('requests', 0) == 0 %}
+    <p role="status" class="rounded-lg border border-amber-300 bg-amber-50 p-4">Für diese Filter wurden keine KI-Anfragen erfasst. Ältere Aufrufe ohne Erfassung können nicht aus dem Chattext nachberechnet werden. Nach Installation eine neue Anfrage senden.</p>
+    {% elif totals.get('unknown_tokens', 0) or totals.get('unknown_original_costs', 0) %}
+    <p role="status" class="rounded-lg border border-amber-300 bg-amber-50 p-4">Verbrauchsmeldungen fehlen für einen Teil der Anfragen. Mit <code>python -m backend.repair_ai_usage</code> können bekannte OpenRouter-Anfrage-IDs erneut abgefragt werden.</p>
+    {% endif %}
+    <p class="text-sm text-slate-600">Bei fehlenden Angaben sind Summen unvollständig. Eurobeträge verwenden den beim Aufruf konfigurierten Kurs AI_USD_TO_EUR. Ohne Kurs bleibt der Eurobetrag unbekannt. Ohne Anbieterpreis oder passenden Tarif bleiben auch die Kosten unbekannt. Keine Abrechnung von Umsatzsteuer oder Aufladegebühren.</p>
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-100"><tr>{% for label in ['Gruppe','Anfragen','Input','Output','Tokens gesamt','USD bekannt','Euro bekannt','Ohne Tokens','Ohne Euro','Schätzungen'] %}<th scope="col" class="whitespace-nowrap p-3">{{ label }}</th>{% endfor %}</tr></thead>
+        <tbody>{% for row in usage.get('items', []) %}<tr class="border-t border-slate-200">
+          <th scope="row" class="p-3 font-medium">{{ row.get('provider', '') }} {{ row.key if row.key is not none else 'Ohne Chatzuordnung' }}</th>
+          <td class="p-3">{{ row.requests }}</td><td class="p-3">{{ value(row.input_tokens) }}</td><td class="p-3">{{ value(row.output_tokens) }}</td><td class="p-3">{{ value(row.total_tokens) }}</td><td class="whitespace-nowrap p-3">{{ money(row.cost_usd, 'USD') }}</td><td class="whitespace-nowrap p-3">{{ money(row.cost_eur) }}</td><td class="p-3">{{ row.unknown_tokens }}</td><td class="p-3">{{ row.unknown_costs }}</td><td class="p-3">{{ row.estimated_costs }}</td>
+        </tr>{% else %}<tr><td colspan="10" class="p-6 text-slate-500">Keine erfassten Anfragen für diesen Zeitraum.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+    <nav aria-label="Ergebnisseiten" class="flex gap-6 text-emerald-700">{% if pagination.previous %}<a href="{{ url_for('auswertungen.index', **pagination.previous) }}">← Zurück</a>{% endif %}{% if pagination.next %}<a href="{{ url_for('auswertungen.index', **pagination.next) }}">Weiter →</a>{% endif %}</nav>
+  </section>
+</div>
+{% endblock %}

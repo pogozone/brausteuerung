@@ -1,0 +1,105 @@
+"""Aggregiert Kennzahlen und Verbrauch mit portablen SQL-Abfragen."""
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+from flask import current_app
+from sqlalchemy import func, case, extract
+from backend.database import db
+from .models import AIUsage
+from .registry import STATISTICS
+
+
+def overview():
+    """Erkennt Modulverzeichnisse und tatsächlich registrierte Backend-APIs."""
+    root = Path(__file__).resolve().parents[1]
+    names = sorted(path.name for path in root.iterdir()
+                   if path.is_dir() and (path / "__init__.py").exists())
+    api_names = {rule.rule.split("/")[3] for rule in current_app.url_map.iter_rules()
+                 if rule.rule.startswith("/api/v1/") and len(rule.rule.split("/")) > 3}
+    return {
+        "modules_present": len(names),
+        "modules_with_api": len(set(names) & api_names),
+        "modules": [{"name": name, "api_registered": name in api_names} for name in names],
+        "statistics": {name: handler() for name, handler in STATISTICS.items()},
+    }
+
+
+def serialized(row):
+    """Erhält unbekannte Summen als null und Geld als Dezimalstring."""
+    return {key: str(value) if isinstance(value, Decimal) else value
+            for key, value in row.items()}
+
+
+def usage(arguments):
+    """Filtert in UTC und gruppiert wahlweise nach Monat, Chat, Modul oder Modell."""
+    group = arguments.get("group_by", "month")
+    if group not in ("month", "chat", "module", "model", "operation"):
+        raise ValueError("Ungültige Gruppierung.")
+    try:
+        limit = int(arguments.get("limit", 100))
+        offset = int(arguments.get("offset", 0))
+    except (ValueError, TypeError):
+        raise ValueError("limit und offset müssen ganze Zahlen sein.") from None
+    if not 1 <= limit <= 500 or offset < 0:
+        raise ValueError("limit muss 1–500 sein; offset mindestens 0.")
+    filters = []
+    boundaries = {}
+    for parameter, operator in (("from", "start"), ("to", "end")):
+        value = arguments.get(parameter)
+        if value:
+            try:
+                boundaries[operator] = datetime.combine(date.fromisoformat(value), datetime.min.time())
+            except (ValueError, TypeError):
+                raise ValueError("Datumsformat: YYYY-MM-DD; to ist exklusiv.") from None
+    if "start" in boundaries:
+        filters.append(AIUsage.created_at >= boundaries["start"])
+    if "end" in boundaries:
+        filters.append(AIUsage.created_at < boundaries["end"])
+    if len(boundaries) == 2 and boundaries["start"] >= boundaries["end"]:
+        raise ValueError("from muss vor to liegen.")
+    for name in ("module", "model", "provider", "conversation_id"):
+        if arguments.get(name):
+            filters.append(getattr(AIUsage, name) == arguments[name])
+
+    def count_if(condition, label):
+        return func.coalesce(func.sum(case((condition, 1), else_=0)), 0).label(label)
+
+    aggregates = [
+        func.count(AIUsage.id).label("requests"),
+        func.sum(AIUsage.input_tokens).label("input_tokens"),
+        func.sum(AIUsage.output_tokens).label("output_tokens"),
+        func.sum(AIUsage.total_tokens).label("total_tokens"),
+        func.sum(AIUsage.cost_eur).label("cost_eur"),
+        func.sum(case((AIUsage.currency == "USD", AIUsage.cost_original), else_=None)).label("cost_usd"),
+        count_if(AIUsage.cost_original.is_(None), "unknown_original_costs"),
+        count_if(AIUsage.total_tokens.is_(None), "unknown_tokens"),
+        count_if(AIUsage.cost_eur.is_(None), "unknown_costs"),
+        count_if(AIUsage.cost_source == "estimate", "estimated_costs"),
+        count_if(AIUsage.status == "failed", "failed"),
+        count_if(AIUsage.status == "aborted", "aborted"),
+        count_if(AIUsage.status == "pending", "pending"),
+    ]
+    if group == "month":
+        keys = [extract("year", AIUsage.created_at).label("year"),
+                extract("month", AIUsage.created_at).label("month")]
+        order = [key.desc() for key in keys]
+    elif group == "model":
+        keys = [AIUsage.provider.label("provider"), AIUsage.model.label("key")]
+        order = keys
+    else:
+        field = "conversation_id" if group == "chat" else group
+        keys = [getattr(AIUsage, field).label("key")]
+        order = keys
+    grouped = db.select(*keys, *aggregates).where(*filters).group_by(*keys)
+    rows = db.session.execute(grouped.order_by(*order).offset(offset).limit(limit)).mappings()
+    items = []
+    for row in rows:
+        item = serialized(dict(row))
+        if group == "month":
+            item["key"] = f"{int(item.pop('year')):04d}-{int(item.pop('month')):02d}"
+        items.append(item)
+    totals = db.session.execute(db.select(*aggregates).where(*filters)).mappings().one()
+    group_count = db.session.scalar(db.select(func.count()).select_from(grouped.subquery()))
+    return {"group_by": group, "timezone": "UTC", "to_exclusive": True,
+            "totals": serialized(dict(totals)), "items": items,
+            "groups": group_count, "limit": limit, "offset": offset}
