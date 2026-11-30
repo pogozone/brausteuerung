@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Brauknecht · Tool-Vergleich{% endblock %}
+
+{% block content %}
+<section data-chat-comparison
+         data-url="{{ url_for('rezepte.brauknecht') }}"
+         class="mx-auto w-full max-w-7xl">
+
+    <header class="mb-6">
+        <a href="{{ url_for('rezepte.develop') }}"
+           class="text-sm text-emerald-800 hover:underline">
+            Zurück zur Rezeptentwicklung
+        </a>
+
+        <h1 class="mt-4 text-2xl font-semibold">
+            Brauknecht · Tool-Vergleich
+        </h1>
+
+        <p class="mt-2 text-sm text-slate-600">
+            Dieselbe Eingabe, zwei neue Anfragen:
+            links ohne Tools, rechts mit Tools.
+        </p>
+    </header>
+
+    <form data-comparison-form
+          class="mb-6 space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+
+        <label for="comparison-input" class="block text-sm font-medium">
+            Gemeinsame Eingabe
+        </label>
+
+        <textarea id="comparison-input"
+                  data-comparison-input
+                  required
+                  rows="4"
+                  placeholder="Lade Rezept 11 und prüfe die gespeicherten Zutatenmengen."
+                  class="w-full rounded-lg border border-slate-300 p-3 focus:outline-emerald-600"></textarea>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button data-comparison-start
+                    type="submit"
+                    class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
+                Vergleich starten
+            </button>
+
+            <button data-comparison-cancel
+                    type="button"
+                    disabled
+                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-50">
+                Abbrechen
+            </button>
+
+            <p data-comparison-status
+               role="status"
+               class="text-sm text-slate-600"></p>
+        </div>
+
+        <p class="text-xs text-slate-500">
+            Jeder Vergleich erzeugt zwei KI-Anfragen.
+            Tool-Aufrufe können zusätzliche Modellrunden auslösen.
+        </p>
+    </form>
+
+    <div class="grid items-start gap-5 lg:grid-cols-2">
+        {% for key, label in [
+            ('plain', 'Ohne Tools'),
+            ('tools', 'Mit Tools')
+        ] %}
+        <section data-comparison-panel="{{ key }}"
+                 aria-labelledby="comparison-title-{{ key }}"
+                 class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+            <header class="border-b border-slate-200 bg-slate-50 p-5">
+                <h2 id="comparison-title-{{ key }}" class="text-lg font-semibold">
+                    {{ label }}
+                </h2>
+
+                <p data-panel-status
+                   role="status"
+                   class="mt-1 text-sm text-slate-500">
+                    Noch kein Vergleich gestartet.
+                </p>
+
+                <p data-panel-metrics class="mt-1 text-xs text-slate-500"></p>
+            </header>
+
+            <div data-panel-answer
+                 class="min-h-48 whitespace-pre-wrap break-words p-5 text-slate-800"></div>
+
+            <p data-panel-error
+               role="alert"
+               hidden
+               class="mx-5 mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-800"></p>
+
+            <details class="border-t border-slate-200 p-5">
+                <summary class="cursor-pointer text-sm font-medium">
+                    Tool-Protokoll
+                </summary>
+
+                <pre data-panel-tools
+                     class="mt-3 max-h-96 overflow-auto whitespace-pre-wrap break-words text-xs text-slate-600">Keine Tool-Aufrufe.</pre>
+            </details>
+        </section>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('rezepte.static', filename='js/chat_comparison.js') }}" defer></script>
+{% endblock %}

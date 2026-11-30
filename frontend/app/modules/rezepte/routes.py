@@ -2,7 +2,7 @@ from pathlib import Path
 import yaml
 import requests
 
-from flask import abort, current_app, render_template, request
+from flask import abort, current_app, render_template, request, redirect, url_for
 
 from . import blueprint
 
@@ -43,8 +43,9 @@ def detail(recipe_id):
 
 @blueprint.get("/<int:recipe_id>/bearbeiten/")
 def edit(recipe_id):
-    return render_template("rezepte/edit.html", recipe_id=recipe_id)
-
+    return redirect(
+        url_for("rezepte.develop", recipe_id=recipe_id, view="editor")
+    )
 
 @blueprint.get("/<int:recipe_id>/archivieren/")
 def archive(recipe_id):

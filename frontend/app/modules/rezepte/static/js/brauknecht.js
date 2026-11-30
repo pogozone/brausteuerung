@@ -3,27 +3,41 @@
     if (!component) return;
 
     const storageKey = "brausteuerung.brauknecht.chat.v1";
-    const form = component.querySelector("[data-form]");
-    const input = component.querySelector("[data-input]");
-    const send = component.querySelector("[data-send]");
-    const archive = component.querySelector("[data-archive]");
-    const summarize = component.querySelector("[data-summarize]");
-    const messages = component.querySelector("[data-messages]");
-    const error = component.querySelector("[data-error]");
-    const status = component.querySelector("[data-status]");
+    const find = (name) => component.querySelector(`[data-${name}]`);
 
-    function newChat() {
+    const form = find("form");
+    const input = find("input");
+    const send = find("send");
+    const archive = find("archive");
+    const summarize = find("summarize");
+    const mode = find("tools-mode");
+    const messages = find("messages");
+    const error = find("error");
+    const status = find("status");
+    const toolEvents = find("tool-events");
+    const toolsEmpty = find("tools-empty");
+
+    function newChat(toolsEnabled = false) {
         return {
             conversationId: crypto.randomUUID(),
+            toolsEnabled,
             history: [],
             lastRequest: null,
             lastResponse: "",
+            lastTools: [],
+            runs: [],
             draft: "",
             partial: null,
         };
     }
 
+    function showError(message) {
+        error.textContent = message;
+        error.classList.remove("hidden");
+    }
+
     let state;
+    let busy = false;
 
     try {
         const saved = localStorage.getItem(storageKey);
@@ -32,32 +46,29 @@
         if (!state.conversationId || !Array.isArray(state.history)) {
             throw new Error("Ungültiger gespeicherter Chat.");
         }
+
+        state.toolsEnabled = state.toolsEnabled === true;
+        state.lastTools = state.lastTools || [];
+        state.runs = state.runs || [];
     } catch {
-        error.textContent = "Der lokale Chat konnte nicht geladen werden.";
-        error.classList.remove("hidden");
+        showError("Der lokale Chat konnte nicht geladen werden.");
         send.disabled = true;
         return;
     }
 
-    let busy = false;
-
     function persist() {
         localStorage.setItem(storageKey, JSON.stringify(state));
-    }
-
-    function showError(message) {
-        error.textContent = message;
-        error.classList.remove("hidden");
     }
 
     function updateControls() {
         send.disabled = busy;
         input.disabled = busy;
 
+        mode.value = String(state.toolsEnabled);
+        mode.disabled = busy || Boolean(state.history.length || state.partial);
+
         summarize.disabled = (
-            busy ||
-            !state.history.length ||
-            Boolean(state.partial)
+            busy || !state.history.length || Boolean(state.partial)
         );
 
         archive.disabled = (
@@ -87,7 +98,7 @@
         return text;
     }
 
-    function render() {
+    function renderMessages() {
         messages.replaceChildren();
 
         if (!state.history.length && !state.partial) {
@@ -101,23 +112,61 @@
             addMessage(
                 message.role === "user" ? "Du" : "Brauknecht",
                 message.content,
-                message.role === "user",
+                message.role === "user"
             );
         }
 
+        let partialText = null;
+
         if (state.partial) {
             addMessage("Du", state.partial.question, true);
-            addMessage(
-                "Brauknecht – nicht abgeschlossen",
-                state.partial.answer || "Keine vollständige Antwort vorhanden.",
-                false,
+            partialText = addMessage(
+                "Brauknecht",
+                state.partial.answer || "",
+                false
             );
         }
 
         messages.scrollTop = messages.scrollHeight;
+        return partialText;
     }
 
-    async function readStream(response, onRequest, onText) {
+    function renderTools() {
+        toolEvents.replaceChildren();
+        toolsEmpty.hidden = state.lastTools.length > 0;
+
+        for (const event of state.lastTools) {
+            const item = document.createElement("li");
+            item.className = "rounded-lg border border-slate-200 bg-white p-3";
+
+            const heading = document.createElement("p");
+            heading.className = "text-sm font-semibold";
+            heading.textContent = `${event.name} · ${
+                event.state === "started" ? "Aufgerufen" : "Ergebnis"
+            }`;
+
+            const output = document.createElement("pre");
+            output.className =
+                "mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words text-xs";
+
+            output.textContent = event.state === "started"
+                ? event.arguments
+                : JSON.stringify(event.result, null, 2);
+
+            item.append(heading, output);
+            toolEvents.append(item);
+        }
+    }
+
+    function responseError(result, fallback) {
+        return (
+            typeof result?.error === "string"
+                ? result.error
+                : result?.error?.message
+        ) || fallback;
+    }
+
+    async function readStream(response, onRequest, onText, onTool) {
         if (!response.body) {
             throw new Error("Der Antwortstream ist nicht verfügbar.");
         }
@@ -129,35 +178,31 @@
         let eventData = [];
 
         function processEvent() {
-            if (!eventData.length) {
-                eventName = "";
-                return false;
-            }
-
             const name = eventName;
             const raw = eventData.join("\n");
+
             eventName = "";
             eventData = [];
 
+            if (!raw) return false;
             if (raw === "[DONE]") return true;
 
             const chunk = JSON.parse(raw);
 
             if (name === "request") {
                 onRequest(chunk.messages);
-                return false;
-            }
+            } else if (name === "tool") {
+                onTool(chunk);
+            } else {
+                if (chunk.error) {
+                    throw new Error(
+                        responseError(chunk, "Die KI-Anfrage ist fehlgeschlagen.")
+                    );
+                }
 
-            if (chunk.error) {
-                throw new Error(
-                    typeof chunk.error === "string"
-                        ? chunk.error
-                        : chunk.error.message || "Die KI-Anfrage ist fehlgeschlagen."
-                );
+                const content = chunk.choices?.[0]?.delta?.content;
+                if (typeof content === "string") onText(content);
             }
-
-            const content = chunk.choices?.[0]?.delta?.content;
-            if (typeof content === "string") onText(content);
 
             return false;
         }
@@ -168,6 +213,7 @@
                 buffer += decoder.decode(value, { stream: !done });
 
                 let newline;
+
                 while ((newline = buffer.indexOf("\n")) !== -1) {
                     const line = buffer.slice(0, newline).replace(/\r$/, "");
                     buffer = buffer.slice(newline + 1);
@@ -194,14 +240,29 @@
         }
     }
 
-    input.value = state.draft;
-    render();
+    input.value = state.draft || "";
+    renderMessages();
+    renderTools();
     updateControls();
 
     if (state.partial) {
         status.textContent =
-            "Die letzte Anfrage wurde nicht abgeschlossen. Bitte erneut senden.";
+            "Die letzte Anfrage ist unvollständig. Bitte erneut senden.";
     }
+
+    mode.addEventListener("change", () => {
+        const previous = state.toolsEnabled;
+        state.toolsEnabled = mode.value === "true";
+
+        try {
+            persist();
+        } catch {
+            state.toolsEnabled = previous;
+            showError("Der Chatmodus konnte nicht gespeichert werden.");
+        }
+
+        updateControls();
+    });
 
     input.addEventListener("input", () => {
         state.draft = input.value;
@@ -213,38 +274,23 @@
         }
     });
 
-        summarize.addEventListener("click", () => {
+    summarize.addEventListener("click", () => {
         if (summarize.disabled) return;
 
         if (input.value.trim()) {
-            showError(
-                "Bitte sende deine eingegebene Nachricht zuerst ab " +
-                "oder leere das Eingabefeld."
-            );
-            input.focus();
+            showError("Bitte sende deine Eingabe zuerst ab oder leere das Feld.");
             return;
         }
 
         input.value = [
-            "Fasse das bisher besprochene Rezept vollständig zusammen.",
-            "",
-            "Verwende den zuletzt vereinbarten Stand:",
-            "- Berücksichtige spätere Korrekturen.",
-            "- Lasse verworfene Alternativen weg.",
-            "- Erfinde keine fehlenden Angaben oder Mengen.",
-            "- Kennzeichne offene oder widersprüchliche Angaben ausdrücklich.",
-            "",
-            "Gliedere die Zusammenfassung in:",
-            "1. Rezeptname und Bierstil",
-            "2. Bekannte Mengen und Zielwerte",
-            "3. Sämtliche Zutaten mit Mengen und Einheiten",
-            "4. Brauschritte in ihrer Reihenfolge, einschließlich Temperaturen,",
-            "   Dauer und Zuordnung der Zutatenzugaben",
-            "5. Gärung und Reifung",
-            "6. Offene Angaben",
-            "",
-            "Die Zusammenfassung muss ohne die vorherigen Chatnachrichten",
-            "verständlich sein. Eine fehlende Ausschlagmenge ist zulässig.",
+            "Fasse den zuletzt vereinbarten Rezeptstand vollständig zusammen.",
+            "Berücksichtige spätere Korrekturen und lasse verworfene Varianten weg.",
+            "Erfinde keine fehlenden Angaben. Kennzeichne offene Fragen.",
+            "Enthalte Rezeptname, Bierstil, bekannte Mengen und Zielwerte,",
+            "alle Zutaten mit Mengen und Einheiten sowie sämtliche Brauschritte",
+            "mit Temperaturen, Dauer und Zutatenzugaben, Gärung und Reifung.",
+            "Die Zusammenfassung muss ohne den bisherigen Verlauf verständlich sein.",
+            "Eine fehlende Ausschlagmenge ist zulässig.",
             "Antworte als lesbares Rezept, noch nicht als JSON.",
         ].join("\n");
 
@@ -252,12 +298,10 @@
 
         try {
             persist();
+            form.requestSubmit();
         } catch {
-            showError("Die Anfrage konnte nicht im Browser gespeichert werden.");
-            return;
+            showError("Die Anfrage konnte nicht gespeichert werden.");
         }
-
-        form.requestSubmit();
     });
 
     form.addEventListener("submit", async (event) => {
@@ -268,7 +312,6 @@
 
         error.classList.add("hidden");
         busy = true;
-        updateControls();
 
         let transmittedMessages = null;
         let answer = "";
@@ -276,10 +319,12 @@
         try {
             state.draft = input.value;
             state.partial = { question: content, answer: "" };
+            state.lastTools = [];
             persist();
 
-            render();
-            const answerElement = messages.lastElementChild.lastElementChild;
+            updateControls();
+            const answerElement = renderMessages();
+            renderTools();
             status.textContent = "Brauknecht antwortet …";
 
             const response = await fetch(component.dataset.url, {
@@ -289,6 +334,7 @@
                     "Accept": "text/event-stream",
                 },
                 body: JSON.stringify({
+                    tools_enabled: state.toolsEnabled,
                     messages: [
                         ...state.history,
                         { role: "user", content },
@@ -298,15 +344,18 @@
 
             if (!response.ok) {
                 const result = await response.json().catch(() => null);
-                throw new Error(result?.error || `HTTP ${response.status}`);
+                throw new Error(
+                    responseError(result, `HTTP ${response.status}`)
+                );
             }
 
             await readStream(
                 response,
                 (requestMessages) => {
                     if (!Array.isArray(requestMessages)) {
-                        throw new Error("Die übermittelten Nachrichten sind ungültig.");
+                        throw new Error("Die übertragenen Nachrichten sind ungültig.");
                     }
+
                     transmittedMessages = requestMessages;
                 },
                 (fragment) => {
@@ -316,24 +365,42 @@
                     persist();
                     messages.scrollTop = messages.scrollHeight;
                 },
+                (toolEvent) => {
+                    state.lastTools.push(toolEvent);
+                    persist();
+                    renderTools();
+
+                    status.textContent = toolEvent.state === "started"
+                        ? `Tool wird ausgeführt: ${toolEvent.name}`
+                        : "Tool-Ergebnis empfangen. Brauknecht antwortet …";
+                }
             );
 
             if (!transmittedMessages || !answer.trim()) {
                 throw new Error("Request oder KI-Antwort ist unvollständig.");
             }
 
+            // Protokoll erst bei vollständig abgeschlossener Antwort ergänzen.
+            state.runs.push({
+                messages: structuredClone(transmittedMessages),
+                response: answer,
+                events: structuredClone(state.lastTools),
+            });
+
             state.history.push(
                 { role: "user", content },
-                { role: "assistant", content: answer },
+                { role: "assistant", content: answer }
             );
+
             state.lastRequest = transmittedMessages;
             state.lastResponse = answer;
             state.partial = null;
             state.draft = "";
 
             persist();
+
             input.value = "";
-            render();
+            renderMessages();
             status.textContent = "";
         } catch (exception) {
             showError(exception.message);
@@ -357,27 +424,46 @@
         try {
             const response = await fetch(component.dataset.archiveUrl, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
+                    tools_enabled: state.toolsEnabled,
                     messages: state.lastRequest,
                     last_response: state.lastResponse,
+                    tool_runs: state.runs,
                 }),
             });
 
             const result = await response.json().catch(() => null);
 
             if (!response.ok || !result?.archive_id) {
-                throw new Error(result?.error || "Archivierung wurde nicht bestätigt.");
+                throw new Error(
+                    responseError(result, "Archivierung wurde nicht bestätigt.")
+                );
             }
 
-            // Erst nach bestätigter Archivierung lokal entfernen.
-            localStorage.removeItem(storageKey);
-            state = newChat();
-            input.value = "";
-            render();
+            // Nur leeren, wenn das Backend auch die Metadaten bestätigt.
+            if (
+                result.tools_enabled !== state.toolsEnabled ||
+                result.tool_runs_count !== state.runs.length
+            ) {
+                throw new Error(
+                    "Das Backend hat das Tool-Protokoll nicht vollständig bestätigt. "
+                    + "Der lokale Chat bleibt erhalten."
+                );
+            }
 
-            status.textContent = "Chat archiviert. Du kannst einen neuen Chat beginnen.";
+            const toolsEnabled = state.toolsEnabled;
+
+            localStorage.removeItem(storageKey);
+            state = newChat(toolsEnabled);
+            input.value = "";
+
+            renderMessages();
+            renderTools();
+
+            status.textContent =
+                "Chat einschließlich Modus und Tool-Protokoll archiviert.";
         } catch (exception) {
             showError(exception.message);
             status.textContent = "Der Chat bleibt erhalten.";

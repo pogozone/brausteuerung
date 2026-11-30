@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Archivierter Chat{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full lg:w-3/4">
+    <h1 class="mb-5 text-2xl font-semibold">Listen</h1>
+
+    {% include "rezepte/components/nav_lists.html" %}
+
+    <a href="{{ url_for('rezepte.chats') }}"
+       class="text-sm text-emerald-800 hover:underline">
+        Zurück zu den Chats
+    </a>
+
+    {% if error %}
+    <p role="alert"
+       class="mt-5 rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
+        {{ error }}
+    </p>
+
+    {% else %}
+    <header class="mb-6 mt-4">
+        <h2 class="text-2xl font-semibold">{{ chat.title }}</h2>
+
+        <span class="mt-3 inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
+            {{ 'Mit Tools' if chat.tools_enabled else 'Ohne Tools' }}
+        </span>
+    </header>
+
+    <div class="flex flex-col gap-4">
+        {% for message in chat.messages %}
+            {% if message.role == 'system' %}
+            <details class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <summary class="cursor-pointer text-sm font-semibold text-slate-600">
+                    Systemanweisung
+                </summary>
+
+                <div class="mt-3 whitespace-pre-wrap break-words text-sm">{{ message.content }}</div>
+            </details>
+
+            {% else %}
+            <article class="rounded-xl border border-slate-200 p-5 {{ 'bg-emerald-50' if message.role == 'user' else 'bg-white' }}">
+                <h3 class="mb-2 text-sm font-semibold">
+                    {{ 'Du' if message.role == 'user' else 'Brauknecht' }}
+                </h3>
+
+                <div class="whitespace-pre-wrap break-words">{{ message.content }}</div>
+            </article>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <section class="mt-8" aria-labelledby="tool-log-title">
+        <h2 id="tool-log-title" class="mb-4 text-xl font-semibold">
+            Anfrage- und Tool-Protokoll
+        </h2>
+
+        {% for run in chat.tool_runs %}
+        <details class="mb-3 rounded-xl border border-slate-200 bg-white p-4">
+            <summary class="cursor-pointer font-medium">
+                Anfrage {{ loop.index }} ·
+                {{ run.events | length }} Tool-Ereignisse
+            </summary>
+
+            <div class="mt-4 space-y-4">
+                <details>
+                    <summary class="cursor-pointer text-sm text-emerald-800">
+                        Ausgangsnachrichten anzeigen
+                    </summary>
+
+                    <pre class="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-slate-50 p-3 text-xs">{{ run.messages | tojson(indent=2) }}</pre>
+                </details>
+
+                {% for event in run.events %}
+                <article class="rounded-lg border border-slate-200 p-3">
+                    <h3 class="text-sm font-semibold">
+                        {{ event.name }} ·
+                        {{ 'Aufgerufen' if event.state == 'started' else 'Ergebnis' }}
+                    </h3>
+
+                    {% if event.state == 'started' %}
+                    <pre class="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-xs">{{ event.arguments }}</pre>
+                    {% else %}
+                    <pre class="mt-2 max-h-80 overflow-auto whitespace-pre-wrap break-words text-xs">{{ event.result | tojson(indent=2) }}</pre>
+                    {% endif %}
+                </article>
+
+                {% else %}
+                <p class="text-sm text-slate-500">
+                    Bei dieser Anfrage wurde kein Tool aufgerufen.
+                </p>
+                {% endfor %}
+
+                <details>
+                    <summary class="cursor-pointer text-sm text-emerald-800">
+                        Antwort dieser Anfrage anzeigen
+                    </summary>
+
+                    <div class="mt-2 whitespace-pre-wrap break-words text-sm">{{ run.response }}</div>
+                </details>
+            </div>
+        </details>
+
+        {% else %}
+        <p class="text-sm text-slate-500">
+            Für diesen Chat wurde kein Anfrageprotokoll gespeichert.
+        </p>
+        {% endfor %}
+    </section>
+    {% endif %}
+</section>
+{% endblock %}

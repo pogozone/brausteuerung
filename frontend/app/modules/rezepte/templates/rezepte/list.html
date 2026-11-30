@@ -5,9 +5,14 @@
 {% block content %}
 <section class="mx-auto w-full lg:w-3/4" aria-labelledby="recipes-title">
     <header class="mb-6">
-        <h1 id="recipes-title" class="text-2xl font-semibold tracking-tight">
+        <h1 class="mb-5 text-2xl font-semibold">Listen</h1>
+
+        {% include "rezepte/components/nav_lists.html" %}
+
+        <h2 id="recipes-title" class="text-2xl font-semibold tracking-tight">
             Rezepte
-        </h1>
+        </h2>
+
         <p class="mt-1 text-sm text-slate-500">
             {{ recipes | length }}
             {{ 'Rezept' if recipes | length == 1 else 'Rezepte' }}
@@ -74,6 +79,16 @@
                                 Bearbeiten
                             </a>
 
+                            <button type="button"
+                                    data-recipe-versions
+                                    data-recipe-name="{{ recipe.name }}"
+                                    data-url="{{ url_for('rezepte.versions', recipe_id=recipe.id) }}"
+                                    aria-haspopup="dialog"
+                                    aria-controls="recipe-versions-modal"
+                                    class="inline-flex cursor-pointer items-center rounded-md px-3 py-2 font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-500">
+                                Versionen
+                            </button>
+
                             <a href="{{ url_for('rezepte.archive', recipe_id=recipe.id) }}"
                                class="inline-flex items-center rounded-md px-3 py-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-slate-500">
                                 Archivieren
@@ -93,5 +108,8 @@
     </div>
 </section>
 
+{% include "rezepte/components/recipe_versions.html" %}
+
 <script src="{{ url_for('rezepte.static', filename='js/list.js') }}" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/recipe_versions.js') }}" defer></script>
 {% endblock %}

@@ -3,15 +3,51 @@
      data-archive-url="{{ url_for('rezepte.chat_archive') }}"
      class="flex min-h-80 flex-col gap-4">
 
+    <label class="flex flex-wrap items-center gap-3 text-sm">
+        <span class="font-medium">Chatmodus</span>
+
+        <select data-tools-mode
+                class="rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100">
+            <option value="false">Ohne Tools</option>
+            <option value="true">Mit Tools</option>
+        </select>
+    </label>
+
+    <p class="text-xs text-slate-500">
+        Der Modus gilt für das gesamte Gespräch.
+        Zum Wechseln zuerst den Chat archivieren.
+    </p>
+
     <div data-messages
          role="log"
          aria-label="Chatverlauf"
-         class="flex max-h-[60vh] min-h-48 flex-col gap-4 overflow-y-auto">
-    </div>
+         class="flex max-h-[60vh] min-h-48 flex-col gap-4 overflow-y-auto"></div>
+
+    <details class="rounded-lg border border-slate-200 bg-slate-50 p-4">
+        <summary class="cursor-pointer text-sm font-medium">
+            Tool-Aufrufe der letzten Anfrage
+        </summary>
+
+        <p data-tools-empty class="mt-3 text-sm text-slate-500">
+            Keine Tool-Aufrufe.
+        </p>
+
+        <ol data-tool-events class="mt-3 space-y-3"></ol>
+    </details>
 
     <p data-error
        role="alert"
        class="hidden rounded-lg border border-red-300 bg-red-50 p-3 text-red-800"></p>
+
+    <div class="flex justify-end">
+        <button data-summarize
+                type="button"
+                class="rounded-lg border border-emerald-700 px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">
+            Rezept zusammenfassen
+        </button>
+    </div>
+
+    {% include "rezepte/components/recipe_conversion.html" %}
 
     <form data-form class="flex flex-col gap-3">
         <label for="brauknecht-message" class="text-sm font-medium">
@@ -22,36 +58,22 @@
                   data-input
                   rows="3"
                   required
-                  placeholder="Ich möchte ein klassisches Pils entwickeln …"
-                  class="w-full resize-y rounded-lg border border-slate-300 p-3 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-200"></textarea>
+                  placeholder="Was möchtest du besprechen?"
+                  class="w-full resize-y rounded-lg border border-slate-300 p-3 focus:outline-emerald-600"></textarea>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
             <button data-archive
                     type="button"
                     disabled
-                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50">
+                    class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50">
                 Chat schließen und archivieren
             </button>
 
             <button data-send
                     type="submit"
-                    class="rounded-lg bg-emerald-700 px-5 py-2 text-white hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-50">
+                    class="rounded-lg bg-emerald-700 px-5 py-2 text-white hover:bg-emerald-800 disabled:opacity-50">
                 Senden
             </button>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex justify-end">
-                <button data-summarize
-                        type="button"
-                        class="rounded-lg border border-emerald-700 px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-50">
-                    Rezept zusammenfassen
-                </button>
-            </div>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            {% include "rezepte/components/recipe_conversion.html" %}
         </div>
 
         <p data-status role="status" class="text-sm text-slate-500"></p>

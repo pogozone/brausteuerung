@@ -1,0 +1,20 @@
+{% set chats_active = request.endpoint in [
+    'rezepte.chats',
+    'rezepte.chat_detail'
+] %}
+
+<nav aria-label="Listen"
+     class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+
+    <a href="{{ url_for('rezepte.index') }}"
+       aria-current="{{ 'false' if chats_active else 'page' }}"
+       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+        Rezepte
+    </a>
+
+    <a href="{{ url_for('rezepte.chats') }}"
+       aria-current="{{ 'page' if chats_active else 'false' }}"
+       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+        Chats
+    </a>
+</nav>

@@ -6,12 +6,7 @@
 <section class="mx-auto w-full max-w-4xl">
     <h1 class="mb-5 text-2xl font-semibold">Admin</h1>
 
-    <nav class="mb-6 border-b border-slate-200 pb-3">
-        <a href="{{ url_for('rezepte.role_system') }}"
-           class="rounded-md bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
-            Role System
-        </a>
-    </nav>
+    {% include "rezepte/components/nav_admin.html" %}
 
     <p class="mb-5 text-sm text-slate-500">
         Ohne aktive Rolle wird der Default verwendet.

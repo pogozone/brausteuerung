@@ -3,6 +3,11 @@ from flask import Blueprint
 from .role_system import RoleSystemView
 from .brauknecht import BrauknechtView, ChatArchiveView
 from .recipe_conversion import RecipeConversionView
+from .recipe_edit import RecipeEditView
+from .chat_list import ChatListView, ChatDetailView
+from .recipe_versions import RecipeVersionsView
+from .recipe_version import RecipeVersionView
+from .chat_comparison import ChatComparisonView
 
 blueprint = Blueprint(
     "rezepte",
@@ -30,6 +35,36 @@ blueprint.add_url_rule(
 blueprint.add_url_rule(
     "/brauknecht/recipe/",
     view_func=RecipeConversionView.as_view("recipe_conversion"),
+)
+
+blueprint.add_url_rule(
+    "/develop/load/<int:recipe_id>/",
+    view_func=RecipeEditView.as_view("load_recipe"),
+)
+
+blueprint.add_url_rule(
+    "/chats/",
+    view_func=ChatListView.as_view("chats"),
+)
+
+blueprint.add_url_rule(
+    "/chats/<int:chat_id>/",
+    view_func=ChatDetailView.as_view("chat_detail"),
+)
+
+blueprint.add_url_rule(
+    "/<int:recipe_id>/versionen/",
+    view_func=RecipeVersionsView.as_view("versions"),
+)
+
+blueprint.add_url_rule(
+    "/develop/version/<int:recipe_id>/",
+    view_func=RecipeVersionView.as_view("save_version"),
+)
+
+blueprint.add_url_rule(
+    "/develop/vergleich/",
+    view_func=ChatComparisonView.as_view("chat_comparison"),
 )
 
 from . import routes

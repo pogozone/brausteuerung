@@ -3,11 +3,20 @@
 {% block title %}Rezept entwickeln{% endblock %}
 
 {% block styles %}
-<link rel="stylesheet"
-      href="{{ url_for('rezepte.static', filename='css/json_editor.css') }}">
+    <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/json_editor.css') }}">
+    <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/recipe_validation.css') }}">
 {% endblock %}
 
 {% block content %}
+
+{% set edit_recipe_id = request.args.get('recipe_id', '') | int %}
+
+{% if edit_recipe_id > 0 %}
+<div data-recipe-load
+     data-url="{{ url_for('rezepte.load_recipe', recipe_id=edit_recipe_id) }}"
+     hidden></div>
+{% endif %}
+
 <section id="develop-workspace"
          class="flex min-h-[75vh] flex-col"
          aria-labelledby="develop-title">
@@ -38,7 +47,7 @@
     </header>
 
     <div id="develop-panels"
-         class="grid flex-1 grid-cols-1 gap-4 xl:grid-cols-3">
+         class="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
 
         <section data-panel="chat"
                  id="chat-panel"
@@ -46,14 +55,15 @@
                  class="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
 
             <header class="border-b border-slate-200 px-5 py-4">
-                <h2 id="chat-title" class="font-semibold">AI Chat</h2>
+                <h2 id="chat-title" class="font-semibold">
+                    AI Chat
+                </h2>
             </header>
 
             <div id="chat-content"
                  class="min-h-0 flex-1 overflow-auto p-5">
                 {% include "rezepte/components/brauknecht.html" %}
             </div>
-
         </section>
 
         <section data-panel="editor"
@@ -62,7 +72,9 @@
                  class="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
 
             <header class="border-b border-slate-200 px-5 py-4">
-                <h2 id="editor-title" class="font-semibold">JSON Editor</h2>
+                <h2 id="editor-title" class="font-semibold">
+                    JSON Editor
+                </h2>
             </header>
 
             <div id="editor-content"
@@ -74,7 +86,7 @@
         <section data-panel="documentation"
                  id="documentation-panel"
                  aria-labelledby="documentation-title"
-                 class="flex min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
+                 class="hidden min-h-80 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white">
 
             <header class="border-b border-slate-200 px-5 py-4">
                 <h2 id="documentation-title" class="font-semibold">
@@ -97,4 +109,6 @@
 <script src="{{ url_for('rezepte.static', filename='js/json_editor.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/brauknecht.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/recipe_conversion.js') }}" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/recipe_discussion.js') }}" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/recipe_validation.js') }}" defer></script>
 {% endblock %}

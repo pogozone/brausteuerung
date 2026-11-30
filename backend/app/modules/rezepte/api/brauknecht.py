@@ -1,9 +1,16 @@
-import json
-
 import requests
-from flask import Blueprint, Response, current_app, request
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    request,
+    stream_with_context,
+)
 
-from ..application.brauknecht_client import BrauknechtClient
+from ..application.brauknecht_controller import (
+    BrauknechtController,
+    sse,
+)
 from .role_system import active
 
 
@@ -13,7 +20,16 @@ brauknecht_api = Blueprint("brauknecht_api", __name__)
 @brauknecht_api.post("/brauknecht", strict_slashes=False)
 def brauknecht():
     data = request.get_json(silent=True)
-    messages = data.get("messages") if isinstance(data, dict) else None
+
+    if not isinstance(data, dict):
+        return {"error": "Ein JSON-Objekt wird erwartet."}, 400
+
+    tools_enabled = data.get("tools_enabled", False)
+
+    if not isinstance(tools_enabled, bool):
+        return {"error": "tools_enabled muss true oder false sein."}, 400
+
+    messages = data.get("messages")
 
     if not isinstance(messages, list) or not messages:
         return {"error": "Mindestens eine Nachricht ist erforderlich."}, 400
@@ -47,15 +63,18 @@ def brauknecht():
     if validated_messages[-1]["role"] != "user":
         return {"error": "Die letzte Nachricht muss von user stammen."}, 400
 
-    # Dieselben Nachrichten werden an die KI und als Metadaten
-    # an das Frontend übergeben.
     transmitted_messages = [
         active(),
         *validated_messages,
     ]
 
+    controller = BrauknechtController(
+        transmitted_messages,
+        tools_enabled=tools_enabled,
+    )
+
     try:
-        upstream = BrauknechtClient().open_stream(transmitted_messages)
+        upstream = controller.open_stream()
 
     except ValueError as exc:
         return {"error": str(exc)}, 503
@@ -78,8 +97,10 @@ def brauknecht():
 
                 if isinstance(provider_error, dict):
                     detail = provider_error.get("message")
+
                     if isinstance(detail, str) and detail:
                         message = detail
+
                 elif isinstance(provider_error, str) and provider_error:
                     message = provider_error
 
@@ -87,9 +108,7 @@ def brauknecht():
                 pass
 
         current_app.logger.warning(
-            "Brauknecht: HTTP %s: %s",
-            status,
-            message,
+            "Brauknecht: HTTP %s: %s", status, message
         )
 
         return {
@@ -98,48 +117,21 @@ def brauknecht():
         }, 502
 
     except requests.RequestException as exc:
-        current_app.logger.warning(
-            "Brauknecht: Verbindungsfehler (%s)",
-            type(exc).__name__,
-        )
-
         return {
             "error": "Verbindung zum KI-Anbieter fehlgeschlagen.",
             "reason": type(exc).__name__,
         }, 502
 
     def generate():
-        try:
-            # Eigenes SSE-Ereignis für den tatsächlich gesendeten Request.
-            payload = json.dumps(
-                {"messages": transmitted_messages},
-                ensure_ascii=False,
-            )
-            yield f"event: request\ndata: {payload}\n\n".encode("utf-8")
+        yield sse({
+            "messages": transmitted_messages,
+            "tools_enabled": tools_enabled,
+        }, event="request")
 
-            # KI-Stream inklusive Leerzeilen und [DONE] weiterreichen.
-            for line in upstream.iter_lines(chunk_size=1):
-                yield line + b"\n"
-
-        except requests.RequestException:
-            payload = json.dumps(
-                {
-                    "error": {
-                        "message": (
-                            "Die Verbindung zum KI-Anbieter "
-                            "wurde unterbrochen."
-                        )
-                    }
-                },
-                ensure_ascii=False,
-            )
-            yield f"data: {payload}\n\n".encode("utf-8")
-
-        finally:
-            upstream.close()
+        yield from controller.generate(upstream)
 
     response = Response(
-        generate(),
+        stream_with_context(generate()),
         content_type="text/event-stream; charset=utf-8",
         headers={
             "Cache-Control": "no-cache",

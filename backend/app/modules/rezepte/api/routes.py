@@ -1,7 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from datetime import date, datetime
 
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request
 from sqlalchemy.exc import SQLAlchemyError, IntegrityError
 
 from backend.app.modules.rezepte.application.rezept_service import RecipeService
@@ -9,13 +9,14 @@ from backend.database import db
 from backend.app.modules.rezepte.infrastructure.persistence.models import (
     Recipe,
     RecipeIngredient,
-    RecipeStep,
-    IngredientAddition, RecipeVersion,
+    RecipeVersion,
 )
 from .role_system import role_system_api
 from .brauknecht import brauknecht_api
 from .chat_archive import chat_archive_api
 from .recipe_conversion import recipe_conversion_api
+from .chat_list import chat_list_api
+from .recipe_versions import recipe_versions_api
 
 rezepte_api = Blueprint(
     "rezepte_api",
@@ -26,6 +27,8 @@ rezepte_api.register_blueprint(role_system_api)
 rezepte_api.register_blueprint(brauknecht_api)
 rezepte_api.register_blueprint(chat_archive_api)
 rezepte_api.register_blueprint(recipe_conversion_api)
+rezepte_api.register_blueprint(chat_list_api)
+rezepte_api.register_blueprint(recipe_versions_api)
 
 @rezepte_api.route("", methods=["GET"])
 def list_recipes():

@@ -15,7 +15,11 @@ class BrauknechtClient:
         ),
     }
 
-    def open_stream(self, messages: list[dict]) -> requests.Response:
+    def open_stream(
+        self,
+        messages: list[dict],
+        tools: list[dict] | None = None,
+    ) -> requests.Response:
         provider = os.getenv("AI_PROVIDER", "openrouter").strip().lower()
         model = os.getenv("AI_MODEL", "").strip()
 
@@ -31,6 +35,16 @@ class BrauknechtClient:
         if not model:
             raise ValueError("AI_MODEL ist nicht konfiguriert.")
 
+        payload = {
+            "model": model,
+            "messages": messages,
+            "stream": True,
+        }
+
+        if tools:
+            payload["tools"] = tools
+            payload["tool_choice"] = "auto"
+
         response = requests.post(
             url,
             headers={
@@ -38,11 +52,7 @@ class BrauknechtClient:
                 "Content-Type": "application/json",
                 "Accept": "text/event-stream",
             },
-            json={
-                "model": model,
-                "messages": messages,
-                "stream": True,
-            },
+            json=payload,
             stream=True,
             timeout=(10, 120),
         )
@@ -51,7 +61,6 @@ class BrauknechtClient:
             response.raise_for_status()
         except requests.HTTPError:
             try:
-                # Fehlerantwort vor dem Schließen vollständig einlesen.
                 response.content
             finally:
                 response.close()

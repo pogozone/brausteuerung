@@ -251,7 +251,6 @@ class ArchivedChat(db.Model):
         autoincrement=True,
     )
 
-    # Verhindert doppelte Archive bei wiederholtem Absenden.
     conversation_id: Mapped[str] = mapped_column(
         String(36),
         unique=True,
@@ -266,6 +265,17 @@ class ArchivedChat(db.Model):
     messages: Mapped[list[dict[str, str]]] = mapped_column(
         JSON,
         nullable=False,
+    )
+
+    tools_enabled: Mapped[bool] = mapped_column(
+        default=False,
+        server_default="0",
+        nullable=False,
+    )
+
+    tool_runs: Mapped[list[dict] | None] = mapped_column(
+        JSON,
+        nullable=True,
     )
 
     archived_at: Mapped[datetime] = mapped_column(

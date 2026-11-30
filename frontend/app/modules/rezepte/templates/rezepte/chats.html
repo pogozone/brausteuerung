@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Archivierte Chats{% endblock %}
+
+{% block content %}
+<section class="mx-auto w-full lg:w-3/4"
+         aria-labelledby="chats-title">
+
+    <h1 class="mb-5 text-2xl font-semibold">Listen</h1>
+
+    {% include "rezepte/components/nav_lists.html" %}
+
+    <h1 id="chats-title" class="mb-6 text-2xl font-semibold">
+        Archivierte Chats
+    </h1>
+
+    {% if error %}
+    <p role="alert"
+       class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800">
+        {{ error }}
+    </p>
+
+    {% elif chats %}
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-600">
+                <tr>
+                    <th scope="col" class="px-5 py-3 font-semibold">
+                        Titel
+                    </th>
+                    <th scope="col" class="whitespace-nowrap px-5 py-3 font-semibold">
+                        Archiviert am · UTC
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody class="divide-y divide-slate-200">
+                {% for chat in chats %}
+                <tr class="hover:bg-slate-50">
+                    <td class="px-5 py-4">
+                        <a href="{{ url_for('rezepte.chat_detail', chat_id=chat.id) }}"
+                           class="font-medium text-emerald-800 hover:underline">
+                            {{ chat.title }}
+                        </a>
+                    </td>
+
+                    <td class="whitespace-nowrap px-5 py-4 text-slate-600">
+                        <time datetime="{{ chat.archived_at }}Z">
+                            {{ chat.archived_at[8:10] }}.{{ chat.archived_at[5:7] }}.{{ chat.archived_at[:4] }}
+                            {{ chat.archived_at[11:16] }}
+                        </time>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <p class="rounded-xl border border-slate-200 bg-white p-5 text-slate-600">
+        Es sind noch keine Chats archiviert.
+    </p>
+    {% endif %}
+</section>
+{% endblock %}

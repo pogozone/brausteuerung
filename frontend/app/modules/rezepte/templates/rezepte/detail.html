@@ -1,3 +1,365 @@
 {% extends "base.html" %}
 
-{% block title %}Rezepte · Brausteuerung{% endblock %}
+{% block title %}{{ recipe.name }} · Brausteuerung{% endblock %}
+
+{# Dezimalstrings ohne überflüssige Nachkommastellen anzeigen. #}
+{% macro number(value) -%}
+    {%- if value is not none -%}
+        {%- set text = value | string -%}
+        {{- (text.rstrip('0').rstrip('.') if '.' in text else text)
+            | replace('.', ',') -}}
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro timestamp(value) -%}
+    {%- if value -%}
+        {{ value[8:10] }}.{{ value[5:7] }}.{{ value[:4] }}
+        {{ value[11:16] }} UTC
+    {%- else -%}
+        Nicht angegeben
+    {%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+{% set versions = recipe.versions | sort(attribute='version_number', reverse=true) %}
+{% set version = versions | first if versions else none %}
+
+<article class="mx-auto w-full space-y-6 lg:w-3/4">
+
+    <header>
+        <a href="{{ url_for('rezepte.index') }}"
+           class="text-sm text-emerald-800 hover:underline">
+            Zurück zu den Rezepten
+        </a>
+
+        <div class="mt-4 flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
+                <h1 class="break-words text-3xl font-semibold tracking-tight">
+                    {{ recipe.name }}
+                </h1>
+
+                {% if version %}
+                <p class="mt-2 text-slate-600">
+                    Version {{ version.version_number }} · {{ version.name }}
+                </p>
+                {% endif %}
+            </div>
+
+            <a href="{{ url_for('rezepte.edit', recipe_id=recipe.id) }}"
+               class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+                Bearbeiten
+            </a>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2 text-xs font-medium">
+            {% if recipe.archived %}
+            <span class="rounded-full bg-slate-200 px-3 py-1 text-slate-700">
+                Archiviertes Rezept
+            </span>
+            {% endif %}
+
+            {% if version %}
+            <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+                {{ {'draft': 'Entwurf', 'released': 'Freigegeben'}.get(
+                    version.status, version.status
+                ) }}
+            </span>
+
+            {% if version.beer_style %}
+            <span class="rounded-full bg-slate-100 px-3 py-1 text-slate-700">
+                {{ version.beer_style }}
+            </span>
+            {% endif %}
+            {% endif %}
+        </div>
+    </header>
+
+    {% if not version %}
+    <p class="rounded-xl border border-slate-200 bg-white p-5 text-slate-600">
+        Dieses Rezept enthält noch keine Version.
+    </p>
+
+    {% else %}
+
+    {% if version.description %}
+    <section aria-labelledby="description-title"
+             class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="description-title" class="mb-3 text-lg font-semibold">
+            Beschreibung
+        </h2>
+        <p class="whitespace-pre-wrap break-words text-slate-700">{{ version.description }}</p>
+    </section>
+    {% endif %}
+
+    <section aria-labelledby="targets-title"
+             class="rounded-xl border border-slate-200 bg-white p-5">
+        <h2 id="targets-title" class="mb-4 text-lg font-semibold">
+            Mengen und Zielwerte
+        </h2>
+
+        <dl class="grid grid-cols-2 gap-x-6 gap-y-5 md:grid-cols-3 xl:grid-cols-4">
+            {% set targets = [
+                ('Ausschlagmenge', version.batch_volume_l, 'l'),
+                ('Stammwürze', version.target_original_extract_plato, '°P'),
+                ('Scheinbarer Restextrakt', version.target_final_extract_plato, '°P'),
+                ('Alkoholgehalt', version.target_abv_percent, '% vol'),
+                ('Bittere', version.target_bitterness_ibu, 'IBU'),
+                ('Farbe', version.target_color_ebc, 'EBC'),
+                ('Angenommene Sudhausausbeute',
+                 version.assumed_brewhouse_efficiency_percent, '%')
+            ] %}
+
+            {% set target_state = namespace(found=false) %}
+
+            {% for label, value, unit in targets %}
+                {% if value is not none and value != '' %}
+                    {% set target_state.found = true %}
+                    <div>
+                        <dt class="text-sm text-slate-500">{{ label }}</dt>
+                        <dd class="mt-1 text-lg font-semibold">
+                            {{ number(value) }} {{ unit }}
+                        </dd>
+                    </div>
+                {% endif %}
+            {% endfor %}
+
+            {% if not target_state.found %}
+            <div class="col-span-full text-sm text-slate-500">
+                Noch keine Mengen oder Zielwerte angegeben.
+            </div>
+            {% endif %}
+        </dl>
+    </section>
+
+    <section aria-labelledby="ingredients-title"
+             class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+        <header class="border-b border-slate-200 px-5 py-4">
+            <h2 id="ingredients-title" class="text-lg font-semibold">
+                Zutaten
+            </h2>
+        </header>
+
+        {% set categories = {
+            'malt': 'Malz und Schüttung',
+            'hop': 'Hopfen',
+            'yeast': 'Hefe',
+            'water': 'Wasser',
+            'sugar': 'Zucker',
+            'honey': 'Honig',
+            'spice': 'Kräuter und Gewürze',
+            'other': 'Sonstiges'
+        } %}
+
+        {% if version.ingredients %}
+        <div class="divide-y divide-slate-200">
+            {% for group in version.ingredients | groupby('ingredient_type') %}
+            <section class="p-5">
+                <h3 class="mb-3 font-semibold text-emerald-800">
+                    {{ categories.get(group.grouper, group.grouper) }}
+                </h3>
+
+                <ul class="space-y-3">
+                    {% for ingredient in group.list | sort(attribute='position') %}
+                    <li class="rounded-lg bg-slate-50 p-3">
+                        <div class="flex items-start justify-between gap-4">
+                            <span class="min-w-0 break-words font-medium">
+                                {{ ingredient.name }}
+                            </span>
+                            <span class="shrink-0 font-semibold">
+                                {{ number(ingredient.amount) }}
+                                {{ 'Stück' if ingredient.unit == 'piece'
+                                   else ingredient.unit }}
+                            </span>
+                        </div>
+
+                        {% if ingredient.alpha_acid_percent is not none %}
+                        <p class="mt-1 text-sm text-slate-600">
+                            Alphasäure: {{ number(ingredient.alpha_acid_percent) }} %
+                        </p>
+                        {% endif %}
+
+                        {% if ingredient.notes %}
+                        <p class="mt-1 whitespace-pre-wrap break-words text-sm text-slate-600">{{ ingredient.notes }}</p>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            {% endfor %}
+        </div>
+
+        {% else %}
+        <p class="p-5 text-sm text-slate-500">
+            Noch keine Zutaten erfasst.
+        </p>
+        {% endif %}
+    </section>
+
+    <section aria-labelledby="steps-title">
+        <h2 id="steps-title" class="mb-4 text-xl font-semibold">
+            Brauablauf
+        </h2>
+
+        {% set step_types = {
+            'preparation': 'Vorbereitung',
+            'mash': 'Maischen',
+            'decoction': 'Dekoktion',
+            'lautering': 'Läutern',
+            'boil': 'Kochen',
+            'whirlpool': 'Whirlpool',
+            'cooling': 'Kühlen',
+            'fermentation': 'Gärung',
+            'maturation': 'Reifung',
+            'packaging': 'Abfüllen'
+        } %}
+
+        <ol class="space-y-4">
+            {% for step in version.steps | sort(attribute='position') %}
+            <li class="rounded-xl border border-slate-200 bg-white p-5">
+                <div class="flex items-start gap-3">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 font-semibold text-emerald-800">
+                        {{ step.position }}
+                    </span>
+
+                    <div class="min-w-0 flex-1">
+                        <h3 class="break-words text-lg font-semibold">
+                            {{ step.name }}
+                        </h3>
+                        <p class="text-sm text-slate-500">
+                            {{ step_types.get(step.step_type, step.step_type) }}
+                        </p>
+                    </div>
+                </div>
+
+                <dl class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-sm">
+                    {% if step.temperature_c is not none %}
+                    <div>
+                        <dt class="text-slate-500">Temperatur</dt>
+                        <dd class="font-semibold">
+                            {{ number(step.temperature_c) }} °C
+                        </dd>
+                    </div>
+                    {% endif %}
+
+                    {% if step.duration_minutes is not none %}
+                    <div>
+                        <dt class="text-slate-500">Dauer</dt>
+                        <dd class="font-semibold">
+                            {{ number(step.duration_minutes) }} min
+                        </dd>
+                    </div>
+                    {% endif %}
+
+                    {% if step.completion_type %}
+                    <div>
+                        <dt class="text-slate-500">Abschluss</dt>
+                        <dd class="font-medium">
+                            {{ {
+                                'manual': 'Manuelle Bestätigung',
+                                'duration': 'Nach Ablauf der Dauer',
+                                'measurement': 'Nach Messbedingung'
+                            }.get(step.completion_type, step.completion_type) }}
+                        </dd>
+                    </div>
+                    {% endif %}
+                </dl>
+
+                {% if step.instructions %}
+                <p class="mt-4 whitespace-pre-wrap break-words text-slate-700">{{ step.instructions }}</p>
+                {% endif %}
+
+                {% if step.completion_note %}
+                <p class="mt-3 whitespace-pre-wrap break-words text-sm text-slate-600">{{ step.completion_note }}</p>
+                {% endif %}
+
+                {% if step.additions %}
+                <div class="mt-4 rounded-lg bg-slate-50 p-4">
+                    <h4 class="mb-3 text-sm font-semibold">Zugaben</h4>
+
+                    <ul class="space-y-3">
+                        {% for addition in step.additions | sort(attribute='position') %}
+                        {% set match = namespace(ingredient=none) %}
+
+                        {% for ingredient in version.ingredients %}
+                            {% if ingredient.id == addition.recipe_ingredient_id %}
+                                {% set match.ingredient = ingredient %}
+                            {% endif %}
+                        {% endfor %}
+
+                        <li class="text-sm">
+                            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                                <span class="font-medium">
+                                    {% if match.ingredient %}
+                                        {{ match.ingredient.name }}
+                                    {% else %}
+                                        Nicht zugeordnete Zutat
+                                    {% endif %}
+                                </span>
+
+                                <span>
+                                    {{ number(addition.amount) }}
+                                    {% if match.ingredient %}
+                                        {{ 'Stück' if match.ingredient.unit == 'piece'
+                                           else match.ingredient.unit }}
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            {% if addition.addition_after_minutes is not none %}
+                            <p class="mt-1 text-slate-500">
+                                Nach {{ number(addition.addition_after_minutes) }}
+                                min ab Schrittbeginn
+                            </p>
+                            {% endif %}
+
+                            {% if addition.notes %}
+                            <p class="mt-1 whitespace-pre-wrap break-words text-slate-600">{{ addition.notes }}</p>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </li>
+
+            {% else %}
+            <li class="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+                Noch keine Brauschritte erfasst.
+            </li>
+            {% endfor %}
+        </ol>
+    </section>
+
+    <footer class="rounded-xl border border-slate-200 bg-slate-50 p-5">
+        <h2 class="mb-4 font-semibold">Rezeptinformationen</h2>
+
+        <dl class="grid gap-4 text-sm sm:grid-cols-2">
+            {% if version.author_name %}
+            <div>
+                <dt class="text-slate-500">Autor</dt>
+                <dd class="mt-1">{{ version.author_name }}</dd>
+            </div>
+            {% endif %}
+
+            <div>
+                <dt class="text-slate-500">Rezept erstellt</dt>
+                <dd class="mt-1">{{ timestamp(recipe.created_at) }}</dd>
+            </div>
+
+            <div>
+                <dt class="text-slate-500">Version erstellt</dt>
+                <dd class="mt-1">{{ timestamp(version.created_at) }}</dd>
+            </div>
+        </dl>
+
+        {% if version.change_note %}
+        <div class="mt-4">
+            <h3 class="mb-1 text-sm font-medium">Änderungen dieser Version</h3>
+            <p class="whitespace-pre-wrap break-words text-sm text-slate-600">{{ version.change_note }}</p>
+        </div>
+        {% endif %}
+    </footer>
+
+    {% endif %}
+</article>
+{% endblock %}

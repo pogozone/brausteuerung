@@ -6,19 +6,16 @@ async function initRecipeEditor() {
     const mode = component.querySelector("[data-editor-mode]");
     const status = component.querySelector("[data-editor-status]");
     const saveButton = component.querySelector("[data-editor-save]");
+    const versionButton = component.querySelector("[data-editor-save-version]");
     const previewButton = component.querySelector("[data-editor-preview]");
     const output = component.querySelector("[data-editor-output]");
+    const loader = document.querySelector("[data-recipe-load]");
 
-    const modal = component.querySelector("[data-editor-modal]");
     let recipeId = null;
+    let versionNumber = null;
+    let ready = false;
     let saveBlocked = false;
     let saving = false;
-
-    // Meldungen erscheinen direkt im Editor.
-    if (modal) {
-        if (modal.open) modal.close();
-        modal.remove();
-    }
 
     function showMessage(title, message, isError = false) {
         status.textContent = `${title}: ${message}`;
@@ -26,20 +23,23 @@ async function initRecipeEditor() {
         status.classList.toggle("recipe-editor-error", isError);
     }
 
-    function updateMode() {
+    function updateControls() {
+        const blocked = !ready || saving || saveBlocked;
+
+        saveButton.disabled = blocked;
+        versionButton.disabled = blocked || recipeId === null;
+        previewButton.disabled = !ready || saving;
+
         mode.textContent = recipeId === null
             ? "Neues Rezept"
-            : `Rezept bearbeiten · ID ${recipeId}`;
+            : `Rezept bearbeiten · ID ${recipeId}`
+                + (versionNumber ? ` · Version ${versionNumber}` : "");
 
         saveButton.textContent = recipeId === null
             ? "Rezept anlegen"
             : "Änderungen speichern";
     }
 
-    /*
-     * Das barebones-Theme besitzt keine eigene Spaltenberechnung.
-     * Dieses lokale Theme ergänzt ein responsives 12-Spalten-Raster.
-     */
     function registerTheme() {
         const BaseTheme = window.JSONEditor.defaults.themes.barebones;
 
@@ -80,7 +80,6 @@ async function initRecipeEditor() {
             }
         }
 
-        // Allgemeines, Beschreibung und kompakte Zielwerte.
         layout(schema, {
             name: 6,
             version_name: 6,
@@ -131,14 +130,11 @@ async function initRecipeEditor() {
             notes: 12,
         });
 
-        // Keine seitlichen Tabs: Einträge als getrennte Karten anzeigen.
-        const arrays = [
+        for (const array of [
             schema.properties?.ingredients,
             schema.properties?.steps,
             definitions.step?.properties?.additions,
-        ];
-
-        for (const array of arrays) {
+        ]) {
             if (!array) continue;
 
             delete array.format;
@@ -149,16 +145,231 @@ async function initRecipeEditor() {
             };
         }
 
+        // Positionsfelder bleiben manuell bearbeitbar.
+        for (const definition of [
+            definitions.ingredient,
+            definitions.step,
+        ]) {
+            const position = definition?.properties?.position;
+            if (!position) continue;
+
+            delete position.readOnly;
+            delete position.readonly;
+
+            if (position.options?.inputAttributes) {
+                delete position.options.inputAttributes.readonly;
+            }
+        }
+
         return schema;
     }
 
+    function errorMessage(result, fallback) {
+        return (
+            typeof result?.error === "string"
+                ? result.error
+                : result?.error?.message
+        ) || fallback;
+    }
+
+    function recipeUrl(template) {
+        return template.replace(/\/0\/?$/, `/${recipeId}/`);
+    }
+
+    function configurePositions(editor) {
+        let changing = false;
+
+        function listName(row) {
+            const match = /^root\.(ingredients|steps)\.\d+$/.exec(
+                row?.path || ""
+            );
+
+            return match?.[1];
+        }
+
+        function renumber(name) {
+            const array = editor.getEditor(`root.${name}`);
+            if (!array) return;
+
+            const positions = new Map(array.rows.map((row, index) => [
+                editor.getEditor(`${row.path}.position`).getValue(),
+                index + 1,
+            ]));
+
+            // Zugaben bleiben bei derselben Zutat.
+            if (name === "ingredients") {
+                const steps = editor.getEditor("root.steps");
+
+                for (const step of steps?.rows || []) {
+                    const additions = editor.getEditor(
+                        `${step.path}.additions`
+                    );
+
+                    for (const addition of additions?.rows || []) {
+                        const field = editor.getEditor(
+                            `${addition.path}.ingredient_position`
+                        );
+                        const replacement = positions.get(field.getValue());
+
+                        if (replacement !== undefined) {
+                            field.setValue(replacement);
+                        }
+                    }
+                }
+            }
+
+            array.rows.forEach((row, index) => {
+                editor.getEditor(`${row.path}.position`).setValue(index + 1);
+            });
+        }
+
+        // Move up / Move down
+        editor.on("moveRow", (row) => {
+            const name = listName(row);
+            if (!name || changing) return;
+
+            changing = true;
+
+            try {
+                renumber(name);
+            } finally {
+                changing = false;
+            }
+        });
+
+        // Neue Zeile: Position erst nach vollständigem Aufbau vergeben.
+        editor.on("addRow", (row) => {
+            const name = listName(row);
+            if (!name || changing) return;
+
+            queueMicrotask(() => {
+                if (changing) return;
+
+                const array = editor.getEditor(`root.${name}`);
+                if (!array) return;
+
+                const fields = array.rows.map((item) =>
+                    editor.getEditor(`${item.path}.position`)
+                );
+
+                const used = new Set();
+                let next = Math.max(
+                    0,
+                    ...fields.map((field) => field.getValue())
+                        .filter(Number.isSafeInteger)
+                ) + 1;
+
+                changing = true;
+
+                try {
+                    for (const field of fields) {
+                        let value = field.getValue();
+
+                        if (
+                            !Number.isSafeInteger(value) ||
+                            value < 1 ||
+                            used.has(value)
+                        ) {
+                            value = next++;
+                            field.setValue(value);
+                        }
+
+                        used.add(value);
+                    }
+                } finally {
+                    changing = false;
+                }
+            });
+        });
+
+        // Manuelle Eingabe vor dem internen change-Handler abfangen.
+        component.addEventListener("change", (event) => {
+            if (changing) return;
+
+            for (const name of ["ingredients", "steps"]) {
+                const array = editor.getEditor(`root.${name}`);
+                if (!array) continue;
+
+                const index = array.rows.findIndex((row) =>
+                    editor.getEditor(`${row.path}.position`)?.input
+                    === event.target
+                );
+
+                if (index < 0) continue;
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                const field = editor.getEditor(
+                    `${array.rows[index].path}.position`
+                );
+                const oldPosition = field.getValue();
+                const target = Number(event.target.value) - 1;
+
+                if (
+                    !Number.isInteger(target) ||
+                    target < 0 ||
+                    target >= array.rows.length
+                ) {
+                    event.target.value = String(oldPosition);
+
+                    showMessage(
+                        "Ungültige Position",
+                        `Bitte eine Zahl zwischen 1 und ${array.rows.length} eingeben.`,
+                        true
+                    );
+                    return;
+                }
+
+                changing = true;
+
+                try {
+                    const items = array.rows.map((row) => ({
+                        ...structuredClone(row.getValue()),
+                        position: editor.getEditor(
+                            `${row.path}.position`
+                        ).getValue(),
+                    }));
+
+                    const [moved] = items.splice(index, 1);
+                    items.splice(target, 0, moved);
+
+                    array.setValue(items);
+                    renumber(name);
+                } finally {
+                    changing = false;
+                }
+
+                return;
+            }
+        }, true);
+
+        component.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter") return;
+
+            for (const name of ["ingredients", "steps"]) {
+                const array = editor.getEditor(`root.${name}`);
+
+                const isPosition = array?.rows.some((row) =>
+                    editor.getEditor(`${row.path}.position`)?.input
+                    === event.target
+                );
+
+                if (isPosition) {
+                    event.preventDefault();
+                    event.target.blur();
+                    return;
+                }
+            }
+        }, true);
+    }
+
     try {
+        updateControls();
+
         if (typeof window.JSONEditor !== "function") {
             throw new Error("Die Editor-Bibliothek wurde nicht geladen.");
         }
-
-        saveButton.disabled = true;
-        previewButton.disabled = true;
 
         const schemaResponse = await fetch(component.dataset.schemaUrl);
 
@@ -183,14 +394,13 @@ async function initRecipeEditor() {
             prompt_before_delete: false,
         });
 
-        editor.on("ready", () => {
+        editor.on("ready", async () => {
             component.editor = editor;
+            configurePositions(editor);
 
             component.importRecipe = (recipe) => {
-                if (saving || saveBlocked) {
-                    throw new Error(
-                        "Der Editor ist gerade für das Speichern gesperrt."
-                    );
+                if (!ready || saving || saveBlocked) {
+                    throw new Error("Der Editor ist gerade gesperrt.");
                 }
 
                 if (
@@ -206,27 +416,74 @@ async function initRecipeEditor() {
                 editor.setValue(recipe);
 
                 recipeId = null;
-                saveBlocked = false;
+                versionNumber = null;
                 delete component.dataset.recipeId;
 
                 output.textContent = "";
                 output.hidden = true;
 
-                updateMode();
+                updateControls();
+
                 showMessage(
                     "Rezept übernommen",
-                    "Bitte prüfe die Angaben und speichere das neue Rezept."
+                    "Bitte prüfen und als neues Rezept speichern."
                 );
             };
 
-            saveButton.disabled = false;
-            previewButton.disabled = false;
-            updateMode();
+            if (!loader) {
+                ready = true;
+                updateControls();
 
-            showMessage(
-                "Editor bereit",
-                "Rezept bearbeiten und anschließend speichern."
-            );
+                showMessage(
+                    "Editor bereit",
+                    "Rezept bearbeiten und anschließend speichern."
+                );
+                return;
+            }
+
+            document.querySelector('[data-view="editor"]')?.click();
+
+            editor.disable();
+            showMessage("Rezept laden", "Die Rezeptdaten werden geladen …");
+
+            try {
+                const response = await fetch(loader.dataset.url);
+                const result = await response.json().catch(() => null);
+
+                if (!response.ok || !result?.recipe) {
+                    throw new Error(
+                        errorMessage(
+                            result,
+                            "Das Rezept konnte nicht geladen werden."
+                        )
+                    );
+                }
+
+                const id = Number(result.recipe_id);
+
+                if (!Number.isSafeInteger(id) || id <= 0) {
+                    throw new Error("Die Rezept-ID ist ungültig.");
+                }
+
+                editor.setValue(result.recipe);
+
+                recipeId = id;
+                versionNumber = Number(result.version_number) || null;
+                component.dataset.recipeId = String(id);
+
+                ready = true;
+                editor.enable();
+                updateControls();
+
+                showMessage(
+                    "Rezept geladen",
+                    "Änderungen speichern oder eine neue Version anlegen."
+                );
+            } catch (error) {
+                saveBlocked = true;
+                updateControls();
+                showMessage("Rezept nicht geladen", error.message, true);
+            }
         });
 
         previewButton.addEventListener("click", () => {
@@ -234,8 +491,9 @@ async function initRecipeEditor() {
             output.hidden = false;
         });
 
-        saveButton.addEventListener("click", async () => {
-            if (saving || saveBlocked) return;
+        async function save(asNewVersion) {
+            if (!ready || saving || saveBlocked) return;
+            if (asNewVersion && recipeId === null) return;
 
             const data = editor.getValue();
 
@@ -251,18 +509,39 @@ async function initRecipeEditor() {
             data.name = data.name.trim();
 
             const creating = recipeId === null;
-            const url = creating
-                ? component.dataset.saveUrl
-                : component.dataset.updateUrl.replace(
-                    /\/0\/?$/,
-                    `/${recipeId}/`
-                );
+            const createsRecord = creating || asNewVersion;
+
+            let url;
+
+            if (asNewVersion) {
+                url = recipeUrl(component.dataset.versionUrl);
+
+                if (versionNumber !== null) {
+                    data.base_version_number = versionNumber;
+                }
+            } else {
+                url = creating
+                    ? component.dataset.saveUrl
+                    : recipeUrl(component.dataset.updateUrl);
+            }
 
             saving = true;
-            saveButton.disabled = true;
-            showMessage("Speicherung", "Rezept wird gespeichert …");
+            updateControls();
+            editor.disable();
+
+            showMessage(
+                "Speicherung",
+                asNewVersion
+                    ? "Neue Version wird angelegt …"
+                    : "Rezept wird gespeichert …"
+            );
+
+            let requestStarted = false;
+            let serverRejected = false;
 
             try {
+                requestStarted = true;
+
                 const response = await fetch(url, {
                     method: "POST",
                     headers: {"Content-Type": "application/json"},
@@ -271,63 +550,118 @@ async function initRecipeEditor() {
 
                 const result = await response.json().catch(() => null);
 
-                if (!result) {
-                    if (creating && response.ok) {
-                        saveBlocked = true;
-                    }
+                if (!response.ok) {
+                    serverRejected = response.status >= 400
+                        && response.status < 500;
 
+                    throw new Error(
+                        errorMessage(
+                            result,
+                            `Speichern fehlgeschlagen: HTTP ${response.status}.`
+                        )
+                    );
+                }
+
+                if (!result) {
                     throw new Error(
                         "Das Backend hat keine gültige JSON-Antwort geliefert."
                     );
                 }
 
-                if (!response.ok) {
-                    const message = typeof result.error === "string"
-                        ? result.error
-                        : result.error?.message;
+                const id = Number(
+                    result.recipe_id ?? result.id ?? recipeId
+                );
 
+                if (!Number.isSafeInteger(id) || id <= 0) {
                     throw new Error(
-                        message || "Das Rezept konnte nicht gespeichert werden."
+                        "Das Backend liefert keine gültige Rezept-ID."
                     );
                 }
 
-                if (creating) {
-                    const id = Number(result.recipe_id ?? result.id);
+                if (asNewVersion) {
+                    const number = Number(result.version_number);
+                    const versionId = Number(result.version_id);
 
-                    if (!Number.isSafeInteger(id) || id <= 0) {
-                        saveBlocked = true;
-
+                    if (
+                        !Number.isSafeInteger(number) || number <= 0 ||
+                        !Number.isSafeInteger(versionId) || versionId <= 0 ||
+                        typeof result.version_name !== "string" ||
+                        !result.version_name.trim()
+                    ) {
                         throw new Error(
-                            "Das Backend meldet Erfolg, liefert aber keine gültige "
-                            + "Rezept-ID. Weiteres Speichern wurde gesperrt, "
-                            + "um doppelte Rezepte zu vermeiden."
+                            "Die Antwort enthält keine vollständigen Versionsdaten."
                         );
                     }
 
-                    recipeId = id;
-                    component.dataset.recipeId = String(id);
-                    updateMode();
+                    versionNumber = number;
+                } else if (creating) {
+                    versionNumber = Number(result.version_number) || 1;
+                }
+
+                recipeId = id;
+                component.dataset.recipeId = String(id);
+
+                const current = editor.getValue();
+
+                if (typeof result.name === "string") {
+                    current.name = result.name;
+                }
+
+                if (typeof result.version_name === "string") {
+                    current.version_name = result.version_name;
+                } else if (creating && typeof result.name === "string") {
+                    current.version_name = result.name;
+                }
+
+                editor.setValue(current);
+                output.hidden = true;
+
+                showMessage(
+                    asNewVersion
+                        ? "Neue Version angelegt"
+                        : creating
+                            ? "Rezept angelegt"
+                            : "Änderungen gespeichert",
+                    asNewVersion
+                        ? `${result.version_name}. `
+                            + "Weitere Änderungen speichern aktualisiert diese Version."
+                        : "Die Rezeptdaten wurden gespeichert."
+                );
+            } catch (error) {
+                if (
+                    createsRecord &&
+                    requestStarted &&
+                    !serverRejected
+                ) {
+                    saveBlocked = true;
                 }
 
                 showMessage(
-                    creating ? "Rezept angelegt" : "Änderungen gespeichert",
-                    creating
-                        ? "Weitere Speicherungen aktualisieren dieses Rezept."
-                        : "Deine Änderungen wurden gespeichert."
-                );
-            } catch (error) {
-                showMessage(
                     "Speichern nicht bestätigt",
-                    error.message || "Bitte versuche es erneut.",
+                    error.message + (
+                        saveBlocked
+                            ? " Bitte die Rezept- beziehungsweise Versionsliste "
+                                + "prüfen und den Editor neu öffnen."
+                            : ""
+                    ),
                     true
                 );
             } finally {
                 saving = false;
-                saveButton.disabled = saveBlocked;
+                editor.enable();
+                updateControls();
             }
-        });
+        }
+
+        saveButton.addEventListener("click", () => save(false));
+        versionButton.addEventListener("click", () => save(true));
     } catch (error) {
         console.error(error);
+
+        ready = false;
+        saveBlocked = true;
+        updateControls();
+
         showMessage("Editor nicht verfügbar", error.message, true);
     }
 }
