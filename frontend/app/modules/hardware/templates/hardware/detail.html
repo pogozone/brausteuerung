@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ system.name }} · Hardware{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-5xl space-y-5">
+  <div class="flex justify-between"><h1 class="text-3xl font-semibold">{{ system.name }}</h1><a class="text-emerald-700 underline" href="{{ url_for('hardware.edit', system_id=system.id) }}">Bearbeiten</a></div>
+  <section class="rounded-lg bg-white p-5 shadow-sm space-y-2"><p>{{ system.manufacturer or '' }} {{ system.model or '' }}</p><p>{{ system.description or '' }}</p>
+    <h2 class="font-semibold">Technische Spezifikationen</h2><pre class="overflow-auto whitespace-pre-wrap">{{ system.specifications|tojson(indent=2) }}</pre>
+    <h2 class="font-semibold">Quellen</h2><ul>{% for source in system.sources %}<li><a class="text-emerald-700 underline" href="{{ source }}" rel="noopener noreferrer">{{ source }}</a></li>{% endfor %}</ul>
+  </section>
+  <h2 class="text-xl font-semibold">Dokumente</h2>
+  {% if system.documents %}<ul class="rounded-lg bg-white p-5 shadow-sm space-y-2">{% for document in system.documents %}
+    <li><a class="text-emerald-700 underline" href="{{ url_for('hardware.download_document', document_id=document.id) }}" target="_blank" rel="noopener">{{ document.filename }}</a> ({{ document.mime_type }})</li>
+  {% endfor %}</ul>{% else %}<p>Keine Dokumente vorhanden.</p>{% endif %}
+  <h2 class="text-xl font-semibold">Komponenten</h2>
+  {% for part in system.components %}<section class="rounded-lg bg-white p-5 shadow-sm space-y-2"><h3 class="font-semibold">{{ part.name }} · {{ part.kind or 'Komponente' }}</h3>{% if part.image %}<figure><img src="{{ url_for('hardware.component_image', image_id=part.image.id) }}" alt="{{ part.name }}" class="max-h-64 max-w-full rounded border object-contain"><figcaption class="text-xs text-slate-500">{{ part.image.origin }}{% if part.image.source %} · {{ part.image.source }}{% endif %}</figcaption></figure>{% endif %}<p>{{ part.manufacturer or '' }} {{ part.model or '' }}</p><p>{{ part.description or '' }}</p><pre class="overflow-auto whitespace-pre-wrap">{{ part.specifications|tojson(indent=2) }}</pre>
+    <ul>{% for source in part.sources %}<li><a class="text-emerald-700 underline" href="{{ source }}" rel="noopener noreferrer">{{ source }}</a></li>{% endfor %}</ul>
+  </section>{% else %}<p>Keine Komponenten vorhanden.</p>{% endfor %}
+</div>
+{% endblock %}

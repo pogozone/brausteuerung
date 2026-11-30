@@ -1,6 +1,55 @@
 {% extends "base.html" %}
 {% block title %}Hardware · Brausteuerung{% endblock %}
 {% block content %}
-<h1>Hardware</h1>
-<p>Modulgerüst. Fachliche Funktionen und REST-Anbindung folgen.</p>
+<div id="hardware-editor" data-system-id="{{ system_id or '' }}" class="mx-auto max-w-5xl space-y-6">
+  <div><h1 class="text-3xl font-semibold">{{ 'Brauanlage bearbeiten' if system_id else 'Brauanlage erstellen' }}</h1><p class="text-slate-600">Anlegen, technische Daten erfassen und Rechercheentwürfe prüfen.</p></div>
+  <p id="message" role="status" class="text-emerald-800"></p>
+  <section class="rounded-lg bg-white p-5 shadow-sm space-y-3">
+    <h2 class="text-xl font-semibold">Brauanlage</h2>
+    <label class="block">Name <input id="name" class="w-full rounded border p-2" required></label>
+    <div class="grid gap-3 sm:grid-cols-2"><label>Hersteller<input id="manufacturer" class="w-full rounded border p-2"></label><label>Modell<input id="model" class="w-full rounded border p-2"></label></div>
+    <label class="block">Beschreibung<textarea id="description" class="w-full rounded border p-2"></textarea></label>
+    <label class="block">Technische Spezifikationen (JSON)<textarea id="specifications" class="w-full rounded border p-2 font-mono" rows="3">{}</textarea></label>
+    <label class="block">Quellen (eine URL je Zeile)<textarea id="sources" class="w-full rounded border p-2" rows="2"></textarea></label>
+    <label class="block">Recherchierte Komponenten (JSON-Liste, vor dem Speichern bearbeiten)<textarea id="draft-components" class="w-full rounded border p-2 font-mono" rows="5">[]</textarea></label>
+    <p class="text-sm text-slate-600">Fehlende Bilder können je Komponente per KI erzeugt werden; jeder Aufruf kann Kosten verursachen.</p><div id="draft-image-previews" class="flex flex-wrap gap-3"></div>
+    <dialog id="image-picker" class="m-auto max-w-[95vw] rounded-lg border bg-white p-4 shadow-xl">
+      <h3 class="mb-2 text-lg font-semibold">Dokumentausschnitt zuordnen</h3>
+      <label>Dokumentseite <select id="image-source" class="mb-2 w-full rounded border p-2"></select></label>
+      <p class="mb-2 text-sm">Ziehe mit der Maus ein Rechteck um die Komponente.</p>
+      <canvas id="image-canvas" class="max-w-full cursor-crosshair border" style="width: min(700px, 85vw)"></canvas>
+      <div class="mt-3 flex gap-3"><button id="image-choose" class="rounded bg-emerald-700 px-4 py-2 text-white">Ausschnitt übernehmen</button><button id="image-cancel" class="rounded border px-4 py-2">Abbrechen</button></div>
+    </dialog>
+    <div class="flex flex-wrap gap-3"><button id="save" class="rounded bg-emerald-700 px-4 py-2 text-white">Anlage speichern</button><button id="research" class="rounded border px-4 py-2">KI-Recherche als Entwurf</button><button id="clear" class="rounded border px-4 py-2">Neu erstellen</button></div>
+    <p class="text-sm text-slate-600">Die KI wertet deine Angaben, bis zu 20 Quellen-URLs sowie hochgeladene Bilder und PDFs aus. Der Entwurf muss vor dem Speichern geprüft werden.</p>
+  </section>
+  <section class="rounded-lg bg-white p-5 shadow-sm space-y-3">
+    <h2 class="text-xl font-semibold">Dokumente der Brauanlage</h2>
+    <label class="block">JPEG, PNG oder PDF (jeweils bis 8 MB)<input id="documents" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" multiple class="block w-full rounded border p-2"></label>
+    <button id="upload" class="rounded border px-4 py-2">Dokumente hochladen</button>
+    <ul id="document-list" class="space-y-1"></ul>
+    <p class="text-sm text-slate-600">Beim Hochladen einer neuen Anlage werden zunächst ihre Stammdaten gespeichert. Die KI-Recherche verwendet die hier angezeigten Dokumente.</p>
+  </section>
+  <section class="rounded-lg bg-white p-5 shadow-sm space-y-3">
+    <h2 class="text-xl font-semibold">Komponente erstellen oder bearbeiten</h2>
+    <p class="text-sm text-slate-600">Wähle unten eine gespeicherte Komponente zum Bearbeiten. Ein erzeugtes oder ausgewähltes Bild wird mit „Komponente speichern“ übernommen.</p>
+    <label class="block">Brauanlage<select id="system" class="w-full rounded border p-2"></select></label>
+    <label class="block">Name<input id="component-name" class="w-full rounded border p-2"></label>
+    <label class="block">Typ<input id="kind" class="w-full rounded border p-2" placeholder="z. B. Pumpe, Heizung, Sensor"></label>
+    <label class="block">Hersteller<input id="component-manufacturer" class="w-full rounded border p-2"></label>
+    <label class="block">Modell<input id="component-model" class="w-full rounded border p-2"></label>
+    <label class="block">Beschreibung<textarea id="component-description" class="w-full rounded border p-2"></textarea></label>
+    <label class="block">Technische Spezifikationen (JSON)<textarea id="component-specifications" class="w-full rounded border p-2 font-mono">{}</textarea></label>
+    <label class="block">Quellen (eine URL je Zeile)<textarea id="component-sources" class="w-full rounded border p-2"></textarea></label>
+    <label class="block">Bild der Komponente (JPEG oder PNG)<input id="component-image" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="block w-full rounded border p-2"></label>
+    <div id="component-image-preview"></div>
+    <div class="flex flex-wrap gap-3">
+      <button id="component-from-document" type="button" class="rounded border px-4 py-2">Bild aus Anlagendokument wählen</button>
+      <button id="component-generate" type="button" class="rounded border px-4 py-2">KI-Bild für diese Komponente erstellen</button>
+    </div>
+    <button id="component-save" class="rounded bg-emerald-700 px-4 py-2 text-white">Komponente speichern</button>
+  </section>
+  <section><h2 class="mb-3 text-xl font-semibold">Komponenten dieser Anlage</h2><div id="systems" class="space-y-3"></div></section>
+</div>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('hardware.static', filename='js/hardware.js') }}" defer></script>{% endblock %}
