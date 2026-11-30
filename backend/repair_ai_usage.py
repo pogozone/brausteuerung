@@ -1,0 +1,84 @@
+"""Ergänzt vorhandene Verbrauchseinträge; erzeugt keine neuen KI-Anfragen."""
+import argparse
+import os
+from pathlib import Path
+
+import requests
+from dotenv import load_dotenv
+from sqlalchemy.orm import Session
+
+from backend.app import create_app
+from backend.database import db
+from backend.app.modules.auswertungen.models import AIUsage
+from backend.app.modules.auswertungen.recording import number
+
+
+def repair(limit=100):
+    """Holt fehlende Anbieterwerte nach und ergänzt fehlende EUR-Beträge."""
+    rate = number(os.getenv("AI_USD_TO_EUR"))
+    if rate == 0:
+        rate = None
+    key = os.getenv("OPEN_ROUTER_API_KEY", "").strip()
+    changed, unresolved = 0, 0
+    with Session(db.engine) as session:
+        rows = session.scalars(db.select(AIUsage).where(db.or_(
+            AIUsage.total_tokens.is_(None), AIUsage.cost_original.is_(None),
+            AIUsage.cost_eur.is_(None),
+        )).order_by(AIUsage.id).limit(limit)).all()
+        for row in rows:
+            updates = {}
+            missing = row.input_tokens is None or row.output_tokens is None or row.cost_original is None
+            if missing and row.provider == "openrouter" and row.request_id and key:
+                try:
+                    with requests.get("https://openrouter.ai/api/v1/generation",
+                                      params={"id": row.request_id},
+                                      headers={"Authorization": f"Bearer {key}"},
+                                      timeout=(3, 5)) as response:
+                        response.raise_for_status()
+                        data = response.json().get("data")
+                    if isinstance(data, dict) and data.get("id") == row.request_id:
+                        for source, target in (("native_tokens_prompt", "input_tokens"),
+                                               ("native_tokens_completion", "output_tokens")):
+                            value = data.get(source)
+                            if getattr(row, target) is None and isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                                updates[target] = value
+                        cost = number(data.get("total_cost"))
+                        if row.cost_original is None and cost is not None:
+                            updates.update(cost_original=cost, currency="USD", cost_source="provider")
+                except (requests.RequestException, ValueError, TypeError, AttributeError):
+                    print(f"Eintrag {row.id}: Anbieterwerte noch nicht abrufbar.")
+            incoming = updates.get("input_tokens", row.input_tokens)
+            outgoing = updates.get("output_tokens", row.output_tokens)
+            if row.total_tokens is None and incoming is not None and outgoing is not None:
+                updates["total_tokens"] = incoming + outgoing
+            cost = updates.get("cost_original", row.cost_original)
+            currency = updates.get("currency", row.currency)
+            applied_rate = row.exchange_rate or rate
+            if row.cost_eur is None and cost is not None and currency == "USD" and applied_rate:
+                updates.update(cost_eur=cost * applied_rate, exchange_rate=applied_rate)
+            if updates:
+                session.execute(db.update(AIUsage).where(AIUsage.id == row.id).values(**updates))
+                changed += 1
+            else:
+                unresolved += 1
+        session.commit()
+    return {"checked": len(rows), "changed": changed, "unchanged": unresolved}
+
+
+def main():
+    """Lädt die bestehende Projektkonfiguration und repariert maximal 100 Einträge."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=100)
+    args = parser.parse_args()
+    if not 1 <= args.limit <= 1000:
+        parser.error("limit muss zwischen 1 und 1000 liegen.")
+    load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+    app = create_app()
+    with app.app_context():
+        print(repair(args.limit))
+        print("Keine neuen Modellanfragen ausgeführt. Bekannte Werte bleiben erhalten.")
+        print("Bei bisher fehlendem Kurs wird für fehlende EUR-Beträge der jetzt konfigurierte Kurs verwendet.")
+
+
+if __name__ == "__main__":
+    main()

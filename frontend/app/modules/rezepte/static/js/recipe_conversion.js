@@ -108,7 +108,7 @@
             );
         }
 
-        return summary;
+        return { summary, conversation_id: state.conversationId };
     }
 
     button.addEventListener("click", async () => {
@@ -118,7 +118,7 @@
 
         try {
             getEditor();
-            const summary = getSummary();
+            const { summary, conversation_id } = getSummary();
 
             busy = true;
             button.disabled = true;
@@ -129,7 +129,7 @@
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ summary }),
+                body: JSON.stringify({ summary, conversation_id }),
             });
 
             const result = await response.json().catch(() => null);

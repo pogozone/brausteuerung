@@ -33,3 +33,8 @@ Thumbs.db
 todo.txt
 reports
 brausteuerung*
+
+# Testabdeckung
+.coverage
+.coverage.*
+htmlcov/

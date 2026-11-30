@@ -1,6 +1,7 @@
 import os
 
 import requests
+from backend.app.core.ai_http import post_ai
 
 
 class BrauknechtClient:
@@ -19,6 +20,7 @@ class BrauknechtClient:
         self,
         messages: list[dict],
         tools: list[dict] | None = None,
+        operation: str = "chat",
     ) -> requests.Response:
         provider = os.getenv("AI_PROVIDER", "openrouter").strip().lower()
         model = os.getenv("AI_MODEL", "").strip()
@@ -41,12 +43,17 @@ class BrauknechtClient:
             "stream": True,
         }
 
+        # Auch kompatible Gateways können eine ausdrückliche Anforderung benötigen.
+        payload["stream_options"] = {"include_usage": True}
+        if provider == "openrouter":
+            payload["usage"] = {"include": True}
+
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
 
-        response = requests.post(
-            url,
+        response = post_ai(
+            url, provider=provider, module="rezepte", operation=operation,
             headers={
                 "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",

@@ -334,6 +334,7 @@
                     "Accept": "text/event-stream",
                 },
                 body: JSON.stringify({
+                    conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
                     messages: [
                         ...state.history,

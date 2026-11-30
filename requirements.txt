@@ -5,3 +5,7 @@ python-dotenv>=1.0,<2
 requests>=2.32,<3
 PyYAML>=6.0,<7
 jsonschema>=4.23,<5
+Pillow>=11,<13
+pypdf>=5,<7
+
+PyMuPDF>=1.24,<2

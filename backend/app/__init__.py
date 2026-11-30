@@ -5,6 +5,8 @@ from flask import Flask
 
 from backend.database import db
 from .modules.rezepte.api.routes import rezepte_api
+from .modules.hardware.api.routes import hardware_api
+from .modules.auswertungen.routes import blueprint as auswertungen_api
 
 
 def create_app() -> Flask:
@@ -30,6 +32,8 @@ def create_app() -> Flask:
     db.init_app(app)
 
     app.register_blueprint(rezepte_api)
+    app.register_blueprint(hardware_api)
+    app.register_blueprint(auswertungen_api)
 
     @app.get("/")
     def index():

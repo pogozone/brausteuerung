@@ -97,7 +97,7 @@ class RecipeConversion:
 
     @staticmethod
     def _collect_response(messages: list[dict]) -> str:
-        response = BrauknechtClient().open_stream(messages)
+        response = BrauknechtClient().open_stream(messages, operation="recipe_conversion")
         fragments = []
         completed = False
 
