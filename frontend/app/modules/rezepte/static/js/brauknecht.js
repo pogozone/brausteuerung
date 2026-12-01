@@ -312,6 +312,7 @@
 
         error.classList.add("hidden");
         busy = true;
+        const closeBusy = BrewBusy.show("Brauknecht erstellt eine Antwort …");
 
         let transmittedMessages = null;
         let answer = "";
@@ -408,6 +409,7 @@
             status.textContent =
                 "Nicht abgeschlossen. Deine Eingabe bleibt für erneutes Senden erhalten.";
         } finally {
+            closeBusy();
             busy = false;
             updateControls();
             input.focus();

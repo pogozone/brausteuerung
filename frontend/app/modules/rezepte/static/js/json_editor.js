@@ -538,6 +538,9 @@ async function initRecipeEditor() {
 
             let requestStarted = false;
             let serverRejected = false;
+            const closeBusy = BrewBusy.show(asNewVersion
+                ? "Neue Rezeptversion wird angelegt …"
+                : "Rezept wird gespeichert …");
 
             try {
                 requestStarted = true;
@@ -647,6 +650,7 @@ async function initRecipeEditor() {
                     true
                 );
             } finally {
+                closeBusy();
                 saving = false;
                 editor.enable();
                 updateControls();

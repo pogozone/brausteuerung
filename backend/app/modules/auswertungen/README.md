@@ -92,9 +92,12 @@ Umsatzsteuer, Wechselkursgebühren und Aufladegebühren sind nicht enthalten.
 Verbrauch wird ab Installation erfasst. Alte Chats können nicht exakt nachberechnet
 werden. Bei abgebrochenen Streams kann die abschließende Usage fehlen; diese Lücke
 wird angezeigt. Nach einem harten Prozessabbruch kann ein Eintrag `pending` bleiben.
-Fehlende OpenRouter-Werte werden bei bekannter Generation-ID einmal über
-`GET /api/v1/generation` nachgefragt. Bei verzögerter Verfügbarkeit oder fehlender
-Berechtigung bleiben sie unbekannt; das Reparaturscript kann später erneut lesen.
+Fehlende OpenRouter-Werte werden bei bekannter Generation-ID über
+`GET /api/v1/generation` nachgefragt. Bei verzögerter Verfügbarkeit erfolgt
+eine weitere Nachprüfung 15 Sekunden später im Hintergrund; beim Öffnen der
+Auswertung wird sie höchstens alle fünf Minuten erneut gestartet. Dafür ist
+kein Skriptstart erforderlich. Ohne Anfrage-ID, Anbieterberechtigung oder
+Wechselkurs bleiben die entsprechenden Werte unbekannt.
 Jede Anwendung kann nur ihre eigenen über den gemeinsamen HTTP-Zugang laufenden
 Anfragen erfassen, nicht den Gesamtverbrauch eines geteilten Fortbildungs-API-Keys.
 
@@ -159,7 +162,7 @@ nachgeladen werden. Getrennte Usage-Chunks werden zusammengeführt.
 Die Auswertung zeigt USD separat von EUR. Fehlender Eurokurs versteckt damit keine
 bereits vorhandenen Dollarkosten mehr. EUR bleibt ohne gültigen Kurs unbekannt.
 
-Vorhandene unvollständige Einträge ergänzen (keine neuen Modellanfragen):
+Optional: vorhandene unvollständige Einträge sofort nachprüfen (keine neuen Modellanfragen):
 
 ```powershell
 python -m backend.repair_ai_usage
@@ -169,7 +172,10 @@ Standardmäßig werden maximal 100 Einträge betrachtet, alternativ `--limit 100
 Bekannte Beträge und Tokens werden nicht überschrieben. Fehlende EUR-Beträge
 verwenden einen bereits gespeicherten Kurs, andernfalls den jetzt konfigurierten
 Kurs aus `.env`. Das ist keine Rekonstruktion des historischen Wechselkurses.
-Vorhandene Statuswerte werden beim Nachladen nicht geändert.
+Vorhandene Statuswerte werden beim Nachladen nicht geändert. Die Ausgabe nennt
+die Anzahl ohne Wechselkurs, ohne Anfrage-ID bzw. Schlüssel und aktuell beim
+Anbieter nicht abrufbare Einträge. Die PDF-Verarbeitung importiert `pymupdf`
+anstelle der veralteten `fitz`-API.
 Nicht erfasste Hardwareaufrufe ohne gespeicherte Anfrage-ID sind nicht rekonstruierbar.
 Ein geteilter Key kann den Zugriff auf Generation-Metadaten verweigern.
 

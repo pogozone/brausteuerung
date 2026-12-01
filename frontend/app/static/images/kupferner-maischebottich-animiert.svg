@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="title description">
+  <title id="title">Kupferner Maischebottich mit dampfendem Abzug</title>
+  <desc id="description">Breiter historischer Kupferbottich mit gewölbter Haube und hohem Kamin, aus dessen Öffnung Dampf aufsteigt.</desc>
+  <defs>
+    <radialGradient id="copper" cx="45%" cy="36%" r="78%">
+      <stop offset="0" stop-color="#f5c196"/>
+      <stop offset=".27" stop-color="#ca8158"/>
+      <stop offset=".62" stop-color="#965231"/>
+      <stop offset="1" stop-color="#4d281d"/>
+    </radialGradient>
+    <linearGradient id="hood" x1="0" x2="1" y1=".2" y2=".8">
+      <stop stop-color="#43241b"/><stop offset=".22" stop-color="#b4794e"/>
+      <stop offset=".48" stop-color="#dc9a66"/><stop offset=".74" stop-color="#804328"/>
+      <stop offset="1" stop-color="#3c211b"/>
+    </linearGradient>
+    <linearGradient id="chimney"><stop stop-color="#46251c"/><stop offset=".28" stop-color="#aa603a"/><stop offset=".55" stop-color="#e4a36a"/><stop offset=".8" stop-color="#8d4a2d"/><stop offset="1" stop-color="#3b231d"/></linearGradient>
+    <linearGradient id="rim" x2="0" y2="1"><stop stop-color="#ffd4a2"/><stop offset=".48" stop-color="#995335"/><stop offset="1" stop-color="#3c221d"/></linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="17"/></filter>
+  </defs>
+  <style>
+    .steam { fill: none; stroke: #b6a99b; stroke-width: 22; stroke-linecap: round; opacity: 0; animation: rise 3.8s ease-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+    .steam.second { animation-delay: 1.25s; stroke-width: 17; }
+    .steam.third { animation-delay: 2.45s; stroke-width: 13; }
+    .glint { animation: glint 3s ease-in-out infinite alternate; }
+    @keyframes rise { 0% { opacity: 0; transform: translateY(36px) scale(.72); } 25% { opacity: .46; } 75% { opacity: .32; } 100% { opacity: 0; transform: translateY(-100px) scale(1.35); } }
+    @keyframes glint { from { opacity: .18; } to { opacity: .5; } }
+    @media (prefers-reduced-motion: reduce) { .steam, .glint { animation: none; } .steam { opacity: .25; } }
+  </style>
+  <rect width="1000" height="1000" fill="#f2eee6"/>
+  <ellipse cx="500" cy="871" rx="385" ry="37" fill="#3b302b" opacity=".17" filter="url(#shadow)"/>
+
+  <!-- Der Rauch verlässt sichtbar die Öffnung oben am Abzug. -->
+  <g class="steam"><path d="M480 141 C451 109 501 88 473 57 C453 32 483 18 477 -25"/><path d="M518 139 C542 111 495 87 529 54 C546 31 517 13 530 -25"/></g>
+  <g class="steam second"><path d="M500 147 C485 108 528 88 501 52 C477 19 515 0 505 -33"/></g>
+  <g class="steam third"><path d="M464 144 C447 117 473 87 451 63 C438 40 463 8 455 -24"/></g>
+
+  <!-- Hoher Kupferabzug mit offener Mündung und zwei umlaufenden Wülsten. -->
+  <path d="M442 157 C445 178 447 226 448 297 L435 345 L565 345 L552 297 C553 226 555 178 558 157 Z" fill="url(#chimney)" stroke="#48271d" stroke-width="6"/>
+  <ellipse cx="500" cy="157" rx="62" ry="17" fill="#572b1f" stroke="#e9ae75" stroke-width="8"/>
+  <ellipse cx="500" cy="155" rx="45" ry="9" fill="#241b19"/>
+  <path d="M439 184 Q500 205 561 184 M445 261 Q500 280 555 261" fill="none" stroke="#633321" stroke-width="14"/>
+  <path d="M439 180 Q500 199 561 180 M445 256 Q500 274 555 256" fill="none" stroke="#e3a06b" stroke-width="5"/>
+
+  <!-- Gewölbte Haube, wie bei der fotografierten historischen Anlage. -->
+  <path d="M446 296 C434 350 367 366 314 397 C256 430 214 485 204 537 Q500 575 796 537 C786 485 744 430 686 397 C633 366 566 350 554 296 Z" fill="url(#hood)" stroke="#562f22" stroke-width="7"/>
+  <path d="M319 396 C356 363 416 341 446 308 M681 396 C644 363 584 341 554 308" fill="none" stroke="#e6ac7d" stroke-width="5" opacity=".48"/>
+  <path d="M248 480 C385 536 626 541 752 480" fill="none" stroke="#5d321f" stroke-width="4" opacity=".6"/>
+  <path d="M283 472 L325 448 L394 463 L394 506 Q344 521 291 506 Z" fill="#643a2b" stroke="#d7a073" stroke-width="4"/>
+  <path d="M310 468 L340 458 L376 466" fill="none" stroke="#f1c398" stroke-width="4" opacity=".65"/>
+  <circle cx="334" cy="491" r="5" fill="#dfad75"/><circle cx="374" cy="489" r="5" fill="#dfad75"/>
+
+  <!-- Handläufe, Rohranschlüsse und der ausgeprägte Rand. -->
+  <path d="M227 521 C157 431 142 449 132 465 L132 655" fill="none" stroke="#6e3925" stroke-width="31" stroke-linecap="round"/>
+  <path d="M227 516 C164 435 145 452 137 470 L137 640" fill="none" stroke="#e6a46c" stroke-width="12" stroke-linecap="round"/>
+  <path d="M773 523 C835 433 857 448 866 463 L866 626" fill="none" stroke="#6e3925" stroke-width="29" stroke-linecap="round"/>
+  <path d="M774 516 C837 438 853 454 859 470 L859 610" fill="none" stroke="#dc9866" stroke-width="10" stroke-linecap="round"/>
+  <path d="M191 530 C190 512 810 512 809 530 L837 552 Q500 577 163 552 Z" fill="url(#rim)" stroke="#542e22" stroke-width="6"/>
+  <path d="M174 534 Q500 554 826 534" fill="none" stroke="#f5c08a" stroke-width="6" opacity=".7"/>
+
+  <!-- Breiter, tiefgezogener Bottichkörper und Bodenring. -->
+  <path d="M188 549 C163 603 163 757 218 807 C269 850 731 850 782 807 C837 757 837 603 812 549 Q500 570 188 549 Z" fill="url(#copper)" stroke="#502b21" stroke-width="8"/>
+  <path class="glint" d="M283 586 C253 671 257 742 290 786" fill="none" stroke="#ffdfad" stroke-width="23" stroke-linecap="round" opacity=".25"/>
+  <path d="M220 810 Q500 875 780 810" fill="none" stroke="#46271e" stroke-width="16"/>
+  <path d="M224 804 Q500 859 776 804" fill="none" stroke="#e7a474" stroke-width="7"/>
+  <path d="M285 823 Q500 851 715 823" fill="none" stroke="#814128" stroke-width="3"/>
+  <g fill="#f3bb84" stroke="#7c432c" stroke-width="2">
+    <circle cx="230" cy="548" r="4"/><circle cx="290" cy="555" r="4"/><circle cx="350" cy="558" r="4"/><circle cx="410" cy="560" r="4"/><circle cx="470" cy="561" r="4"/><circle cx="530" cy="561" r="4"/><circle cx="590" cy="560" r="4"/><circle cx="650" cy="558" r="4"/><circle cx="710" cy="555" r="4"/><circle cx="770" cy="548" r="4"/>
+  </g>
+  <!-- Diskreter Ablass am unteren Bottichrand. -->
+  <path d="M477 831 H523 V852 H513 V874 H487 V852 H477 Z" fill="#92502f" stroke="#4d2b20" stroke-width="5"/>
+  <path d="M465 836 H535" stroke="#d6a06b" stroke-width="8" stroke-linecap="round"/>
+</svg>

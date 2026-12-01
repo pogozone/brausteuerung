@@ -115,6 +115,7 @@
         if (busy || button.disabled) return;
 
         resetConfirmation();
+        let closeBusy;
 
         try {
             getEditor();
@@ -123,6 +124,7 @@
             busy = true;
             button.disabled = true;
             showStatus("Rezept wird umgewandelt …");
+            closeBusy = BrewBusy.show("KI erstellt einen Rezeptentwurf …");
 
             const response = await fetch(component.dataset.url, {
                 method: "POST",
@@ -165,6 +167,7 @@
         } catch (error) {
             showStatus(error.message || "Die Umwandlung ist fehlgeschlagen.", true);
         } finally {
+            closeBusy?.();
             busy = false;
             button.disabled = pendingRecipe !== null;
         }

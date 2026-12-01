@@ -1,5 +1,22 @@
 # Hardware
 
+## Lesbare Umlaute in bestehenden Daten
+
+Technische Angaben und Quellen werden als lesbarer UTF-8-JSON-Text gespeichert;
+auch mehrfach maskierte `\\u00e4`-Folgen werden beim Speichern korrigiert.
+Für bereits gespeicherte Anlagen und Komponenten einmal aus dem
+Projektverzeichnis ausführen:
+
+```powershell
+py.exe -m backend.normalize_hardware_unicode
+```
+
+Das Skript stellt MySQL-Hardware-JSON-Spalten auf UTF-8-LONGTEXT um und schreibt
+betroffene Werte neu. Unter SQLite genügt das Neuschreiben. Die Struktur der
+JSON-Werte bleibt erhalten; es werden keine Datensätze gelöscht. Vor einer
+Schemaänderung die Datenbank wie üblich sichern. Die neuen Modelle erwarten
+die Umstellung bei MySQL vor dem nächsten Speichern von Hardwaredaten.
+
 Brauanlagen (`brewing_systems`) enthalten beliebig viele Komponenten (`hardware_components`). Technische Daten sind als JSON-Objekt, Quellen als URL-Liste gespeichert. Beide Datensätze sind einzeln bearbeitbar.
 
 Fehlende Tabellen ohne Datenverlust anlegen: `python -m backend.create_tables` (mit der vorhandenen `.env`). `backend/init_db.py` dagegen löscht alle Tabellen und ist dafür ungeeignet.

@@ -46,7 +46,7 @@
     {% if totals.get('requests', 0) == 0 %}
     <p role="status" class="rounded-lg border border-amber-300 bg-amber-50 p-4">Für diese Filter wurden keine KI-Anfragen erfasst. Ältere Aufrufe ohne Erfassung können nicht aus dem Chattext nachberechnet werden. Nach Installation eine neue Anfrage senden.</p>
     {% elif totals.get('unknown_tokens', 0) or totals.get('unknown_original_costs', 0) %}
-    <p role="status" class="rounded-lg border border-amber-300 bg-amber-50 p-4">Verbrauchsmeldungen fehlen für einen Teil der Anfragen. Mit <code>python -m backend.repair_ai_usage</code> können bekannte OpenRouter-Anfrage-IDs erneut abgefragt werden.</p>
+    <p role="status" class="rounded-lg border border-amber-300 bg-amber-50 p-4">Einige Anbieterwerte fehlen. Bekannte OpenRouter-Anfragen werden beim Aufrufen dieser Seite automatisch im Hintergrund nachgeprüft. Anfragen ohne ID, ohne Anbieterzugriff oder ohne gemeldete Werte lassen sich nicht zuverlässig ergänzen.</p>
     {% endif %}
     <p class="text-sm text-slate-600">Bei fehlenden Angaben sind Summen unvollständig. Eurobeträge verwenden den beim Aufruf konfigurierten Kurs AI_USD_TO_EUR. Ohne Kurs bleibt der Eurobetrag unbekannt. Ohne Anbieterpreis oder passenden Tarif bleiben auch die Kosten unbekannt. Keine Abrechnung von Umsatzsteuer oder Aufladegebühren.</p>
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">

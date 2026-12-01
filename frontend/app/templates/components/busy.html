@@ -1,0 +1,5 @@
+<dialog id="busy-modal" aria-labelledby="busy-title" aria-describedby="busy-text" class="m-auto rounded-xl border bg-white p-8 text-center shadow-xl backdrop:bg-slate-950/60" style="min-width: 280px" oncancel="event.preventDefault()">
+  <img src="{{ url_for('static', filename='images/kupferner-maischebottich-animiert.svg') }}" alt="Kupferner Maischebottich mit aufsteigendem Dampf" class="mx-auto mb-4 h-48 w-48 object-contain">
+  <h2 id="busy-title" class="text-xl font-semibold">Einen Moment bitte</h2>
+  <p id="busy-text" role="status" aria-live="polite" class="mt-2 text-slate-600">Vorgang läuft …</p>
+</dialog>

@@ -7,6 +7,8 @@
     <title>{% block title %}Brausteuerung{% endblock %}</title>
 
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/busy.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/interactions.css') }}">
 
     {% block styles %}{% endblock %}
 </head>
@@ -45,6 +47,9 @@
     <footer class="px-6 py-5 text-center text-xs text-slate-500">
         Brausteuerung
     </footer>
+
+    {% include "components/busy.html" %}
+    <script src="{{ url_for('static', filename='js/busy.js') }}"></script>
 
     {% block scripts %}{% endblock %}
 

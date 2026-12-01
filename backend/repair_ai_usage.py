@@ -19,7 +19,7 @@ def repair(limit=100):
     if rate == 0:
         rate = None
     key = os.getenv("OPEN_ROUTER_API_KEY", "").strip()
-    changed, unresolved = 0, 0
+    changed, unresolved, no_id, no_rate, unavailable = 0, 0, 0, 0, 0
     with Session(db.engine) as session:
         rows = session.scalars(db.select(AIUsage).where(db.or_(
             AIUsage.total_tokens.is_(None), AIUsage.cost_original.is_(None),
@@ -37,16 +37,20 @@ def repair(limit=100):
                         response.raise_for_status()
                         data = response.json().get("data")
                     if isinstance(data, dict) and data.get("id") == row.request_id:
-                        for source, target in (("native_tokens_prompt", "input_tokens"),
-                                               ("native_tokens_completion", "output_tokens")):
+                        for source, fallback, target in (("native_tokens_prompt", "tokens_prompt", "input_tokens"),
+                                                         ("native_tokens_completion", "tokens_completion", "output_tokens")):
                             value = data.get(source)
+                            if value is None:
+                                value = data.get(fallback)
                             if getattr(row, target) is None and isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                                 updates[target] = value
                         cost = number(data.get("total_cost"))
                         if row.cost_original is None and cost is not None:
                             updates.update(cost_original=cost, currency="USD", cost_source="provider")
                 except (requests.RequestException, ValueError, TypeError, AttributeError):
-                    print(f"Eintrag {row.id}: Anbieterwerte noch nicht abrufbar.")
+                    unavailable += 1
+            elif missing and row.provider == "openrouter" and (not row.request_id or not key):
+                no_id += 1
             incoming = updates.get("input_tokens", row.input_tokens)
             outgoing = updates.get("output_tokens", row.output_tokens)
             if row.total_tokens is None and incoming is not None and outgoing is not None:
@@ -61,8 +65,12 @@ def repair(limit=100):
                 changed += 1
             else:
                 unresolved += 1
+                if row.cost_eur is None and (not cost or currency == "USD") and not applied_rate:
+                    no_rate += 1
         session.commit()
-    return {"checked": len(rows), "changed": changed, "unchanged": unresolved}
+    return {"checked": len(rows), "changed": changed, "unchanged": unresolved,
+            "without_request_id_or_key": no_id, "without_exchange_rate": no_rate,
+            "provider_unavailable": unavailable}
 
 
 def main():
@@ -75,9 +83,14 @@ def main():
     load_dotenv(Path(__file__).resolve().parents[1] / ".env")
     app = create_app()
     with app.app_context():
-        print(repair(args.limit))
-        print("Keine neuen Modellanfragen ausgeführt. Bekannte Werte bleiben erhalten.")
-        print("Bei bisher fehlendem Kurs wird für fehlende EUR-Beträge der jetzt konfigurierte Kurs verwendet.")
+        result = repair(args.limit)
+        print(f"Verbrauch geprüft: {result['checked']}; ergänzt: {result['changed']}.")
+        if result["without_exchange_rate"]:
+            print(f"Ohne EUR-Kurs: {result['without_exchange_rate']} Einträge. AI_USD_TO_EUR in .env setzen, wenn Eurobeträge gewünscht sind.")
+        if result["without_request_id_or_key"]:
+            print(f"Ohne Anfrage-ID oder API-Schlüssel: {result['without_request_id_or_key']} Einträge.")
+        if result["provider_unavailable"]:
+            print(f"Beim Anbieter derzeit nicht abrufbar: {result['provider_unavailable']} Einträge.")
 
 
 if __name__ == "__main__":

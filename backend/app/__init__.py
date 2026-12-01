@@ -1,4 +1,5 @@
 import os
+import json
 from pathlib import Path
 
 from flask import Flask
@@ -11,6 +12,7 @@ from .modules.auswertungen.routes import blueprint as auswertungen_api
 
 def create_app() -> Flask:
     app = Flask(__name__)
+    app.json.ensure_ascii = False
 
     app.config["SHARED_DIR"] = (
         Path(__file__).resolve().parents[2] / "shared"
@@ -29,6 +31,7 @@ def create_app() -> Flask:
         raise RuntimeError("SQLALCHEMY_DATABASE_URI fehlt.")
 
     app.config["SQLALCHEMY_DATABASE_URI"] = database_uri
+    app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"json_serializer": lambda value: json.dumps(value, ensure_ascii=False)}
     db.init_app(app)
 
     app.register_blueprint(rezepte_api)

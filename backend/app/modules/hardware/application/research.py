@@ -5,12 +5,14 @@ import json
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 from .component_images import candidates, preview_sources, crop
+from .unicode_text import readable
 import os
 import socket
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 import requests
+from backend.app.core.ai_http import post_ai
 
 
 class TextExtractor(HTMLParser):
@@ -120,7 +122,8 @@ def research(data, stored_documents=(), directory=None):
             "manufacturer": data.get("manufacturer", ""), "model": data.get("model", ""),
             "description": data.get("description", ""), "specifications": data.get("specifications", {}),
             "documents": documents, "image_candidates": [{"index": item["index"], "source": item["source"]} for item in previews]}, ensure_ascii=False)}] + images
-        response = requests.post(url, headers={"Authorization": f"Bearer {key}"}, json={"model": model, "response_format": {"type": "json_object"}, "messages": [
+        response = post_ai(url, provider=provider, module="hardware", operation="research",
+                           headers={"Authorization": f"Bearer {key}"}, json={"model": model, "response_format": {"type": "json_object"}, "messages": [
             {"role": "system", "content": (
                 "Erstelle ausschließlich ein JSON-Objekt mit name, manufacturer, model, description, specifications "
                 "und components (Liste mit name, kind, manufacturer, model, description, specifications). "
@@ -141,6 +144,7 @@ def research(data, stored_documents=(), directory=None):
         parsed = json.loads(response.json()["choices"][0]["message"]["content"])
         if not isinstance(parsed, dict):
             raise ValueError("KI hat keinen gültigen Entwurf geliefert.")
+        parsed = readable(parsed)
         parsed["sources"] = sources
         parsed["warnings"] = warnings
         parsed["image_candidates"] = previews

@@ -8,6 +8,9 @@ let pickerTarget = 'draft', pendingComponentImage = null;
 const fields = ['name', 'manufacturer', 'model', 'description', 'specifications', 'sources'];
 const notice = text => { $('message').textContent = text; };
 
+// Zeigt den aktuellen Upload- oder KI-Schritt im Wartemodal.
+function busyText(text) { BrewBusy.update(text); }
+
 // Liest die Formularfelder und prüft die technischen Angaben.
 function read(prefix = '') {
   const value = Object.fromEntries(fields.map(key => [key, $(prefix + key).value.trim()]));
@@ -45,18 +48,23 @@ async function refresh(loadForm = false) {
   if (item) $('system').value = item.id;
   showDocuments(item?.documents || []);
   $('systems').replaceChildren(...(item?.components || []).map(child => {
-    const row = document.createElement('div'); row.className = 'rounded-lg bg-white p-4 shadow-sm';
-    const button = document.createElement('button'); button.className = 'text-emerald-700 underline';
-    button.textContent = `${child.name} · ${child.kind || 'Komponente'} bearbeiten`;
-    button.onclick = () => {
-      componentId = child.id; pendingComponentImage = null;
-      $('system').value = item.id; fill(child, 'component-'); showComponentImage(child.image);
-      $('component-name').scrollIntoView({behavior: 'smooth', block: 'center'});
-    };
-    row.append(button);
-    if (child.image) { const img = document.createElement('img'); img.src = `/hardware/component-images/${child.image.id}`; img.alt = child.name; img.className = 'mt-2 max-h-32 rounded border'; row.append(img); }
-    return row;
+    const button = document.createElement('button');
+    button.type = 'button'; button.className = 'rounded-lg bg-white p-4 text-left shadow-sm hover:ring-2 hover:ring-emerald-600';
+    button.textContent = `${child.name} · ${child.kind || 'Komponente'}`;
+    button.onclick = () => openComponent(child);
+    if (child.image) { const img = document.createElement('img'); img.src = `/hardware/component-images/${child.image.id}`; img.alt = ''; img.className = 'mt-2 max-h-32 rounded border'; button.append(img); }
+    return button;
   }));
+}
+
+// Öffnet die gewählte oder eine neue Komponente mit allen Feldern und ihrem Bild.
+function openComponent(component = {}) {
+  componentId = component.id || null; pendingComponentImage = null;
+  $('component-message').hidden = true; $('component-image').value = '';
+  if (systemId) $('system').value = systemId;
+  fill(component, 'component-'); showComponentImage(component.image);
+  $('component-title').textContent = componentId ? 'Komponente bearbeiten' : 'Komponente erstellen';
+  $('component-dialog').showModal();
 }
 
 // Zeigt die bereits hochgeladenen Dokumente als Links an.
@@ -105,7 +113,7 @@ function showDraftImages(components) {
           showDraftImages(JSON.parse($('draft-components').value));
           notice(`Bild für ${current.name} erstellt. Bitte vor dem Speichern prüfen.`);
         } finally { button.disabled = false; button.textContent = 'KI-Bild erstellen'; }
-      });
+      }, `KI-Bild für ${component.name || 'Komponente'} wird erstellt …`);
       figure.append(button);
     }
     if (sourceCandidates.length) {
@@ -212,8 +220,10 @@ async function saveSystem() {
 async function uploadDocuments() {
   const files = [...$('documents').files];
   if (!files.length) return;
+  busyText(`${files.length} Dokument(e) werden hochgeladen …`);
   if (!systemId) await saveSystem();
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    busyText(`Upload ${index + 1} von ${files.length}: ${file.name}`);
     const body = new FormData(); body.append('file', file);
     const response = await fetch(`/hardware/api/systems/${systemId}/documents`, {method: 'POST', body});
     const data = await response.json();
@@ -225,10 +235,31 @@ async function uploadDocuments() {
 }
 
 // Zeigt Eingabe- und Netzwerkfehler am Formular an.
-async function run(action) { try { await action(); } catch (error) { notice(error.message); } }
+async function run(action, label) {
+  if (label && $('busy-modal').open) return;
+  const close = label ? BrewBusy.show(label) : null;
+  try { await action(); }
+  catch (error) {
+    if ($('component-dialog').open) {
+      $('component-message').textContent = error.message;
+      $('component-message').hidden = false;
+    } else notice(error.message);
+  }
+  finally { close?.(); }
+}
 $('clear').onclick = () => { systemId = null; componentId = null; pendingComponentImage = null; $('draft-components').value = '[]'; $('documents').value = ''; $('component-image').value = ''; sourceCandidates = []; draftImages.clear(); showDraftImages([]); showComponentImage(null); showDocuments([]); fill({}); fill({}, 'component-'); history.replaceState(null, '', '/hardware/erstellen/'); refresh(); notice('Neue Anlage.'); };
 $('save').onclick = () => run(async () => { await saveSystem(); notice('Anlage gespeichert.'); });
-$('upload').onclick = () => run(uploadDocuments);
+$('upload').onclick = () => run(uploadDocuments, 'Dokumente werden hochgeladen …');
+$('component-new').onclick = () => openComponent();
+$('component-cancel').onclick = () => $('component-dialog').close();
+$('component-dialog').addEventListener('close', () => { componentId = null; pendingComponentImage = null; $('component-image').value = ''; });
+$('component-image').onchange = () => {
+  const file = $('component-image').files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => showComponentImage({image_data: reader.result, origin: 'Neuer Upload – noch nicht gespeichert'});
+  reader.readAsDataURL(file);
+};
 $('component-from-document').onclick = () => run(async () => {
   const id = $('system').value;
   if (!id) throw Error('Bitte zuerst die Brauanlage speichern.');
@@ -236,7 +267,7 @@ $('component-from-document').onclick = () => run(async () => {
   sourceCandidates = result.images || [];
   if (!sourceCandidates.length) throw Error('Keine Bilder in den Anlagendokumenten gefunden.');
   openImagePicker(null);
-});
+}, 'Dokumentbilder werden geladen …');
 $('component-generate').onclick = () => run(async () => {
   const button = $('component-generate');
   button.disabled = true; button.textContent = 'KI-Bild wird erstellt …';
@@ -248,10 +279,11 @@ $('component-generate').onclick = () => run(async () => {
   } finally {
     button.disabled = false; button.textContent = 'KI-Bild für diese Komponente erstellen';
   }
-});
+}, 'KI-Bild für die Komponente wird erstellt …');
 $('component-save').onclick = () => run(async () => {
   const id = $('system').value; if (!id) throw Error('Bitte zuerst eine Brauanlage anlegen.');
   const result = await api(componentId ? `components/${componentId}` : `systems/${id}/components`, componentId ? 'PUT' : 'POST', {...read('component-'), ...pendingComponentImage});
+  componentId = result.id;
   const file = $('component-image').files[0];
   if (file) {
     const body = new FormData(); body.append('file', file);
@@ -260,11 +292,12 @@ $('component-save').onclick = () => run(async () => {
     if (!response.ok) throw Error(answer.error || 'Bild-Upload fehlgeschlagen.');
   }
   componentId = null; pendingComponentImage = null; $('component-image').value = ''; showComponentImage(null);
-  fill({}, 'component-'); await refresh(); notice('Komponente gespeichert.');
-});
+  fill({}, 'component-'); await refresh(); $('component-dialog').close(); notice('Komponente gespeichert.');
+}, $('component-image').files.length ? 'Komponentenbild wird hochgeladen …' : null);
 $('research').onclick = () => run(async () => {
   notice('Quellen und Dokumente werden ausgewertet. Das kann einige Minuten dauern.');
   await uploadDocuments();
+  busyText('KI wertet Text, URLs und Uploads aus …');
   notice('Text, URLs und Uploads werden ausgewertet …');
   const form = read();
   const name = [form.manufacturer, form.model, form.name].filter(Boolean).join(' ');
@@ -283,5 +316,5 @@ $('research').onclick = () => run(async () => {
   showDraftImages(draftComponents);
   const missing = draftComponents.filter(component => !draftImages.has(component._image_key)).length;
   notice(`Entwurf geladen: ${draftComponents.length} Komponenten, davon ${missing} ohne Bild. Zuordnungen vor dem Speichern prüfen.${draft.warnings?.length ? ' Nicht geladene Quellen: ' + draft.warnings.join('; ') : ''}`);
-});
+}, 'KI-Recherche wird vorbereitet …');
 run(() => refresh(Boolean(systemId)));

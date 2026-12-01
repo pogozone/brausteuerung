@@ -4,9 +4,10 @@ import os
 from io import BytesIO
 from pathlib import Path
 
-import fitz
+import pymupdf
 import requests
 from PIL import Image
+from backend.app.core.ai_http import post_ai
 
 
 def png_bytes(image):
@@ -27,11 +28,11 @@ def candidates(documents, directory):
             with Image.open(path) as image:
                 found.append((document.filename, png_bytes(image)))
         elif document.mime_type == "application/pdf":
-            with fitz.open(path) as pdf:
+            with pymupdf.open(path) as pdf:
                 for number, page in enumerate(pdf, 1):
                     if len(found) >= 12 or number > 6:
                         break
-                    pixmap = page.get_pixmap(matrix=fitz.Matrix(1.5, 1.5), alpha=False)
+                    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(1.5, 1.5), alpha=False)
                     with Image.open(BytesIO(pixmap.tobytes("png"))) as image:
                         found.append((f"{document.filename}, Seite {number}", png_bytes(image)))
         if len(found) >= 12:
@@ -80,8 +81,14 @@ def generate_image(component, provider):
               f"Komponente: {component.get('name', '')}. Typ: {component.get('kind', '')}. "
               f"Beschreibung: {str(component.get('description') or '')[:500]}. "
               "Keine fotografische Behauptung, keine technische Zeichnung mit verbindlichen Maßen.")
-    response = requests.post(url, headers={"Authorization": f"Bearer {key}"},
-                             json={"model": model, "prompt": prompt, "n": 1}, timeout=180)
+    try:
+        response = post_ai(url, provider=provider, module="hardware", operation="component_image",
+                           headers={"Authorization": f"Bearer {key}"},
+                           json={"model": model, "prompt": prompt, "n": 1}, timeout=180)
+    except requests.HTTPError as error:
+        response = error.response
+        if response is None:
+            raise
     if not response.ok:
         try:
             error = response.json().get("error", {})

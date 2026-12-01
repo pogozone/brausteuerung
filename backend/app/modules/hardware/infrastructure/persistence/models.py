@@ -1,5 +1,21 @@
 """Brauanlagen und ihre zugeordneten Komponenten."""
+import json
+from sqlalchemy.types import TypeDecorator, UnicodeText
 from backend.database import db
+
+
+class ReadableJSON(TypeDecorator):
+    """Speichert Hardware-JSON als lesbaren UTF-8-Text statt als Datenbank-JSON."""
+    impl = UnicodeText
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        """Schreibt Umlaute und andere Unicode-Zeichen direkt in den Text."""
+        return json.dumps(value, ensure_ascii=False) if value is not None else None
+
+    def process_result_value(self, value, dialect):
+        """Liefert gespeicherte JSON-Texte wieder als Python-Werte."""
+        return json.loads(value) if isinstance(value, str) else value
 
 
 class BrewingSystem(db.Model):
@@ -11,8 +27,8 @@ class BrewingSystem(db.Model):
     manufacturer = db.Column(db.String(200))
     model = db.Column(db.String(200))
     description = db.Column(db.Text)
-    specifications = db.Column(db.JSON, nullable=False, default=dict)
-    sources = db.Column(db.JSON, nullable=False, default=list)
+    specifications = db.Column(ReadableJSON(), nullable=False, default=dict)
+    sources = db.Column(ReadableJSON(), nullable=False, default=list)
     components = db.relationship("HardwareComponent", back_populates="system", cascade="all, delete-orphan")
     documents = db.relationship("HardwareDocument", back_populates="system", cascade="all, delete-orphan")
 
@@ -28,8 +44,8 @@ class HardwareComponent(db.Model):
     manufacturer = db.Column(db.String(200))
     model = db.Column(db.String(200))
     description = db.Column(db.Text)
-    specifications = db.Column(db.JSON, nullable=False, default=dict)
-    sources = db.Column(db.JSON, nullable=False, default=list)
+    specifications = db.Column(ReadableJSON(), nullable=False, default=dict)
+    sources = db.Column(ReadableJSON(), nullable=False, default=list)
     system = db.relationship("BrewingSystem", back_populates="components")
     image = db.relationship("ComponentImage", back_populates="component", uselist=False, cascade="all, delete-orphan")
 

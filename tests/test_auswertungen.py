@@ -1,16 +1,18 @@
 """Offline-Integrationstests: keine Anbieteranfragen, keine echten Kosten."""
 import json
+import base64
 import os
 import tempfile
 import unittest
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from io import BytesIO
 from unittest.mock import patch
 from uuid import uuid4
 
 import requests
-import pytest
+from PIL import Image
 from flask import Flask
 from backend.app import create_app
 from backend.database import db
@@ -33,6 +35,11 @@ class FakeResponse:
         """Simuliert HTTP-Fehler mit zugänglicher Fehlerantwort."""
         if self.status_code >= 400:
             raise requests.HTTPError(response=self)
+
+    @property
+    def ok(self):
+        """Spiegelt den HTTP-Erfolg für die Bild-API wider."""
+        return self.status_code < 400
 
     def iter_lines(self, *args, **kwargs):
         """Liefert echte SSE-Zeilen einschließlich Leerzeilen."""
@@ -78,6 +85,7 @@ class AnalyticsTests(unittest.TestCase):
         })
         self.environment.start()
         self.app = create_app()
+        self.app.testing = True
         self.context = self.app.app_context()
         self.context.push()
         db.create_all()
@@ -224,8 +232,6 @@ class AnalyticsTests(unittest.TestCase):
             self.assertEqual(RecipeConversion._collect_response([]), "{}")
         self.assertEqual(self.rows()[0].operation, "recipe_conversion")
 
-    @pytest.mark.known_bug
-    @pytest.mark.xfail(strict=True, reason="BUG-H01: Hardware-Recherche umgeht im Ausgangsstand post_ai")
     def test_hardware_usage(self):
         """Prüft die echte Hardware-Recherche mit gemockten Quellen und Anbieter."""
         from backend.app.modules.hardware.application.research import research
@@ -235,6 +241,49 @@ class AnalyticsTests(unittest.TestCase):
                 self.assertEqual(research({"name": "Testanlage", "sources": ["https://example.org"]})["name"], "Testanlage")
         row, = self.rows()
         self.assertEqual((row.module, row.operation, row.total_tokens), ("hardware", "research", 150))
+
+    def test_hardware_image_usage_and_api_error(self):
+        """Erfasst Bildanfragen einschließlich Fehlern ohne eine echte Anbieteranfrage."""
+        from backend.app.modules.hardware.application.component_images import generate_image
+        image = BytesIO()
+        Image.new("RGB", (2, 2), "red").save(image, format="PNG")
+        success = dict(usage_chunk(), data=[{"b64_json": base64.b64encode(image.getvalue()).decode()}])
+        with patch("backend.app.core.ai_http.requests.post", return_value=FakeResponse(body=success)):
+            self.assertTrue(generate_image({"name": "Pumpe"}, "openrouter").startswith(b"\x89PNG"))
+        with patch("backend.app.core.ai_http.requests.post", return_value=FakeResponse(body={"error": {"message": "Modell gesperrt"}}, status=404)):
+            with self.assertRaisesRegex(ValueError, "Modell gesperrt"):
+                generate_image({"name": "Pumpe"}, "openrouter")
+        rows = self.rows()
+        self.assertEqual([(row.module, row.operation, row.status) for row in rows],
+                         [("hardware", "component_image", "success"), ("hardware", "component_image", "failed")])
+        self.assertEqual(rows[0].total_tokens, 150)
+
+    def test_hardware_unicode_repair_and_new_input(self):
+        """Korrigiert alte Escape-Texte und normalisiert neue Komponentendaten."""
+        from backend.normalize_hardware_unicode import normalize
+        from backend.app.modules.hardware.api.routes import validate
+        from backend.app.modules.hardware.infrastructure.persistence.models import BrewingSystem, HardwareComponent
+        system = BrewingSystem(name="Anlage", specifications={}, sources=[])
+        system.components.append(HardwareComponent(name=r"R\u00fchrwerk", kind=r"Maischebottich",
+                                                   specifications={"Material": r"Kupfer\u00e4hnlich"}, sources=[]))
+        system.components.append(HardwareComponent(name="Kühlmäntel", specifications={"Typ": "Kühlmäntel"}, sources=[]))
+        db.session.add(system)
+        db.session.commit()
+        second = system.components[1]
+        db.session.execute(db.text("UPDATE hardware_components SET specifications=:value WHERE id=:id"),
+                           {"value": json.dumps({"Typ": "Kühlmäntel"}), "id": second.id})
+        db.session.commit()
+        self.assertEqual(normalize(), 2)
+        db.session.expire_all()
+        component = db.session.scalar(db.select(HardwareComponent))
+        self.assertEqual(component.name, "Rührwerk")
+        self.assertEqual(component.specifications["Material"], "Kupferähnlich")
+        raw = db.session.execute(db.text("SELECT specifications FROM hardware_components WHERE id=:id"), {"id": component.id}).scalar_one()
+        self.assertIn("Kupferähnlich", raw)
+        second_raw = db.session.execute(db.text("SELECT specifications FROM hardware_components WHERE id=:id"), {"id": second.id}).scalar_one()
+        self.assertIn("Kühlmäntel", second_raw)
+        self.assertEqual(normalize(), 0)
+        self.assertEqual(validate({"name": r"R\u00fchrwerk", "specifications": {}}, True)["name"], "Rührwerk")
 
     def test_aggregations_filters_and_pagination(self):
         """Prüft Monatsgrenzen, unbekannte Werte, Filter und Gruppenseiten."""
@@ -351,6 +400,36 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(row.total_tokens, 100)
         self.assertEqual(row.cost_eur, Decimal("0.008"))
         self.assertEqual(row.status, "aborted")
+
+    def test_generation_token_fallback_and_automatic_repair_trigger(self):
+        """Übernimmt dokumentierte Tokenfelder und stößt Nachprüfung beim Abruf an."""
+        from backend.repair_ai_usage import repair
+        db.session.add(AIUsage(module="rezepte", operation="chat", provider="openrouter",
+                               model="test", status="success", request_id="gen-fallback"))
+        db.session.commit()
+        generation = {"data": {"id": "gen-fallback", "tokens_prompt": 12,
+                               "tokens_completion": 8, "total_cost": 0.001}}
+        with patch("backend.app.modules.auswertungen.routes.schedule", return_value=True) as scheduled:
+            self.assertTrue(self.client.get("/api/v1/auswertungen/usage").json["repair_started"])
+            scheduled.assert_called_once()
+        with patch("backend.repair_ai_usage.requests.get", return_value=FakeResponse(body=generation)):
+            self.assertEqual(repair()["changed"], 1)
+        row, = self.rows()
+        self.assertEqual(row.total_tokens, 20)
+        self.assertEqual(row.cost_original, Decimal("0.001"))
+
+    def test_missing_rate_is_reported_without_inventing_euros(self):
+        """Erklärt fehlende Eurobeträge bei ansonsten vollständigen Anbieterwerten."""
+        from backend.repair_ai_usage import repair
+        db.session.add(AIUsage(module="rezepte", operation="chat", provider="openrouter",
+                               model="test", status="success", input_tokens=2,
+                               output_tokens=3, total_tokens=5, cost_original=Decimal("0.01"),
+                               currency="USD"))
+        db.session.commit()
+        with patch.dict(os.environ, {"AI_USD_TO_EUR": ""}):
+            result = repair()
+        self.assertEqual(result["changed"], 0)
+        self.assertEqual(result["without_exchange_rate"], 1)
 
     def test_frontend_shows_usd_without_exchange_rate(self):
         """Zeigt vorhandene Kosten auch bei fehlender Euro-Umrechnung an."""

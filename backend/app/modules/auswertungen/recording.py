@@ -89,9 +89,11 @@ class UsageRecorder:
                 return False
             recovered = {}
             # Native Tokenzahlen entsprechen dem jeweiligen Modelltokenizer.
-            for source, target in (("native_tokens_prompt", "prompt_tokens"),
-                                   ("native_tokens_completion", "completion_tokens")):
+            for source, fallback, target in (("native_tokens_prompt", "tokens_prompt", "prompt_tokens"),
+                                             ("native_tokens_completion", "tokens_completion", "completion_tokens")):
                 value = generation.get(source)
+                if value is None:
+                    value = generation.get(fallback)
                 if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
                     if usage.get(target) is None:
                         recovered[target] = value
@@ -161,6 +163,9 @@ class UsageRecorder:
                 session.execute(db.update(AIUsage).where(AIUsage.id == self.id).values(**values))
                 session.commit()
             self.finished = True
+            if self.provider == "openrouter" and self.data.get("request_id") and (incoming is None or outgoing is None or cost is None):
+                from .auto_repair import schedule
+                schedule(delay=15)
         except Exception:
             # Die Antwort bleibt nutzbar; der offene Datensatz zeigt die Erfassungslücke.
             self.app.logger.exception("KI-Verbrauch konnte nicht abgeschlossen werden: %s", self.id)

@@ -14,6 +14,7 @@ from backend.database import db
 from ..infrastructure.persistence.models import BrewingSystem, HardwareComponent, HardwareDocument, ComponentImage
 from ..application.component_images import png_bytes, generate_image, candidates, preview_sources
 from ..application.research import research
+from ..application.unicode_text import readable
 
 hardware_api = Blueprint("hardware_api", __name__, url_prefix="/api/v1/hardware")
 FIELDS = ("name", "manufacturer", "model", "description", "specifications", "sources")
@@ -47,7 +48,7 @@ def validate(data, component=False):
     for key in ("manufacturer", "model", "description", "kind"):
         if key in values and values[key] is not None and not isinstance(values[key], str):
             raise ValueError(f"{key} muss Text sein.")
-    return values
+    return readable(values)
 
 
 def image_bytes(data):
@@ -78,9 +79,9 @@ def attach_image(item, data, origin="Upload", source=None):
     (document_dir() / name).write_bytes(picture)
     old = item.image.storage_name if item.image else None
     if item.image is None:
-        item.image = ComponentImage(storage_name=name, origin=origin, source=source)
+        item.image = ComponentImage(storage_name=name, origin=readable(origin), source=readable(source))
     else:
-        item.image.storage_name, item.image.origin, item.image.source = name, origin, source
+        item.image.storage_name, item.image.origin, item.image.source = name, readable(origin), readable(source)
     return name, old
 
 
@@ -212,7 +213,7 @@ def upload_document(system_id):
     path = document_dir() / name
     path.write_bytes(contents)
     doc = HardwareDocument(system_id=system_id, storage_name=name,
-                           filename=Path(upload.filename).name[:255], mime_type=allowed[suffix])
+                           filename=readable(Path(upload.filename).name[:255]), mime_type=allowed[suffix])
     try:
         db.session.add(doc)
         db.session.commit()
