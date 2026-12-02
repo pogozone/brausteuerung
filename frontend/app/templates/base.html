@@ -33,6 +33,7 @@
                     Rezepte
                 </a>
                 <a href="{{ url_for('hardware.index') }}" aria-current="{{ 'page' if (request.endpoint or '').startswith('hardware.') else 'false' }}" class="ml-4 text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">Hardware</a>
+                <a href="{{ url_for('glossary.index') }}" aria-current="{{ 'page' if (request.endpoint or '').startswith('glossary.') else 'false' }}" class="ml-4 text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">Glossar</a>
                 <a href="{{ url_for('auswertungen.index') }}" aria-current="{{ 'page' if (request.endpoint or '').startswith('auswertungen.') else 'false' }}" class="ml-4 text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">Statistik</a>
             </nav>
         </div>

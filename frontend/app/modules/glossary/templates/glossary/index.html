@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Glossar · Brausteuerung{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-6">
+  <h1 class="text-3xl font-semibold">Glossar</h1>
+  <label class="block">Begriffe und Beschreibungen durchsuchen
+    <input id="glossary-search" type="search" class="mt-1 w-full rounded border p-2" placeholder="Suchbegriff eingeben">
+  </label>
+  <p id="glossary-message" role="status" class="text-sm text-emerald-800"></p>
+  <div class="grid gap-6 md:grid-cols-2">
+    <section><h2 class="mb-3 text-xl font-semibold">Begriffe</h2><ul id="glossary-list" class="space-y-3"></ul></section>
+    <section class="self-start rounded-lg bg-white p-5 shadow-sm"><h2 id="glossary-heading" class="mb-3 text-xl font-semibold">Begriff anlegen</h2>
+      <form id="glossary-form" class="space-y-3">
+        <label class="block">Begriff<input id="glossary-term" class="mt-1 w-full rounded border p-2" maxlength="200" required></label>
+        <label class="block">Beschreibung<textarea id="glossary-description" rows="7" class="mt-1 w-full rounded border p-2" required></textarea></label>
+        <div class="flex gap-3"><button class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800" type="submit">Speichern</button>
+          <button id="glossary-new" class="rounded border px-4 py-2 hover:bg-emerald-50" type="button">Neu</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('glossary.static', filename='js/glossary.js') }}" defer></script>{% endblock %}

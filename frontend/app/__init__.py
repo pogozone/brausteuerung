@@ -7,7 +7,6 @@ from .config import Config
 def create_app():
     app = Flask(__name__)
     app.json.ensure_ascii = False
-    app.url_map.strict_slashes = True
 
     app.config["SHARED_DIR"] = (
         Path(__file__).resolve().parents[2] / "shared"
@@ -20,6 +19,8 @@ def create_app():
     app.config["BACKEND_API_URL"] = backend_api_url.rstrip("/")
 
     app.config.from_object(Config)
+    from .modules.glossary import blueprint as glossary_blueprint
+    app.register_blueprint(glossary_blueprint)
     from .modules.hardware import blueprint as hardware_blueprint
     app.register_blueprint(hardware_blueprint)
     from .modules.rezepte import blueprint as rezepte_blueprint
