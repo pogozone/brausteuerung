@@ -72,6 +72,19 @@ class ChatDetailView(MethodView):
             return {"error": "Der Titel konnte nicht gespeichert werden."}, 500
         return {"id": chat.id, "title": chat.title}
 
+    def delete(self, chat_id):
+        """Löscht einen bestätigten archivierten Chat aus der Datenbank."""
+        chat = db.session.get(ArchivedChat, chat_id)
+        if chat is None:
+            return {"error": "Chat nicht gefunden."}, 404
+        try:
+            db.session.delete(chat)
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            return {"error": "Der Chat konnte nicht gelöscht werden."}, 500
+        return "", 204
+
 
 chat_list_api.add_url_rule(
     "/brauknecht/chats",

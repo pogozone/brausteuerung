@@ -47,6 +47,17 @@ class ChatDetailView(MethodView):
             error=error,
         ), status
 
+    def delete(self, chat_id):
+        """Leitet die bestätigte Löschanfrage an das Backend weiter."""
+        url = current_app.config["BACKEND_API_URL"].rstrip("/") + f"/rezepte/brauknecht/chats/{chat_id}"
+        try:
+            response = requests.delete(url, timeout=(5, 15))
+            if response.status_code == 204:
+                return "", 204
+            return response.json(), response.status_code
+        except (requests.RequestException, ValueError):
+            return {"error": "Der Chat konnte nicht gelöscht werden."}, 502
+
     def patch(self, chat_id):
         """Gibt das geprüfte Backend-Ergebnis an den Inline-Editor zurück."""
         url = current_app.config["BACKEND_API_URL"].rstrip("/") + f"/rezepte/brauknecht/chats/{chat_id}"
