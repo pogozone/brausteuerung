@@ -274,6 +274,8 @@
         }
     });
 
+    let nextOperation = "chat";
+
     summarize.addEventListener("click", () => {
         if (summarize.disabled) return;
 
@@ -298,6 +300,7 @@
 
         try {
             persist();
+            nextOperation = "summary";
             form.requestSubmit();
         } catch {
             showError("Die Anfrage konnte nicht gespeichert werden.");
@@ -307,6 +310,8 @@
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
+        const operation = nextOperation;
+        nextOperation = "chat";
         const content = input.value.trim();
         if (!content || busy) return;
 
@@ -337,6 +342,7 @@
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
+                    operation,
                     messages: [
                         ...state.history,
                         { role: "user", content },
@@ -431,6 +437,7 @@
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
+                    operation,
                     messages: state.lastRequest,
                     last_response: state.lastResponse,
                     tool_runs: state.runs,

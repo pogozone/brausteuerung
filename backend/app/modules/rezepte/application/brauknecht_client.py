@@ -2,6 +2,7 @@ import os
 
 import requests
 from backend.app.core.ai_http import post_ai
+from .sampling import settings
 
 
 class BrauknechtClient:
@@ -42,6 +43,9 @@ class BrauknechtClient:
             "messages": messages,
             "stream": True,
         }
+
+        profile = settings()["chat" if operation == "chat" else "conversion"]
+        payload.update({key: float(value) for key, value in profile.items()})
 
         # Auch kompatible Gateways können eine ausdrückliche Anforderung benötigen.
         payload["stream_options"] = {"include_usage": True}

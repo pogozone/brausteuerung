@@ -20,8 +20,9 @@ class BrauknechtController:
     MAX_TOOL_ROUNDS = 4
     MAX_TOOL_CALLS = 8
 
-    def __init__(self, messages, tools_enabled=False):
+    def __init__(self, messages, tools_enabled=False, operation="chat"):
         self.messages = deepcopy(messages)
+        self.operation = operation
         self.tools = (
             ToolDispatcher.definitions()
             if tools_enabled
@@ -32,7 +33,7 @@ class BrauknechtController:
     def open_stream(self):
         # Vor dem Start der Flask-Antwort öffnen:
         # Verbindungsfehler können dadurch noch als HTTP-Fehler zurückkommen.
-        return self.client.open_stream(self.messages, tools=self.tools)
+        return self.client.open_stream(self.messages, tools=self.tools, operation=self.operation)
 
     def generate(self, upstream):
         tool_count = 0

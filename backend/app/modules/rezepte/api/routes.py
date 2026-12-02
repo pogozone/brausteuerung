@@ -11,6 +11,7 @@ from backend.app.modules.rezepte.infrastructure.persistence.models import (
     RecipeIngredient,
     RecipeVersion,
 )
+from .sampling import sampling_api
 from .role_system import role_system_api
 from .brauknecht import brauknecht_api
 from .chat_archive import chat_archive_api
@@ -24,6 +25,7 @@ rezepte_api = Blueprint(
     url_prefix="/api/v1/rezepte",
 )
 rezepte_api.register_blueprint(role_system_api)
+rezepte_api.register_blueprint(sampling_api)
 rezepte_api.register_blueprint(brauknecht_api)
 rezepte_api.register_blueprint(chat_archive_api)
 rezepte_api.register_blueprint(recipe_conversion_api)

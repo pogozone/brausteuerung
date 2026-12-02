@@ -6,4 +6,9 @@
        class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
         Role System
     </a>
+    <a href="{{ url_for('rezepte.sampling') }}"
+       aria-current="{{ 'page' if request.endpoint == 'rezepte.sampling' else 'false' }}"
+       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+        Sampling Parameter
+    </a>
 </nav>

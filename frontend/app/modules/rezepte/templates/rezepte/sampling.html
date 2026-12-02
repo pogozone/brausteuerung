@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Sampling Parameter{% endblock %}
+{% block content %}
+<section class="mx-auto w-full max-w-4xl">
+    <h1 class="mb-5 text-2xl font-semibold">Admin</h1>
+    {% include "rezepte/components/nav_admin.html" %}
+    <h2 class="mb-3 text-xl font-semibold">Sampling Parameter</h2>
+    <p class="mb-5 text-sm text-slate-600">„Umwandeln“ gilt für Rezeptzusammenfassung und Umwandlung in ein Rezept. Die Werte werden für neue KI-Anfragen verwendet.</p>
+    {% if error %}<p role="alert" class="mb-4 text-red-700">{{ error }}</p>{% endif %}
+    {% if request.args.get('saved') %}<p role="status" class="mb-4 text-emerald-700">Einstellungen gespeichert.</p>{% endif %}
+    <form method="post" class="space-y-5">
+        {% for name, label in [('chat', 'Chat'), ('conversion', 'Umwandeln')] %}
+        <fieldset class="rounded-lg border border-slate-200 bg-white p-5">
+            <legend class="px-2 font-semibold">{{ label }}</legend>
+            <div class="grid gap-4 sm:grid-cols-2">
+                {% for key, title in [('temperature', 'Temperature'), ('top_p', 'Top-P')] %}
+                <label class="block text-sm font-medium">{{ title }}
+                    <select name="{{ name }}_{{ key }}" class="mt-1 block w-full rounded-md border border-slate-300 p-2" required>
+                        {% for option in options %}
+                        <option value="{{ option }}" {% if profiles[name][key] == option %}selected{% endif %}>{{ option }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+        {% endfor %}
+        <button class="cursor-pointer rounded-md bg-emerald-700 px-5 py-2 text-white transition-transform duration-150 hover:scale-105 hover:bg-emerald-800">Speichern</button>
+    </form>
+</section>
+{% endblock %}

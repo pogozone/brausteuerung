@@ -68,9 +68,14 @@ def brauknecht():
         *validated_messages,
     ]
 
+    operation = data.get("operation", "chat")
+    if operation not in ("chat", "summary"):
+        return {"error": "Ungültige Aufrufart."}, 400
+
     controller = BrauknechtController(
         transmitted_messages,
         tools_enabled=tools_enabled,
+        operation=operation,
     )
 
     try:

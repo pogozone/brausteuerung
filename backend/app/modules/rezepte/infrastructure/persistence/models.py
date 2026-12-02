@@ -283,3 +283,10 @@ class ArchivedChat(db.Model):
         default=utc_now,
         nullable=False,
     )
+class RecipeSampling(db.Model):
+    """Speichert die Sampling-Werte je Rezept-KI-Aufrufart."""
+    __tablename__ = "recipe_sampling"
+
+    profile: Mapped[str] = mapped_column(String(20), primary_key=True)
+    temperature: Mapped[str] = mapped_column(String(3), nullable=False)
+    top_p: Mapped[str] = mapped_column(String(3), nullable=False)

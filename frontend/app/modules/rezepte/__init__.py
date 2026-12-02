@@ -1,6 +1,7 @@
 from flask import Blueprint
 
 from .role_system import RoleSystemView
+from .sampling import SamplingView
 from .brauknecht import BrauknechtView, ChatArchiveView
 from .recipe_conversion import RecipeConversionView
 from .recipe_edit import RecipeEditView
@@ -15,6 +16,11 @@ blueprint = Blueprint(
     url_prefix="/rezepte",
     template_folder="templates",
     static_folder="static",
+)
+
+blueprint.add_url_rule(
+    "/admin/sampling/",
+    view_func=SamplingView.as_view("sampling"),
 )
 
 blueprint.add_url_rule(
