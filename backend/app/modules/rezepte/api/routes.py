@@ -203,6 +203,7 @@ def add_recipe():
             return {
                 "error": {
                     "code": "RECIPE_NAME_EXISTS",
+                    "field": "name",
                     "message": (
                         f'Ein Rezept mit dem Namen "{name}" existiert bereits.'
                     ),

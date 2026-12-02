@@ -56,6 +56,7 @@ class BrauknechtClient:
             payload["tools"] = tools
             payload["tool_choice"] = "auto"
 
+        self.last_payload = payload.copy()
         response = post_ai(
             url, provider=provider, module="rezepte", operation=operation,
             headers={

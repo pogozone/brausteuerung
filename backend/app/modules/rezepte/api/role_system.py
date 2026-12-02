@@ -111,3 +111,14 @@ def active():
 
     with path.open(encoding="utf-8") as file:
         return json.load(file)
+
+def selected_role(role_id):
+    """Liefert eine gewählte Rolle oder das aktive Standard-Role-System."""
+    if role_id is None:
+        return active()
+    if type(role_id) is not int:
+        raise ValueError("Ungültige Role-System-ID.")
+    role = db.session.get(SystemRole, role_id)
+    if role is None:
+        raise ValueError("Das gewählte Role System existiert nicht mehr.")
+    return {"role": "system", "content": role.content}

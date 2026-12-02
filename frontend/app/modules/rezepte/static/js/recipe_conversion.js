@@ -108,7 +108,7 @@
             );
         }
 
-        return { summary, conversation_id: state.conversationId };
+        return { summary, conversation_id: state.conversationId, role_id: state.roleId ?? null };
     }
 
     button.addEventListener("click", async () => {
@@ -119,19 +119,26 @@
 
         try {
             getEditor();
-            const { summary, conversation_id } = getSummary();
+            const { summary, conversation_id, role_id } = getSummary();
 
             busy = true;
             button.disabled = true;
             showStatus("Rezept wird umgewandelt …");
             closeBusy = BrewBusy.show("KI erstellt einen Rezeptentwurf …");
 
+            const sampling = await RecipeAiConsole.sampling("conversion", role_id);
+            RecipeAiConsole.add("Umwandlung", JSON.stringify({
+                summary, conversation_id, role_id,
+                temperature: Number(sampling.temperature),
+                top_p: Number(sampling.top_p),
+                role_system: sampling.role_system,
+            }, null, 2));
             const response = await fetch(component.dataset.url, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
-                body: JSON.stringify({ summary, conversation_id }),
+                body: JSON.stringify({ summary, conversation_id, role_id }),
             });
 
             const result = await response.json().catch(() => null);

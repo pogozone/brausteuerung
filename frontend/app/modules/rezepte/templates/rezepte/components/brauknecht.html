@@ -1,5 +1,6 @@
 <div data-brauknecht
      data-url="{{ url_for('rezepte.brauknecht') }}"
+     data-roles-url="{{ url_for('rezepte.chat_roles') }}"
      data-archive-url="{{ url_for('rezepte.chat_archive') }}"
      class="flex min-h-80 flex-col gap-4">
 
@@ -13,9 +14,17 @@
         </select>
     </label>
 
+    <label class="flex flex-wrap items-center gap-3 text-sm">
+        <span class="font-medium">Role System</span>
+        <select data-role-system aria-label="Role System auswählen"
+                class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100">
+            <option value="">Aktive Rolle / Standard</option>
+        </select>
+    </label>
+
     <p class="text-xs text-slate-500">
-        Der Modus gilt für das gesamte Gespräch.
-        Zum Wechseln zuerst den Chat archivieren.
+        Der Chatmodus gilt für das gesamte Gespräch; zum Wechseln bitte archivieren.
+        Das Role System kannst du jederzeit für die nächste Anfrage ändern.
     </p>
 
     <div data-messages

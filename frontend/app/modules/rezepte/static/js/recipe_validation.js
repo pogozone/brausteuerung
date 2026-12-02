@@ -219,6 +219,23 @@
         if (!modal.open) modal.showModal();
     }
 
+    component.showSaveError = (message, fieldPath) => {
+        // Zeigt auch Backend-Fehler im vorhandenen Modal an.
+        clearHighlights();
+        const field = fieldPath && component.editor?.getEditor(`root.${fieldPath}`);
+        if (field) {
+            title.textContent = "Speichern fehlgeschlagen";
+            openErrors(new Map([[field.path, {field, message}]]));
+            return;
+        }
+        title.textContent = "Speichern fehlgeschlagen";
+        list.replaceChildren();
+        const item = document.createElement("li");
+        item.textContent = message;
+        list.append(item);
+        if (!modal.open) modal.showModal();
+    };
+
     /*
      * Capture: vor den vorhandenen Speicher-Handlern prüfen.
      * Bei Fehlern wird deren Ausführung verhindert.
@@ -231,6 +248,7 @@
         if (!button || button.disabled || !component.editor) return;
 
         clearHighlights();
+        title.textContent = "Bitte prüfe diese Felder";
 
         const errors = collectErrors(component.editor);
 

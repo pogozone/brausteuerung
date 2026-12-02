@@ -100,6 +100,10 @@
             </div>
         </section>
     </div>
+    <section data-ai-console data-sampling-url="{{ url_for('rezepte.sampling_values') }}" class="mt-5 rounded-xl border border-slate-700 bg-slate-950 p-4 text-slate-100" aria-label="KI-Konsole">
+        <h2 class="mb-3 font-semibold">KI-Requests</h2>
+        <div data-console-output role="log" aria-live="off" class="h-64 overflow-auto font-mono text-xs" aria-label="KI-Requests"></div>
+    </section>
 </section>
 {% endblock %}
 
@@ -107,6 +111,7 @@
 <script src="{{ url_for('rezepte.static', filename='js/develop.js') }}" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/@json-editor/json-editor@2/dist/jsoneditor.min.js" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/json_editor.js') }}" defer></script>
+<script src="{{ url_for('rezepte.static', filename='js/ai_console.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/brauknecht.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/recipe_conversion.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/recipe_discussion.js') }}" defer></script>

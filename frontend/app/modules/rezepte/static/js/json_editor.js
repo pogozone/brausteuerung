@@ -413,7 +413,18 @@ async function initRecipeEditor() {
                     throw new Error("Die Rezeptdaten sind ungültig.");
                 }
 
+                if (!Array.isArray(recipe.steps) || !recipe.steps.length) {
+                    throw new Error("Das Rezept enthält keine Brauschritte.");
+                }
+
                 editor.setValue(recipe);
+                const importedSteps = editor.getValue().steps || [];
+                if (importedSteps.length !== recipe.steps.length) {
+                    editor.getEditor("root.steps")?.setValue(recipe.steps);
+                }
+                if ((editor.getValue().steps || []).length !== recipe.steps.length) {
+                    throw new Error("Die Brauschritte konnten nicht in das Formular übernommen werden.");
+                }
 
                 recipeId = null;
                 versionNumber = null;
@@ -538,6 +549,7 @@ async function initRecipeEditor() {
 
             let requestStarted = false;
             let serverRejected = false;
+            let serverError = null;
             const closeBusy = BrewBusy.show(asNewVersion
                 ? "Neue Rezeptversion wird angelegt …"
                 : "Rezept wird gespeichert …");
@@ -556,6 +568,7 @@ async function initRecipeEditor() {
                 if (!response.ok) {
                     serverRejected = response.status >= 400
                         && response.status < 500;
+                    serverError = result?.error;
 
                     throw new Error(
                         errorMessage(
@@ -639,6 +652,10 @@ async function initRecipeEditor() {
                     saveBlocked = true;
                 }
 
+                component.showSaveError?.(
+                    error.message,
+                    serverError?.field || (serverError?.code === "RECIPE_NAME_EXISTS" ? "name" : null)
+                );
                 showMessage(
                     "Speichern nicht bestätigt",
                     error.message + (

@@ -1,8 +1,8 @@
 from flask import Blueprint
 
 from .role_system import RoleSystemView
-from .sampling import SamplingView
-from .brauknecht import BrauknechtView, ChatArchiveView
+from .sampling import SamplingView, SamplingValuesView
+from .brauknecht import BrauknechtView, ChatArchiveView, ChatRolesView
 from .recipe_conversion import RecipeConversionView
 from .recipe_edit import RecipeEditView
 from .chat_list import ChatListView, ChatDetailView
@@ -19,6 +19,11 @@ blueprint = Blueprint(
 )
 
 blueprint.add_url_rule(
+    "/admin/sampling/values/",
+    view_func=SamplingValuesView.as_view("sampling_values"),
+)
+
+blueprint.add_url_rule(
     "/admin/sampling/",
     view_func=SamplingView.as_view("sampling"),
 )
@@ -26,6 +31,11 @@ blueprint.add_url_rule(
 blueprint.add_url_rule(
     "/admin/role-system/",
     view_func=RoleSystemView.as_view("role_system"),
+)
+
+blueprint.add_url_rule(
+    "/brauknecht/roles/",
+    view_func=ChatRolesView.as_view("chat_roles"),
 )
 
 blueprint.add_url_rule(

@@ -82,3 +82,19 @@ class ChatArchiveView(MethodView):
             return response.json(), response.status_code
         except ValueError:
             return {"error": "Das Backend hat keine JSON-Antwort geliefert."}, 502
+
+
+class ChatRolesView(MethodView):
+    """Lädt die Rollen für die Auswahl im Rezeptchat."""
+
+    def get(self):
+        """Reicht die Rollenliste ohne Änderung an den Browser weiter."""
+        try:
+            response = requests.get(
+                current_app.config["BACKEND_API_URL"].rstrip("/")
+                + "/rezepte/role-system", timeout=10,
+            )
+            response.raise_for_status()
+            return {"roles": response.json()["roles"]}
+        except (requests.RequestException, ValueError, KeyError):
+            return {"error": "Die Rollen konnten nicht geladen werden."}, 502

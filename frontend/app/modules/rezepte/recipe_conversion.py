@@ -19,7 +19,7 @@ class RecipeConversionView(MethodView):
         try:
             response = requests.post(
                 url,
-                json={"summary": summary.strip(), "conversation_id": data.get("conversation_id")},
+                json={"summary": summary.strip(), "conversation_id": data.get("conversation_id"), "role_id": data.get("role_id")},
                 timeout=(10, 180),
             )
         except requests.RequestException:

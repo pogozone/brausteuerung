@@ -37,3 +37,31 @@ class SamplingView(MethodView):
             error = "Sampling-Einstellungen konnten nicht gespeichert werden."
         return render_template("rezepte/sampling.html", profiles=profiles,
                                options=[f"{i / 10:.1f}" for i in range(11)], error=error), 400
+
+
+class SamplingValuesView(MethodView):
+    """Liefert die Sampling-Einstellungen an die Live-Konsole."""
+
+    def get(self):
+        """Liest die aktuellen Profile ohne Admin-HTML."""
+        try:
+            response = requests.get(SamplingView.api_url(), timeout=10)
+            response.raise_for_status()
+            base_url = current_app.config["BACKEND_API_URL"].rstrip("/")
+            role_id = request.args.get("role_id", type=int)
+            if request.args.get("role_id") and role_id is None:
+                return {"error": "Ungültige Rollen-ID."}, 400
+            if role_id is None:
+                roles = requests.get(base_url + "/rezepte/role-system/active", timeout=10)
+                roles.raise_for_status()
+                content = roles.json()["content"]
+            else:
+                roles = requests.get(base_url + "/rezepte/role-system", timeout=10)
+                roles.raise_for_status()
+                role = next((item for item in roles.json()["roles"] if item["id"] == role_id), None)
+                if role is None:
+                    return {"error": "Rolle nicht gefunden."}, 404
+                content = role["content"]
+            return {"profiles": response.json()["profiles"], "role_system": content}
+        except (requests.RequestException, ValueError, KeyError):
+            return {"error": "Sampling-Einstellungen nicht verfügbar."}, 502

@@ -20,7 +20,10 @@ class RecipeConversionView(MethodView):
             return {"error": "Eine Rezeptzusammenfassung ist erforderlich."}, 400
 
         try:
-            recipe = RecipeConversion().convert(summary.strip())
+            role_id = data.get("role_id")
+            if role_id is not None and type(role_id) is not int:
+                return {"error": "Ungültige Role-System-ID."}, 400
+            recipe = RecipeConversion().convert(summary.strip(), role_id=role_id)
 
         except ConversionError as exc:
             return {"error": str(exc)}, 422

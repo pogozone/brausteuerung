@@ -11,6 +11,7 @@
     const archive = find("archive");
     const summarize = find("summarize");
     const mode = find("tools-mode");
+    const roleSystem = find("role-system");
     const messages = find("messages");
     const error = find("error");
     const status = find("status");
@@ -21,6 +22,7 @@
         return {
             conversationId: crypto.randomUUID(),
             toolsEnabled,
+            roleId: null,
             history: [],
             lastRequest: null,
             lastResponse: "",
@@ -38,6 +40,8 @@
 
     let state;
     let busy = false;
+    let rolesReady = false;
+    let activeRoleId = null;
 
     try {
         const saved = localStorage.getItem(storageKey);
@@ -48,6 +52,7 @@
         }
 
         state.toolsEnabled = state.toolsEnabled === true;
+        state.roleId = Number.isInteger(state.roleId) ? state.roleId : null;
         state.lastTools = state.lastTools || [];
         state.runs = state.runs || [];
     } catch {
@@ -61,11 +66,15 @@
     }
 
     function updateControls() {
-        send.disabled = busy;
+        send.disabled = busy || !rolesReady;
         input.disabled = busy;
 
         mode.value = String(state.toolsEnabled);
         mode.disabled = busy || Boolean(state.history.length || state.partial);
+        roleSystem.value = state.roleId === null
+            ? (activeRoleId === null ? "" : String(activeRoleId))
+            : String(state.roleId);
+        roleSystem.disabled = busy || !rolesReady;
 
         summarize.disabled = (
             busy || !state.history.length || Boolean(state.partial)
@@ -190,7 +199,7 @@
             const chunk = JSON.parse(raw);
 
             if (name === "request") {
-                onRequest(chunk.messages);
+                onRequest(chunk);
             } else if (name === "tool") {
                 onTool(chunk);
             } else {
@@ -249,6 +258,64 @@
         status.textContent =
             "Die letzte Anfrage ist unvollständig. Bitte erneut senden.";
     }
+
+    async function loadRoles() {
+        // Bietet die verfügbaren Rollen an und bewahrt die Chat-Auswahl.
+        try {
+            const response = await fetch(component.dataset.rolesUrl);
+            if (!response.ok) throw new Error("Rollen konnten nicht geladen werden.");
+            const data = await response.json();
+            activeRoleId = data.roles.find(role => role.active)?.id ?? null;
+
+            for (const role of data.roles) {
+                const option = new Option(
+                    role.name + (role.active ? " (aktiv)" : ""),
+                    String(role.id)
+                );
+                roleSystem.add(option);
+            }
+
+            if (
+                state.roleId !== null
+                && !data.roles.some(role => role.id === state.roleId)
+            ) {
+                state.roleId = null;
+                persist();
+                showError(
+                    "Die bisherige Rolle existiert nicht mehr. "
+                    + "Die aktive Rolle ist ausgewählt."
+                );
+            }
+
+            rolesReady = true;
+            updateControls();
+        } catch (exception) {
+            showError(exception.message);
+            rolesReady = false;
+            updateControls();
+        }
+    }
+
+    loadRoles();
+
+    roleSystem.addEventListener("change", () => {
+        // Speichert die Rollenwahl bis zum Abschluss dieses Chats.
+        const previous = state.roleId;
+        state.roleId = roleSystem.value
+            ? Number(roleSystem.value)
+            : null;
+
+        try {
+            persist();
+            error.classList.add("hidden");
+        } catch {
+            state.roleId = previous;
+            roleSystem.value = previous === null
+                ? ""
+                : String(previous);
+            showError("Die Rollenwahl konnte nicht gespeichert werden.");
+        }
+    });
 
     mode.addEventListener("change", () => {
         const previous = state.toolsEnabled;
@@ -317,7 +384,9 @@
 
         error.classList.add("hidden");
         busy = true;
-        const closeBusy = BrewBusy.show("Brauknecht erstellt eine Antwort …");
+        const closeBusy = BrewBusy.show(
+            "Brauknecht erstellt eine Antwort …"
+        );
 
         let transmittedMessages = null;
         let answer = "";
@@ -343,6 +412,7 @@
                     conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
                     operation,
+                    role_id: state.roleId,
                     messages: [
                         ...state.history,
                         { role: "user", content },
@@ -359,9 +429,25 @@
 
             await readStream(
                 response,
-                (requestMessages) => {
+                (requestPayload) => {
+                    RecipeAiConsole?.add(
+                        operation === "summary"
+                            ? "Zusammenfassung"
+                            : "Chat",
+                        JSON.stringify({
+                            ...requestPayload,
+                            role_system:
+                                requestPayload.messages?.[0]?.role === "system"
+                                    ? requestPayload.messages[0].content
+                                    : null,
+                        }, null, 2)
+                    );
+
+                    const requestMessages = requestPayload.messages;
                     if (!Array.isArray(requestMessages)) {
-                        throw new Error("Die übertragenen Nachrichten sind ungültig.");
+                        throw new Error(
+                            "Die übertragenen Nachrichten sind ungültig."
+                        );
                     }
 
                     transmittedMessages = requestMessages;
@@ -413,7 +499,8 @@
         } catch (exception) {
             showError(exception.message);
             status.textContent =
-                "Nicht abgeschlossen. Deine Eingabe bleibt für erneutes Senden erhalten.";
+                "Nicht abgeschlossen. Deine Eingabe bleibt "
+                + "für erneutes Senden erhalten.";
         } finally {
             closeBusy();
             busy = false;
@@ -433,11 +520,12 @@
         try {
             const response = await fetch(component.dataset.archiveUrl, {
                 method: "POST",
-                headers: {"Content-Type": "application/json"},
+                headers: {
+                    "Content-Type": "application/json",
+                },
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
-                    operation,
                     messages: state.lastRequest,
                     last_response: state.lastResponse,
                     tool_runs: state.runs,
@@ -448,17 +536,21 @@
 
             if (!response.ok || !result?.archive_id) {
                 throw new Error(
-                    responseError(result, "Archivierung wurde nicht bestätigt.")
+                    responseError(
+                        result,
+                        "Archivierung wurde nicht bestätigt."
+                    )
                 );
             }
 
             // Nur leeren, wenn das Backend auch die Metadaten bestätigt.
             if (
-                result.tools_enabled !== state.toolsEnabled ||
-                result.tool_runs_count !== state.runs.length
+                result.tools_enabled !== state.toolsEnabled
+                || result.tool_runs_count !== state.runs.length
             ) {
                 throw new Error(
-                    "Das Backend hat das Tool-Protokoll nicht vollständig bestätigt. "
+                    "Das Backend hat das Tool-Protokoll "
+                    + "nicht vollständig bestätigt. "
                     + "Der lokale Chat bleibt erhalten."
                 );
             }

@@ -6,6 +6,7 @@ from flask import current_app
 from jsonschema import Draft4Validator
 
 from .brauknecht_client import BrauknechtClient
+from ..api.role_system import selected_role
 
 
 class ConversionError(Exception):
@@ -13,7 +14,7 @@ class ConversionError(Exception):
 
 
 class RecipeConversion:
-    def convert(self, summary: str) -> dict:
+    def convert(self, summary: str, role_id=None) -> dict:
         shared_dir = Path(current_app.config["SHARED_DIR"])
 
         schema_path = (
@@ -41,6 +42,7 @@ class RecipeConversion:
             raise ValueError("Die Systemanweisung für die Umwandlung ist leer.")
 
         messages = [
+            selected_role(role_id),
             {
                 "role": "system",
                 "content": system_message,
@@ -90,6 +92,13 @@ class RecipeConversion:
             raise ConversionError(
                 "Die KI-Antwort entspricht nicht dem Rezeptschema. "
                 "Betroffene Felder: " + ", ".join(paths)
+            )
+
+        if not isinstance(recipe.get("steps"), list) or not recipe["steps"]:
+            raise ConversionError(
+                "Die KI hat keine Brauschritte geliefert. "
+                "Bitte den Rezeptstand mit den Brauschritten zusammenfassen "
+                "und erneut umwandeln."
             )
 
         self._check_positions(recipe)
