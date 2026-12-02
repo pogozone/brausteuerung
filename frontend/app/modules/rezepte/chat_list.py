@@ -1,5 +1,5 @@
 import requests
-from flask import current_app, render_template
+from flask import current_app, render_template, request
 from flask.views import MethodView
 
 
@@ -35,7 +35,10 @@ class ChatListView(MethodView):
 
 
 class ChatDetailView(MethodView):
+    """Zeigt einen Chat und leitet Titeländerungen an das Backend weiter."""
+
     def get(self, chat_id):
+        """Lädt die Chat-Detailseite."""
         data, error, status = load_chat_data(f"/{chat_id}")
 
         return render_template(
@@ -43,3 +46,12 @@ class ChatDetailView(MethodView):
             chat=data,
             error=error,
         ), status
+
+    def patch(self, chat_id):
+        """Gibt das geprüfte Backend-Ergebnis an den Inline-Editor zurück."""
+        url = current_app.config["BACKEND_API_URL"].rstrip("/") + f"/rezepte/brauknecht/chats/{chat_id}"
+        try:
+            response = requests.patch(url, json=request.get_json(silent=True), timeout=(5, 15))
+            return response.json(), response.status_code
+        except (requests.RequestException, ValueError):
+            return {"error": "Der Chat-Titel konnte nicht gespeichert werden."}, 502

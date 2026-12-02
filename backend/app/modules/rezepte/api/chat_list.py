@@ -1,5 +1,6 @@
-from flask import Blueprint
+from flask import Blueprint, request
 from flask.views import MethodView
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.database import db
 from ..infrastructure.persistence.models import ArchivedChat
@@ -36,7 +37,10 @@ class ChatListView(MethodView):
 
 
 class ChatDetailView(MethodView):
+    """Liest einen archivierten Chat und ändert auf Wunsch seinen Titel."""
+
     def get(self, chat_id):
+        """Liefert Nachrichten und Metadaten des Chats."""
         chat = db.session.get(ArchivedChat, chat_id)
 
         if chat is None:
@@ -50,6 +54,23 @@ class ChatDetailView(MethodView):
             "tools_enabled": chat.tools_enabled,
             "tool_runs": chat.tool_runs or [],
         }
+
+    def patch(self, chat_id):
+        """Speichert ausschließlich einen geprüften neuen Chat-Titel."""
+        chat = db.session.get(ArchivedChat, chat_id)
+        if chat is None:
+            return {"error": "Chat nicht gefunden."}, 404
+        data = request.get_json(silent=True)
+        title = data.get("title") if isinstance(data, dict) else None
+        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 200:
+            return {"error": "Der Titel muss 1 bis 200 Zeichen lang sein."}, 400
+        chat.title = title.strip()
+        try:
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            return {"error": "Der Titel konnte nicht gespeichert werden."}, 500
+        return {"id": chat.id, "title": chat.title}
 
 
 chat_list_api.add_url_rule(
