@@ -128,6 +128,8 @@ class RecipeVersionService:
             version.ingredients.extend(ingredients.values())
             version.steps.extend(steps)
 
+            from .rag import queue
+            queue(version)
             db.session.commit()
 
             return {

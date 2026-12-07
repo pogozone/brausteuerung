@@ -94,6 +94,8 @@ class RecipeService:
             version.ingredients.extend(ingredients.values())
             version.steps.extend(steps)
 
+            from .rag import queue
+            queue(version)
             db.session.commit()
 
         except IntegrityError:

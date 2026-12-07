@@ -18,10 +18,10 @@
       <div class="grid gap-3 sm:grid-cols-3">
         <label>Titel<input name="title" maxlength="200" required value="{{ item.title }}" class="block w-full rounded border p-2"></label>
         <label>Position<input name="position" type="number" min="1" max="1000" required value="{{ item.position }}" class="block w-full rounded border p-2"></label>
-        <label>Typ<select name="source" class="block w-full rounded border p-2"><option value="text" {{ 'selected' if item.source == 'text' }}>Textanweisung</option><option value="selected_role" {{ 'selected' if item.source == 'selected_role' }}>Ausgewählte Rolle</option></select></label>
+        <label>Typ<select name="source" class="block w-full rounded border p-2"><option value="text" {{ 'selected' if item.source == 'text' }}>Textanweisung</option><option value="retrieved_recipes" {{ 'selected' if item.source == 'retrieved_recipes' }}>Ähnliche Rezepte</option><option value="selected_role" {{ 'selected' if item.source == 'selected_role' }}>Ausgewählte Rolle</option></select></label>
       </div>
       <input type="hidden" name="step" value="{{ step }}">
-      <label class="block">Inhalt (nur bei Textanweisung)<textarea name="content" rows="5" class="mt-1 w-full rounded border p-2">{{ item.content }}</textarea></label>
+      <label class="block">Inhalt (bei Textanweisung oder ähnlichen Rezepten)<textarea name="content" rows="5" class="mt-1 w-full rounded border p-2">{{ item.content }}</textarea></label>
       <label class="inline-flex items-center gap-2"><input type="checkbox" name="enabled" {{ 'checked' if item.enabled }}>Aktiv</label>
       <div class="flex gap-4"><button name="action" value="save" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800">Speichern</button><button name="action" value="delete" formnovalidate onclick="return confirm('Systemnachricht wirklich löschen?')" class="text-red-700 underline">Löschen</button></div>
     </form>
@@ -36,10 +36,10 @@
     <h2 class="text-xl font-semibold">Systemnachricht hinzufügen</h2>
     <form method="post" class="grid gap-3 sm:grid-cols-2">
       <label>Schritt<select name="step" class="block w-full rounded border p-2">{% for step, label in labels.items() %}<option value="{{ step }}">{{ label }}</option>{% endfor %}</select></label>
-      <label>Typ<select name="source" class="block w-full rounded border p-2"><option value="text">Textanweisung</option><option value="selected_role">Ausgewählte Rolle</option></select></label>
+      <label>Typ<select name="source" class="block w-full rounded border p-2"><option value="text">Textanweisung</option><option value="selected_role">Ausgewählte Rolle</option><option value="retrieved_recipes">Ähnliche Rezepte</option></select></label>
       <label>Titel<input name="title" maxlength="200" required class="block w-full rounded border p-2"></label>
       <label>Position<input name="position" type="number" min="1" max="1000" value="30" required class="block w-full rounded border p-2"></label>
-      <label class="sm:col-span-2">Inhalt (bei Textanweisung)<textarea name="content" rows="6" class="block w-full rounded border p-2"></textarea></label>
+      <label class="sm:col-span-2">Inhalt (bei Textanweisung oder ähnlichen Rezepten)<textarea name="content" rows="6" class="block w-full rounded border p-2"></textarea></label>
       <label><input type="checkbox" name="enabled" checked> Aktiv</label>
       <button name="action" value="save" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800">Hinzufügen</button>
     </form>
