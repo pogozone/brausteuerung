@@ -1,0 +1,34 @@
+main:
+  label: Rezepte
+  endpoint: rezepte.index
+  order: 10
+sections:
+  - id: lists
+    label: Listen
+    endpoint: rezepte.index
+    features:
+      - {id: recipes, label: Rezepte, endpoint: rezepte.index}
+      - {id: chats, label: Chats, endpoint: rezepte.chats}
+  - {id: develop, label: Entwickeln, endpoint: rezepte.develop}
+  - id: admin
+    label: Admin
+    endpoint: rezepte.role_system
+    features:
+      - {id: roles, label: Role System, endpoint: rezepte.role_system}
+      - {id: sampling, label: Sampling Parameter, endpoint: rezepte.sampling}
+      - {id: messages, label: Systemnachrichten, endpoint: rezepte.system_messages}
+      - {id: rag, label: Rezeptsuche (RAG), endpoint: rezepte.rag_admin}
+routes:
+  rezepte.index: {section: lists, feature: recipes}
+  rezepte.detail: {section: lists, feature: recipes, title: Rezeptdetails}
+  rezepte.archive: {section: lists, feature: recipes, title: Rezept archivieren}
+  rezepte.chats: {section: lists, feature: chats}
+  rezepte.chat_detail: {section: lists, feature: chats, title: Chat}
+  rezepte.chat_comparison: {section: lists, feature: chats, title: Chatvergleich}
+  rezepte.develop: {section: develop, title: Rezept entwickeln}
+  rezepte.edit: {section: develop, title: Rezept bearbeiten}
+  rezepte.adapt_page: {section: develop, title: Rezept anpassen}
+  rezepte.role_system: {section: admin, feature: roles}
+  rezepte.sampling: {section: admin, feature: sampling}
+  rezepte.system_messages: {section: admin, feature: messages}
+  rezepte.rag_admin: {section: admin, feature: rag}

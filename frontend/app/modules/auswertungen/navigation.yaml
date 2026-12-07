@@ -1,0 +1,7 @@
+main: {label: Statistik, endpoint: auswertungen.index, order: 40}
+sections:
+  - {id: dashboard, label: Dashboard, endpoint: auswertungen.index}
+  - {id: reports, label: Auswertungen, endpoint: auswertungen.reports}
+routes:
+  auswertungen.index: {section: dashboard, title: KI-Dashboard}
+  auswertungen.reports: {section: reports, title: Verbrauch und Bestand}

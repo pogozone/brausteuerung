@@ -1,0 +1,3 @@
+main: {label: Benutzer, endpoint: benutzer.index, order: 54, visible: false}
+routes:
+  benutzer.index: {title: Benutzer}

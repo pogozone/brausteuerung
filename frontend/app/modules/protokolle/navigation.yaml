@@ -1,0 +1,3 @@
+main: {label: Protokolle, endpoint: protokolle.index, order: 53, visible: false}
+routes:
+  protokolle.index: {title: Protokolle}

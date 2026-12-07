@@ -1,0 +1,11 @@
+main: {label: Hardware, endpoint: hardware.index, order: 20}
+sections:
+  - {id: list, label: Liste, endpoint: hardware.index}
+  - {id: create, label: Erstellen, endpoint: hardware.create}
+  - {id: admin, label: Admin, endpoint: hardware.admin}
+routes:
+  hardware.index: {section: list, title: Brauanlagen}
+  hardware.detail: {section: list, title: Brauanlage}
+  hardware.create: {section: create, title: Brauanlage erstellen}
+  hardware.edit: {section: create, title: Brauanlage bearbeiten}
+  hardware.admin: {section: admin, title: Administration}

@@ -1,0 +1,3 @@
+main: {label: Steuerung, endpoint: steuerung.index, order: 50, visible: false}
+routes:
+  steuerung.index: {title: Steuerung}

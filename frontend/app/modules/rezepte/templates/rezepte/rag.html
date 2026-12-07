@@ -2,8 +2,7 @@
 {% block title %}Rezeptsuche · Brausteuerung{% endblock %}
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-5">
-  <h1 class="text-2xl font-semibold">Rezeptsuche (RAG)</h1>
-  {% include 'rezepte/components/nav_admin.html' %}
+
   <p>Rezeptversionen werden in SQL gespeichert. Ein separater Indexprozess schreibt Embeddings nach Qdrant. Der Chat zeigt die gefundenen Quellen und hängt sie über die konfigurierbare Systemnachricht an.</p>
   <p>Versionen: {{ status.versions }} · Vorgemerkt: {{ status.queued }} · Ausstehend: {{ status.pending }} · Noch nicht vorgemerkt: {{ status.missing }}</p>
   <form method="post"><input type="hidden" name="action" value="enqueue"><button class="rounded bg-emerald-700 px-4 py-2 text-white">Fehlende Versionen vormerken (bis 500)</button></form>

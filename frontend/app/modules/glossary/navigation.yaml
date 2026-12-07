@@ -1,0 +1,3 @@
+main: {label: Glossar, endpoint: glossary.index, order: 30}
+routes:
+  glossary.index: {title: Begriffe}

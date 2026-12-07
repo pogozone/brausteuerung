@@ -26,22 +26,38 @@
                 Brausteuerung
             </a>
 
-            <nav aria-label="Hauptnavigation">
-                <a href="{{ url_for('rezepte.index') }}"
-                   aria-current="{{ 'page' if (request.endpoint or '').startswith('rezepte.') else 'false' }}"
-                   class="text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">
-                    Rezepte
-                </a>
-                <a href="{{ url_for('hardware.index') }}" aria-current="{{ 'page' if (request.endpoint or '').startswith('hardware.') else 'false' }}" class="ml-4 text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">Hardware</a>
-                <a href="{{ url_for('glossary.index') }}" aria-current="{{ 'page' if (request.endpoint or '').startswith('glossary.') else 'false' }}" class="ml-4 text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">Glossar</a>
-                <a href="{{ url_for('auswertungen.index') }}" aria-current="{{ 'page' if (request.endpoint or '').startswith('auswertungen.') else 'false' }}" class="ml-4 text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">Statistik</a>
+            <nav aria-label="Hauptnavigation" class="flex flex-wrap gap-4">
+                {% for item in nav_main %}
+                <a href="{{ url_for(item.endpoint) }}" aria-current="{{ 'page' if request.blueprint == item.module else 'false' }}"
+                   class="text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">{{ item.label }}</a>
+                {% endfor %}
             </nav>
         </div>
     </header>
 
-    {% include "components/navigation.html" %}
-
     <main id="main-content" class="flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+        {% if nav_module %}
+        <div class="mx-auto mb-7 max-w-7xl space-y-5">
+            {% if nav_module.sections %}
+            <nav aria-label="Modulnavigation" class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                {% for entry in nav_module.sections %}
+                <a href="{{ url_for(entry.endpoint) }}" aria-current="{{ 'page' if nav_section and nav_section.id == entry.id else 'false' }}"
+                   class="rounded-md px-4 py-2 text-sm font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">{{ entry.label }}</a>
+                {% endfor %}
+            </nav>
+            {% endif %}
+            <h1 class="text-2xl font-semibold">{{ nav_module_title }}</h1>
+            {% if nav_section and nav_section.features %}
+            <nav aria-label="Featurenavigation" class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+                {% for entry in nav_section.features %}
+                <a href="{{ url_for(entry.endpoint) }}" aria-current="{{ 'page' if nav_feature and nav_feature.id == entry.id else 'false' }}"
+                   class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">{{ entry.label }}</a>
+                {% endfor %}
+            </nav>
+            {% endif %}
+            {% if nav_title and nav_title != nav_module_title %}<h2 id="feature-title" class="text-2xl font-semibold">{{ nav_title }}</h2>{% endif %}
+        </div>
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 

@@ -39,6 +39,9 @@ def create_app():
     from .modules.auswertungen import blueprint as auswertungen_blueprint
     app.register_blueprint(auswertungen_blueprint)
 
+    from .navigation import load_navigation
+    load_navigation(app)
+
     @app.get("/")
     def index():
         return redirect(url_for("rezepte.index"))

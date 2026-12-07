@@ -3,9 +3,9 @@
 {% block content %}
 <main id="adapt" class="mx-auto max-w-4xl space-y-5" data-recipe-id="{{ recipe.id }}">
   <a href="{{ url_for('rezepte.detail', recipe_id=recipe.id) }}" class="text-emerald-800 underline">Zurück zum Rezept</a>
-  <h1 class="text-3xl font-semibold">{{ recipe.name }} an Brauanlage anpassen</h1>
+  <h3 class="text-3xl font-semibold">{{ recipe.name }} an Brauanlage anpassen</h3>
   <p>Hauptguss und Nachguss sind Planwerte. Zutaten werden nach der geplanten Gesamtwassermenge skaliert. Stammwürze und IBU bleiben Zielvorgaben.</p>
-  <form id="adapt-form" class="grid gap-3 rounded bg-white p-5 shadow-sm sm:grid-cols-2">
+  <form id="adapt-form" novalidate class="grid gap-3 rounded bg-white p-5 shadow-sm sm:grid-cols-2">
     <label>Rezeptversion<select id="version" class="block w-full rounded border p-2" required>{% for version in recipe.versions %}<option value="{{ version.id }}" data-mash="{{ version.mash_water_l or '' }}" data-sparge="{{ version.sparge_water_l if version.sparge_water_l is not none else '' }}" {% if loop.last %}selected{% endif %}>{{ version.name }} (v{{ version.version_number }})</option>{% endfor %}</select></label>
     <label>Brauanlage<select id="system" class="block w-full rounded border p-2" required><option value="">Bitte auswählen</option>{% for system in systems %}<option value="{{ system.id }}">{{ system.name }}</option>{% endfor %}</select></label>
     <p id="source-water" class="text-sm text-slate-600 sm:col-span-2"></p>

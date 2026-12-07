@@ -1,0 +1,3 @@
+main: {label: Belegungsplanung, endpoint: belegungsplanung.index, order: 52, visible: false}
+routes:
+  belegungsplanung.index: {title: Belegungsplanung}

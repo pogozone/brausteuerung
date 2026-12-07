@@ -4,16 +4,13 @@
 
 {% block content %}
 <section class="mx-auto w-full max-w-4xl">
-    <h1 class="mb-5 text-2xl font-semibold">Admin</h1>
-
-    {% include "rezepte/components/nav_admin.html" %}
 
     <p class="mb-5 text-sm text-slate-500">
         Ohne aktive Rolle wird der Default verwendet.
     </p>
 
     {% if error %}
-    <p role="alert" class="mb-5 rounded-lg bg-red-50 p-4 text-red-800">
+    <p role="alert" data-form-error data-fields="{{ 'role-name,role-content' if 'erforderlich' in error else 'role-name' if 'Name' in error else '' }}" class="mb-5 rounded-lg bg-red-50 p-4 text-red-800">
         {{ error }}
     </p>
     {% endif %}
@@ -68,7 +65,7 @@
 
         <label class="block">
             <span class="mb-1 block text-sm">Name</span>
-            <input name="name"
+            <input id="role-name" name="name"
                    required
                    maxlength="200"
                    value="{{ values.name }}"
@@ -77,7 +74,7 @@
 
         <label class="block">
             <span class="mb-1 block text-sm">System Content</span>
-            <textarea name="content"
+            <textarea id="role-content" name="content"
                       required
                       rows="10"
                       class="w-full rounded-md border border-slate-300 px-3 py-2">{{ values.content }}</textarea>

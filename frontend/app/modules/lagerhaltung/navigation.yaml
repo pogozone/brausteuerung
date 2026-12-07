@@ -1,0 +1,3 @@
+main: {label: Lagerhaltung, endpoint: lagerhaltung.index, order: 51, visible: false}
+routes:
+  lagerhaltung.index: {title: Lagerhaltung}

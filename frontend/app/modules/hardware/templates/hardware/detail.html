@@ -2,7 +2,7 @@
 {% block title %}{{ system.name }} · Hardware{% endblock %}
 {% block content %}
 <div class="mx-auto max-w-5xl space-y-5">
-  <div class="flex justify-between"><h1 class="text-3xl font-semibold">{{ system.name }}</h1><a class="text-emerald-700 underline" href="{{ url_for('hardware.edit', system_id=system.id) }}">Bearbeiten</a></div>
+  <div class="flex justify-between"><h3 class="text-3xl font-semibold">{{ system.name }}</h3><a class="text-emerald-700 underline" href="{{ url_for('hardware.edit', system_id=system.id) }}">Bearbeiten</a></div>
   <section class="rounded-lg bg-white p-5 shadow-sm space-y-2"><p>{{ system.manufacturer or '' }} {{ system.model or '' }}</p><p>{{ system.description or '' }}</p>
     {% if system.address %}<h2 class="font-semibold">Standort</h2>
     <address class="not-italic">

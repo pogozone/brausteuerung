@@ -3,15 +3,10 @@
 {% block title %}Rezepte · Brausteuerung{% endblock %}
 
 {% block content %}
-<section class="mx-auto w-full lg:w-3/4" aria-labelledby="recipes-title">
+<section class="mx-auto w-full lg:w-3/4" aria-labelledby="feature-title">
     <header class="mb-6">
-        <h1 class="mb-5 text-2xl font-semibold">Listen</h1>
 
-        {% include "rezepte/components/nav_lists.html" %}
 
-        <h2 id="recipes-title" class="text-2xl font-semibold tracking-tight">
-            Rezepte
-        </h2>
 
         <p class="mt-1 text-sm text-slate-500">
             {{ recipes | length }}
