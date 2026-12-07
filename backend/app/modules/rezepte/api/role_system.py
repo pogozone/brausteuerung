@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from flask import Blueprint, request
+from flask import Blueprint, current_app, request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.database import db
@@ -107,7 +107,7 @@ def active():
     if role is not None:
         return {"role": "system", "content": role.content}
 
-    path = Path(__file__).resolve().parents[1] / "default_role_system.json"
+    path = Path(current_app.config["SHARED_DIR"]) / "rezepte" / "prompts" / "default_role_system.json"
 
     with path.open(encoding="utf-8") as file:
         return json.load(file)

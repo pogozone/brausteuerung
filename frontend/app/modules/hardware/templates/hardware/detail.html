@@ -4,6 +4,15 @@
 <div class="mx-auto max-w-5xl space-y-5">
   <div class="flex justify-between"><h1 class="text-3xl font-semibold">{{ system.name }}</h1><a class="text-emerald-700 underline" href="{{ url_for('hardware.edit', system_id=system.id) }}">Bearbeiten</a></div>
   <section class="rounded-lg bg-white p-5 shadow-sm space-y-2"><p>{{ system.manufacturer or '' }} {{ system.model or '' }}</p><p>{{ system.description or '' }}</p>
+    {% if system.address %}<h2 class="font-semibold">Standort</h2>
+    <address class="not-italic">
+      {% if system.address.name %}<div>{{ system.address.name }}</div>{% endif %}
+      {% if system.address.street %}<div>{{ system.address.street }}</div>{% endif %}
+      {% if system.address.postal_code or system.address.city %}<div>{{ system.address.postal_code }} {{ system.address.city }}</div>{% endif %}
+      {% if system.address.country %}<div>{{ system.address.country }}</div>{% endif %}
+      {% if system.address.phone %}<div>Telefon: <a class="text-emerald-700 underline" href="tel:{{ system.address.phone }}">{{ system.address.phone }}</a></div>{% endif %}
+      {% if system.address.email %}<div>Mail: <a class="text-emerald-700 underline" href="mailto:{{ system.address.email }}">{{ system.address.email }}</a></div>{% endif %}
+    </address>{% endif %}
     <h2 class="font-semibold">Technische Spezifikationen</h2><pre class="overflow-auto whitespace-pre-wrap">{{ system.specifications|tojson(indent=2) }}</pre>
     <h2 class="font-semibold">Quellen</h2><ul>{% for source in system.sources %}<li><a class="text-emerald-700 underline" href="{{ source }}" rel="noopener noreferrer">{{ source }}</a></li>{% endfor %}</ul>
   </section>

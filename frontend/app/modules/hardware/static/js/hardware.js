@@ -6,6 +6,8 @@ let sourceCandidates = [], selectedDraftKey = null, selection = null, dragStart 
 let sourceImage = new Image();
 let pickerTarget = 'draft', pendingComponentImage = null;
 const fields = ['name', 'manufacturer', 'model', 'description', 'specifications', 'sources'];
+const profileFields = ['efficiency_percent', 'max_mash_l', 'max_kettle_l', 'boiloff_l_per_hour', 'trub_loss_l', 'mash_loss_l'];
+const addressFields = ['name', 'street', 'postal_code', 'city', 'country', 'phone', 'email'];
 const notice = text => { $('message').textContent = text; };
 
 // Zeigt den aktuellen Upload- oder KI-Schritt im Wartemodal.
@@ -17,6 +19,7 @@ function read(prefix = '') {
   value.specifications = JSON.parse(value.specifications || '{}');
   value.sources = value.sources.split('\n').map(x => x.trim()).filter(Boolean);
   if (prefix) value.kind = $('kind').value.trim();
+  else { value.address = Object.fromEntries(addressFields.map(key => [key, $('address-' + key).value.trim()])); value.equipment_profile = Object.fromEntries(profileFields.map(key => [key, $('profile-' + key).value.trim()])); }
   return value;
 }
 
@@ -28,6 +31,7 @@ function fill(value, prefix = '') {
       key === 'sources' ? (item || []).map(x => typeof x === 'string' ? x : x.url).join('\n') : item || '';
   });
   if (prefix) $('kind').value = value.kind || '';
+  else { if (value.address !== undefined) addressFields.forEach(key => { $('address-' + key).value = value.address?.[key] || ''; }); if (value.equipment_profile !== undefined) profileFields.forEach(key => { $('profile-' + key).value = value.equipment_profile?.[key] || ''; }); }
 }
 
 // Sendet JSON an den lokalen Backend-Proxy.
@@ -247,7 +251,7 @@ async function run(action, label) {
   }
   finally { close?.(); }
 }
-$('clear').onclick = () => { systemId = null; componentId = null; pendingComponentImage = null; $('draft-components').value = '[]'; $('documents').value = ''; $('component-image').value = ''; sourceCandidates = []; draftImages.clear(); showDraftImages([]); showComponentImage(null); showDocuments([]); fill({}); fill({}, 'component-'); history.replaceState(null, '', '/hardware/erstellen/'); refresh(); notice('Neue Anlage.'); };
+$('clear').onclick = () => { systemId = null; componentId = null; pendingComponentImage = null; $('draft-components').value = '[]'; $('documents').value = ''; $('component-image').value = ''; sourceCandidates = []; draftImages.clear(); showDraftImages([]); showComponentImage(null); showDocuments([]); fill({address: {}, equipment_profile: {}}); fill({}, 'component-'); history.replaceState(null, '', '/hardware/erstellen/'); refresh(); notice('Neue Anlage.'); };
 $('save').onclick = () => run(async () => { await saveSystem(); notice('Anlage gespeichert.'); });
 $('upload').onclick = () => run(uploadDocuments, 'Dokumente werden hochgeladen …');
 $('component-new').onclick = () => openComponent();

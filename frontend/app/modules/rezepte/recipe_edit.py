@@ -56,6 +56,11 @@ class RecipeEditView(MethodView):
             "version_name": version["name"],
         }
 
+        # Alle skalaren Formularfelder auch bei älteren oder leeren Datensätzen anzeigen.
+        for name, field in schema.get("properties", {}).items():
+            if field.get("type") == "string" and data.get(name) is None:
+                data[name] = ""
+
         # Zugaben bei Bedarf von Datenbank-IDs auf Zutatenpositionen abbilden.
         ingredient_positions = {
             ingredient["id"]: ingredient["position"]

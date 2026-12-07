@@ -31,6 +31,23 @@ class BrewingSystem(db.Model):
     sources = db.Column(ReadableJSON(), nullable=False, default=list)
     components = db.relationship("HardwareComponent", back_populates="system", cascade="all, delete-orphan")
     documents = db.relationship("HardwareDocument", back_populates="system", cascade="all, delete-orphan")
+    address = db.relationship("BrewingSystemAddress", back_populates="system", uselist=False, cascade="all, delete-orphan")
+    equipment_profile = db.relationship("EquipmentProfile", back_populates="system", uselist=False, cascade="all, delete-orphan")
+
+
+class BrewingSystemAddress(db.Model):
+    """Speichert genau eine Standortadresse je Brauanlage."""
+    __tablename__ = "brewing_system_addresses"
+
+    system_id = db.Column(db.Integer, db.ForeignKey("brewing_systems.id", ondelete="CASCADE"), primary_key=True)
+    name = db.Column(db.String(200))
+    street = db.Column(db.String(200))
+    postal_code = db.Column(db.String(30))
+    city = db.Column(db.String(200))
+    country = db.Column(db.String(100))
+    phone = db.Column(db.String(100))
+    email = db.Column(db.String(254))
+    system = db.relationship("BrewingSystem", back_populates="address")
 
 
 class HardwareComponent(db.Model):
@@ -72,3 +89,16 @@ class ComponentImage(db.Model):
     origin = db.Column(db.String(30), nullable=False)
     source = db.Column(db.String(255))
     component = db.relationship("HardwareComponent", back_populates="image")
+
+
+class EquipmentProfile(db.Model):
+    """Hält gemessene Volumen und Verluste einer Brauanlage fest."""
+    __tablename__ = "equipment_profiles"
+    system_id = db.Column(db.Integer, db.ForeignKey("brewing_systems.id", ondelete="CASCADE"), primary_key=True)
+    efficiency_percent = db.Column(db.Numeric(5, 2))
+    max_mash_l = db.Column(db.Numeric(10, 3))
+    max_kettle_l = db.Column(db.Numeric(10, 3))
+    boiloff_l_per_hour = db.Column(db.Numeric(10, 3))
+    trub_loss_l = db.Column(db.Numeric(10, 3))
+    mash_loss_l = db.Column(db.Numeric(10, 3))
+    system = db.relationship("BrewingSystem", back_populates="equipment_profile")

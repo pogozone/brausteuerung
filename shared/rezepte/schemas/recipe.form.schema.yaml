@@ -49,14 +49,19 @@ properties:
     format: textarea
     propertyOrder: 60
 
-  batch_volume_l:
-    title: Ausschlagmenge in Litern
-    description: Optional. Dezimalpunkt verwenden, beispielsweise 20 oder 20.5.
+  mash_water_l:
+    title: Geplanter Hauptguss in Litern
     type: string
     pattern: '^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$'
     not:
       pattern: '^0(\.0+)?$'
-    propertyOrder: 70
+    propertyOrder: 75
+
+  sparge_water_l:
+    title: Geplanter Nachguss in Litern
+    type: string
+    pattern: '^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$'
+    propertyOrder: 76
 
   target_original_extract_plato:
     title: Zielstammwürze in °P

@@ -6,7 +6,7 @@ from flask import current_app
 from jsonschema import Draft4Validator
 
 from .brauknecht_client import BrauknechtClient
-from ..api.role_system import selected_role
+from ..api.system_messages import configured_messages
 
 
 class ConversionError(Exception):
@@ -24,40 +24,17 @@ class RecipeConversion:
             / "recipe.form.schema.yaml"
         )
 
-        prompt_path = (
-            shared_dir
-            / "rezepte"
-            / "prompts"
-            / "recipe_conversion.md"
-        )
-
         with schema_path.open(encoding="utf-8") as file:
             schema = yaml.safe_load(file)
-
         Draft4Validator.check_schema(schema)
 
-        system_message = prompt_path.read_text(encoding="utf-8").strip()
-
-        if not system_message:
-            raise ValueError("Die Systemanweisung für die Umwandlung ist leer.")
-
         messages = [
-            selected_role(role_id),
-            {
-                "role": "system",
-                "content": system_message,
-            },
-            {
-                "role": "assistant",
-                "content": summary,
-            },
-            {
-                "role": "user",
-                "content": (
-                    "Wandle das vorstehende Rezept in dieses Schema um:\n"
-                    + json.dumps(schema, ensure_ascii=False)
-                ),
-            },
+            *configured_messages("conversion", role_id),
+            {"role": "assistant", "content": summary},
+            {"role": "user", "content": (
+                "Wandle das vorstehende Rezept in dieses Schema um:\n"
+                + json.dumps(schema, ensure_ascii=False)
+            )},
         ]
 
         raw = self._collect_response(messages)

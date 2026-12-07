@@ -11,4 +11,5 @@
        class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
         Sampling Parameter
     </a>
+    <a href="{{ url_for('rezepte.system_messages') }}" aria-current="{{ 'page' if request.endpoint == 'rezepte.system_messages' else 'false' }}" class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Systemnachrichten</a>
 </nav>

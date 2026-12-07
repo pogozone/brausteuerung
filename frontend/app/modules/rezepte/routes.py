@@ -150,3 +150,31 @@ def form_schema():
         schema = yaml.safe_load(file)
 
     return schema
+
+@blueprint.get('/<int:recipe_id>/anpassen/')
+def adapt_page(recipe_id):
+    """Zeigt den Rechner und gespeicherte Anpassungsentwürfe."""
+    base = current_app.config['BACKEND_API_URL'].rstrip('/')
+    try:
+        recipe_response = requests.get(f'{base}/rezepte/{recipe_id}', timeout=10)
+        systems_response = requests.get(f'{base}/hardware/systems', timeout=10)
+        recipe_response.raise_for_status()
+        systems_response.raise_for_status()
+    except requests.RequestException:
+        abort(502)
+    return render_template('rezepte/adapt.html', recipe=recipe_response.json(), systems=systems_response.json()['systems'])
+
+
+@blueprint.route('/<int:recipe_id>/adaptations/<path:action>', methods=['GET', 'POST'])
+def adapt_proxy(recipe_id, action):
+    """Leitet Vorschau und Speicherung an die Rezept-API weiter."""
+    if action not in ('preview', 'save', 'list'):
+        abort(404)
+    path = f"{current_app.config['BACKEND_API_URL'].rstrip('/')}/rezepte/{recipe_id}/adaptations"
+    if action == 'preview':
+        path += '/preview'
+    try:
+        response = requests.post(path, json=request.get_json(silent=True), timeout=30) if action != 'list' else requests.get(path, timeout=10)
+        return response.json(), response.status_code
+    except (requests.RequestException, ValueError):
+        return {'error': 'Rezept-API nicht erreichbar.'}, 502

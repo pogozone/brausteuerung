@@ -2,6 +2,7 @@
 from flask import Blueprint, request, send_file, current_app
 from sqlalchemy.exc import SQLAlchemyError
 from pathlib import Path
+from decimal import Decimal, InvalidOperation
 import base64
 import binascii
 import os
@@ -11,13 +12,15 @@ from io import BytesIO
 from PIL import Image, UnidentifiedImageError
 from pypdf import PdfReader
 from backend.database import db
-from ..infrastructure.persistence.models import BrewingSystem, HardwareComponent, HardwareDocument, ComponentImage
+from ..infrastructure.persistence.models import BrewingSystem, BrewingSystemAddress, HardwareComponent, HardwareDocument, ComponentImage, EquipmentProfile
 from ..application.component_images import png_bytes, generate_image, candidates, preview_sources
 from ..application.research import research
 from ..application.unicode_text import readable
 
 hardware_api = Blueprint("hardware_api", __name__, url_prefix="/api/v1/hardware")
 FIELDS = ("name", "manufacturer", "model", "description", "specifications", "sources")
+PROFILE_FIELDS = ("efficiency_percent", "max_mash_l", "max_kettle_l", "boiloff_l_per_hour", "trub_loss_l", "mash_loss_l")
+ADDRESS_FIELDS = {"name": 200, "street": 200, "postal_code": 30, "city": 200, "country": 100, "phone": 100, "email": 254}
 
 
 def serialize(item):
@@ -25,6 +28,8 @@ def serialize(item):
     data = {key: getattr(item, key) for key in FIELDS}
     data["id"] = item.id
     if isinstance(item, BrewingSystem):
+        data["equipment_profile"] = {key: str(getattr(item.equipment_profile, key)) if getattr(item.equipment_profile, key) is not None else "" for key in PROFILE_FIELDS} if item.equipment_profile else {}
+        data["address"] = {key: getattr(item.address, key) or "" for key in ADDRESS_FIELDS} if item.address else {}
         data["components"] = [serialize(child) for child in item.components]
         data["documents"] = [{"id": doc.id, "filename": doc.filename, "mime_type": doc.mime_type} for doc in item.documents]
     else:
@@ -48,6 +53,41 @@ def validate(data, component=False):
     for key in ("manufacturer", "model", "description", "kind"):
         if key in values and values[key] is not None and not isinstance(values[key], str):
             raise ValueError(f"{key} muss Text sein.")
+    if not component and "address" in data:
+        address = data["address"]
+        if not isinstance(address, dict):
+            raise ValueError("Die Standortadresse muss ein Objekt sein.")
+        if set(address) - set(ADDRESS_FIELDS):
+            raise ValueError("Die Standortadresse enthält unbekannte Felder.")
+        for key, limit in ADDRESS_FIELDS.items():
+            value = address.get(key, "")
+            if not isinstance(value, str) or len(value.strip()) > limit:
+                raise ValueError(f"Ungültiges Adressfeld: {key}.")
+        values["address"] = {key: address.get(key, "").strip() for key in ADDRESS_FIELDS}
+    if not component and "equipment_profile" in data:
+        profile = data["equipment_profile"]
+        if not isinstance(profile, dict) or set(profile) - set(PROFILE_FIELDS):
+            raise ValueError("Ungültiges Anlagenprofil.")
+        for key in ("max_mash_l", "max_kettle_l"):
+            if profile.get(key) in (None, ""):
+                raise ValueError(f"{key} ist ein Pflichtfeld der Brauanlage.")
+        values["equipment_profile"] = {}
+        for key in PROFILE_FIELDS:
+            raw = profile.get(key)
+            if raw in (None, ""):
+                values["equipment_profile"][key] = None
+                continue
+            try:
+                number = Decimal(str(raw))
+            except InvalidOperation as exc:
+                raise ValueError(f"Ungültiger Wert für {key}.") from exc
+            if not number.is_finite() or number < 0 or (key == "efficiency_percent" and not 0 < number <= 100):
+                raise ValueError(f"Ungültiger Wert für {key}.")
+            if key in ("max_mash_l", "max_kettle_l") and number <= 0:
+                raise ValueError(f"{key} muss größer als null sein.")
+            values["equipment_profile"][key] = number
+    if not component and "equipment_profile" not in values:
+        raise ValueError("Maximales Maische- und Kochvolumen sind erforderlich.")
     return readable(values)
 
 
@@ -93,8 +133,26 @@ def save(item, data, component=False):
         picture = data.get("image_data") if component else None
         if picture is not None:
             image_bytes(picture)
+        address = values.pop("address", None)
+        profile = values.pop("equipment_profile", None)
         for key, value in values.items():
             setattr(item, key, value)
+        if address is not None:
+            if any(address.values()):
+                if item.address is None:
+                    item.address = BrewingSystemAddress()
+                for key, value in address.items():
+                    setattr(item.address, key, value)
+            elif item.address is not None:
+                item.address = None
+        if profile is not None and not component:
+            if any(value is not None for value in profile.values()):
+                if item.equipment_profile is None:
+                    item.equipment_profile = EquipmentProfile()
+                for key, value in profile.items():
+                    setattr(item.equipment_profile, key, value)
+            elif item.equipment_profile is not None:
+                item.equipment_profile = None
         db.session.add(item)
         if picture is not None:
             written, old = attach_image(item, picture, data.get("image_origin", "Upload"), data.get("image_source"))

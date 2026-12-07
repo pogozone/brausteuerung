@@ -8,6 +8,22 @@
     <h2 class="text-xl font-semibold">Brauanlage</h2>
     <label class="block">Name <input id="name" class="w-full rounded border p-2" required></label>
     <div class="grid gap-3 sm:grid-cols-2"><label>Hersteller<input id="manufacturer" class="w-full rounded border p-2"></label><label>Modell<input id="model" class="w-full rounded border p-2"></label></div>
+    <fieldset class="space-y-3 rounded border p-4">
+      <legend class="px-2 font-semibold">Standort der Brauanlage</legend>
+      <label class="block">Name / Firma<input id="address-name" class="w-full rounded border p-2"></label>
+      <label class="block">Straße<input id="address-street" class="w-full rounded border p-2"></label>
+      <div class="grid gap-3 sm:grid-cols-2"><label>PLZ<input id="address-postal_code" class="w-full rounded border p-2"></label><label>Ort<input id="address-city" class="w-full rounded border p-2"></label></div>
+      <label class="block">Land<input id="address-country" class="w-full rounded border p-2"></label>
+      <div class="grid gap-3 sm:grid-cols-2"><label>Telefon<input id="address-phone" type="tel" class="w-full rounded border p-2"></label><label>Mail<input id="address-email" type="email" class="w-full rounded border p-2"></label></div>
+    </fieldset>
+    <fieldset class="rounded border p-4"><legend class="px-2 font-semibold">Anlagenprofil für Rezeptanpassungen</legend><p class="mb-3 text-sm text-slate-600">Gemessene Werte eintragen; unbekannte Werte leer lassen.</p><div class="grid gap-3 sm:grid-cols-2">
+      <label>Sudhausausbeute (%)<input id="profile-efficiency_percent" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
+      <label>Maximales Maischevolumen (l)<input id="profile-max_mash_l" type="number" min="0.001" required step="0.01" class="w-full rounded border p-2"></label>
+      <label>Maximales Kochvolumen (l)<input id="profile-max_kettle_l" type="number" min="0.001" required step="0.01" class="w-full rounded border p-2"></label>
+      <label>Verdampfung (l/h)<input id="profile-boiloff_l_per_hour" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
+      <label>Whirlpool- und Transferverlust (l)<input id="profile-trub_loss_l" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
+      <label>Totraum beim Läutern (l)<input id="profile-mash_loss_l" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
+    </div></fieldset>
     <label class="block">Beschreibung<textarea id="description" class="w-full rounded border p-2"></textarea></label>
     <label class="block">Technische Spezifikationen (JSON)<textarea id="specifications" class="w-full rounded border p-2 font-mono" rows="3">{}</textarea></label>
     <label class="block">Quellen (eine URL je Zeile)<textarea id="sources" class="w-full rounded border p-2" rows="2"></textarea></label>

@@ -9,6 +9,8 @@ if __package__ in (None, ""):
 from dotenv import load_dotenv
 from backend.app import create_app
 from backend.database import db
+from sqlalchemy import inspect, text
+from backend.app.modules.rezepte.api.system_messages import SystemMessage
 
 
 def main():
@@ -18,7 +20,21 @@ def main():
     app = create_app()
     with app.app_context():
         db.create_all()
-        print("Fehlende Tabellen angelegt.")
+        existing = {column["name"] for column in inspect(db.engine).get_columns("recipe_versions")}
+        for name in ("mash_water_l", "sparge_water_l"):
+            if name not in existing:
+                db.session.execute(text(f"ALTER TABLE recipe_versions ADD COLUMN {name} NUMERIC(10, 3)"))
+        db.session.commit()
+        # Bisherige Systemtexte werden einmalig zu sichtbaren Admin-Einträgen.
+        if not db.session.scalar(db.select(SystemMessage).limit(1)):
+            prompts = Path(__file__).resolve().parents[1] / "shared" / "rezepte" / "prompts"
+            for step in ("chat", "summary", "conversion"):
+                db.session.add(SystemMessage(step=step, position=10, title="Ausgewählte Braumeisterrolle", source="selected_role", content="", enabled=True))
+            for step, filename in (("chat", "water_planning.md"), ("summary", "water_summary.md")):
+                db.session.add(SystemMessage(step=step, position=20, title="Wasserplanung", source="text", content=(prompts / filename).read_text(encoding="utf-8"), enabled=True))
+            db.session.add(SystemMessage(step="conversion", position=20, title="Rezept ins Formular umwandeln", source="text", content=(prompts / "recipe_conversion.md").read_text(encoding="utf-8"), enabled=True))
+            db.session.commit()
+        print("Fehlende Tabellen und Systemnachrichten angelegt.")
 
 
 if __name__ == "__main__":

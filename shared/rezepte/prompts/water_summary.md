@@ -1,0 +1,1 @@
+Fasse die im Gespräch geplanten Werte für Hauptguss und Nachguss mit ihren Einheiten zusammen, sofern sie genannt wurden. Wenn sie ausdrücklich ausgelassen wurden oder unbekannt sind, kennzeichne sie als offen und erfinde keine neuen Literwerte. Die Zusammenfassung ist eine Wiedergabe des Gesprächs und keine neue Rezeptberechnung.

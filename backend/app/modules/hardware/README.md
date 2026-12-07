@@ -17,6 +17,8 @@ JSON-Werte bleibt erhalten; es werden keine Datensätze gelöscht. Vor einer
 Schemaänderung die Datenbank wie üblich sichern. Die neuen Modelle erwarten
 die Umstellung bei MySQL vor dem nächsten Speichern von Hardwaredaten.
 
+Die Standortadresse (Name/Firma, Straße, PLZ, Ort, Land, Telefon, Mail) liegt in `brewing_system_addresses`. Bestehende Anlagen bleiben unverändert; nach dem Einspielen `py.exe .\backend\create_tables.py` ausführen, um die neue Tabelle anzulegen. Die Felder sind optional und können in der Anlagenmaske ergänzt werden.
+
 Brauanlagen (`brewing_systems`) enthalten beliebig viele Komponenten (`hardware_components`). Technische Daten sind als JSON-Objekt, Quellen als URL-Liste gespeichert. Beide Datensätze sind einzeln bearbeitbar.
 
 Fehlende Tabellen ohne Datenverlust anlegen: `python -m backend.create_tables` (mit der vorhandenen `.env`). `backend/init_db.py` dagegen löscht alle Tabellen und ist dafür ungeeignet.

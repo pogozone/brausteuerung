@@ -40,9 +40,8 @@ class RecipeVersionService:
                     data, "author_name", limit=200
                 ),
                 "change_note": RecipeService._text(data, "change_note"),
-                "batch_volume_l": RecipeService._decimal(
-                    data, "batch_volume_l", positive=True
-                ),
+                "mash_water_l": RecipeService._decimal(data, "mash_water_l", positive=True),
+                "sparge_water_l": RecipeService._decimal(data, "sparge_water_l", minimum=0),
                 "target_final_extract_plato": RecipeService._decimal(
                     data, "target_final_extract_plato"
                 ),

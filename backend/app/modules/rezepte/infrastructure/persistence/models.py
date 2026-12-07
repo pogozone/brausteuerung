@@ -52,6 +52,8 @@ class RecipeVersion(db.Model):
         UniqueConstraint("recipe_id", "version_number", name="uq_recipe_version"),
         CheckConstraint("version_number > 0", name="ck_recipe_version_positive"),
         CheckConstraint("batch_volume_l > 0", name="ck_recipe_volume_positive"),
+        CheckConstraint("mash_water_l > 0", name="ck_recipe_mash_water_positive"),
+        CheckConstraint("sparge_water_l >= 0", name="ck_recipe_sparge_water_nonnegative"),
         CheckConstraint("status IN ('draft', 'released')", name="ck_recipe_version_status"),
     )
 
@@ -69,6 +71,8 @@ class RecipeVersion(db.Model):
         Numeric(10, 3),
         nullable=True,
     )
+    mash_water_l: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
+    sparge_water_l: Mapped[Decimal | None] = mapped_column(Numeric(10, 3))
     target_original_extract_plato: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     target_final_extract_plato: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     target_abv_percent: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))

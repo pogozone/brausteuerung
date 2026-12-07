@@ -37,12 +37,17 @@ properties:
     $ref: "#/$defs/optionalText"
     description: Erläuterung zu dieser Rezeptversion.
 
-  batch_volume_l:
-    description: >
-      Optionale Bezugsmenge in Litern Ausschlagwürze.
-      Kein Tausendertrenner; Dezimalpunkt verwenden.
+  mash_water_l:
+    description: Geplanter Hauptguss in Litern.
     anyOf:
       - $ref: "#/$defs/positiveDecimal3"
+      - type: "null"
+
+  sparge_water_l:
+    description: Geplanter Nachguss in Litern, null Liter erlaubt.
+    anyOf:
+      - type: string
+        pattern: '^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$'
       - type: "null"
 
   target_original_extract_plato:

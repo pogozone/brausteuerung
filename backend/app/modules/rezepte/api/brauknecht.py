@@ -11,7 +11,7 @@ from ..application.brauknecht_controller import (
     BrauknechtController,
     sse,
 )
-from .role_system import selected_role
+from .system_messages import configured_messages
 
 
 brauknecht_api = Blueprint("brauknecht_api", __name__)
@@ -63,16 +63,13 @@ def brauknecht():
     if validated_messages[-1]["role"] != "user":
         return {"error": "Die letzte Nachricht muss von user stammen."}, 400
 
-    try:
-        system_message = selected_role(data.get("role_id"))
-    except ValueError as exc:
-        return {"error": str(exc)}, 400
-
-    transmitted_messages = [system_message, *validated_messages]
-
     operation = data.get("operation", "chat")
     if operation not in ("chat", "summary"):
         return {"error": "Ungültige Aufrufart."}, 400
+    try:
+        transmitted_messages = [*configured_messages(operation, data.get("role_id")), *validated_messages]
+    except ValueError as exc:
+        return {"error": str(exc)}, 400
 
     controller = BrauknechtController(
         transmitted_messages,

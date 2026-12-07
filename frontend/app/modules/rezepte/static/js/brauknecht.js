@@ -266,27 +266,15 @@
             if (!response.ok) throw new Error("Rollen konnten nicht geladen werden.");
             const data = await response.json();
             activeRoleId = data.roles.find(role => role.active)?.id ?? null;
-
             for (const role of data.roles) {
-                const option = new Option(
-                    role.name + (role.active ? " (aktiv)" : ""),
-                    String(role.id)
-                );
+                const option = new Option(role.name + (role.active ? " (aktiv)" : ""), String(role.id));
                 roleSystem.add(option);
             }
-
-            if (
-                state.roleId !== null
-                && !data.roles.some(role => role.id === state.roleId)
-            ) {
+            if (state.roleId !== null && !data.roles.some(role => role.id === state.roleId)) {
                 state.roleId = null;
                 persist();
-                showError(
-                    "Die bisherige Rolle existiert nicht mehr. "
-                    + "Die aktive Rolle ist ausgewählt."
-                );
+                showError("Die bisherige Rolle existiert nicht mehr. Die aktive Rolle ist ausgewählt.");
             }
-
             rolesReady = true;
             updateControls();
         } catch (exception) {
@@ -301,18 +289,13 @@
     roleSystem.addEventListener("change", () => {
         // Speichert die Rollenwahl bis zum Abschluss dieses Chats.
         const previous = state.roleId;
-        state.roleId = roleSystem.value
-            ? Number(roleSystem.value)
-            : null;
-
+        state.roleId = roleSystem.value ? Number(roleSystem.value) : null;
         try {
             persist();
             error.classList.add("hidden");
         } catch {
             state.roleId = previous;
-            roleSystem.value = previous === null
-                ? ""
-                : String(previous);
+            roleSystem.value = previous === null ? "" : String(previous);
             showError("Die Rollenwahl konnte nicht gespeichert werden.");
         }
     });
@@ -359,7 +342,9 @@
             "alle Zutaten mit Mengen und Einheiten sowie sämtliche Brauschritte",
             "mit Temperaturen, Dauer und Zutatenzugaben, Gärung und Reifung.",
             "Die Zusammenfassung muss ohne den bisherigen Verlauf verständlich sein.",
-            "Eine fehlende Ausschlagmenge ist zulässig.",
+            "Nenne geplanten Hauptguss und Nachguss, wenn sie im Gespräch vorkamen.",
+            "Wenn sie ausdrücklich ausgelassen wurden, lasse sie weg.",
+            "Eine gemessene Ausschlagmenge ist kein Pflichtwert des Rezepts.",
             "Antworte als lesbares Rezept, noch nicht als JSON.",
         ].join("\n");
 
@@ -384,9 +369,7 @@
 
         error.classList.add("hidden");
         busy = true;
-        const closeBusy = BrewBusy.show(
-            "Brauknecht erstellt eine Antwort …"
-        );
+        const closeBusy = BrewBusy.show("Brauknecht erstellt eine Antwort …");
 
         let transmittedMessages = null;
         let answer = "";
@@ -430,24 +413,15 @@
             await readStream(
                 response,
                 (requestPayload) => {
-                    RecipeAiConsole?.add(
-                        operation === "summary"
-                            ? "Zusammenfassung"
-                            : "Chat",
+                    RecipeAiConsole?.add(operation === "summary" ? "Zusammenfassung" : "Chat",
                         JSON.stringify({
                             ...requestPayload,
-                            role_system:
-                                requestPayload.messages?.[0]?.role === "system"
-                                    ? requestPayload.messages[0].content
-                                    : null,
-                        }, null, 2)
-                    );
-
+                            role_system: requestPayload.messages?.[0]?.role === "system"
+                                ? requestPayload.messages[0].content : null,
+                        }, null, 2));
                     const requestMessages = requestPayload.messages;
                     if (!Array.isArray(requestMessages)) {
-                        throw new Error(
-                            "Die übertragenen Nachrichten sind ungültig."
-                        );
+                        throw new Error("Die übertragenen Nachrichten sind ungültig.");
                     }
 
                     transmittedMessages = requestMessages;
@@ -499,8 +473,7 @@
         } catch (exception) {
             showError(exception.message);
             status.textContent =
-                "Nicht abgeschlossen. Deine Eingabe bleibt "
-                + "für erneutes Senden erhalten.";
+                "Nicht abgeschlossen. Deine Eingabe bleibt für erneutes Senden erhalten.";
         } finally {
             closeBusy();
             busy = false;
@@ -520,9 +493,7 @@
         try {
             const response = await fetch(component.dataset.archiveUrl, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
+                headers: {"Content-Type": "application/json"},
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
@@ -536,21 +507,17 @@
 
             if (!response.ok || !result?.archive_id) {
                 throw new Error(
-                    responseError(
-                        result,
-                        "Archivierung wurde nicht bestätigt."
-                    )
+                    responseError(result, "Archivierung wurde nicht bestätigt.")
                 );
             }
 
             // Nur leeren, wenn das Backend auch die Metadaten bestätigt.
             if (
-                result.tools_enabled !== state.toolsEnabled
-                || result.tool_runs_count !== state.runs.length
+                result.tools_enabled !== state.toolsEnabled ||
+                result.tool_runs_count !== state.runs.length
             ) {
                 throw new Error(
-                    "Das Backend hat das Tool-Protokoll "
-                    + "nicht vollständig bestätigt. "
+                    "Das Backend hat das Tool-Protokoll nicht vollständig bestätigt. "
                     + "Der lokale Chat bleibt erhalten."
                 );
             }
