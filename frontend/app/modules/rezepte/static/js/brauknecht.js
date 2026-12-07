@@ -9,9 +9,13 @@
     const input = find("input");
     const send = find("send");
     const archive = find("archive");
+    const discard = find("discard");
+    const discardDialog = find("discard-dialog");
     const summarize = find("summarize");
     const mode = find("tools-mode");
     const roleSystem = find("role-system");
+    const ragEnabled = find("rag-enabled");
+    const ragMatches = find("rag-matches");
     const messages = find("messages");
     const error = find("error");
     const status = find("status");
@@ -80,6 +84,9 @@
             busy || !state.history.length || Boolean(state.partial)
         );
 
+        discard.disabled = busy || !(
+            state.history.length || state.partial || state.draft || state.runs.length
+        );
         archive.disabled = (
             busy ||
             !state.lastRequest ||
@@ -175,7 +182,7 @@
         ) || fallback;
     }
 
-    async function readStream(response, onRequest, onText, onTool) {
+    async function readStream(response, onRequest, onText, onTool, onRag) {
         if (!response.body) {
             throw new Error("Der Antwortstream ist nicht verfügbar.");
         }
@@ -198,7 +205,9 @@
 
             const chunk = JSON.parse(raw);
 
-            if (name === "request") {
+            if (name === "rag") {
+                onRag(chunk);
+            } else if (name === "request") {
                 onRequest(chunk);
             } else if (name === "tool") {
                 onTool(chunk);
@@ -396,6 +405,7 @@
                     tools_enabled: state.toolsEnabled,
                     operation,
                     role_id: state.roleId,
+                    rag_enabled: ragEnabled.checked,
                     messages: [
                         ...state.history,
                         { role: "user", content },
@@ -410,6 +420,7 @@
                 );
             }
 
+            ragMatches.replaceChildren();
             await readStream(
                 response,
                 (requestPayload) => {
@@ -441,6 +452,18 @@
                     status.textContent = toolEvent.state === "started"
                         ? `Tool wird ausgeführt: ${toolEvent.name}`
                         : "Tool-Ergebnis empfangen. Brauknecht antwortet …";
+                },
+                (result) => {
+                    const matches = result.matches || [];
+                    ragMatches.append(document.createTextNode(matches.length ? "Ähnliche Rezepte: " : "Keine ähnlichen Rezepte gefunden."));
+                    matches.forEach((hit, index) => {
+                        if (index) ragMatches.append(document.createTextNode(", "));
+                        const link = document.createElement("a");
+                        link.href = `/rezepte/${hit.recipe_id}/`;
+                        link.className = "underline text-emerald-700";
+                        link.textContent = `${hit.name} (Version ${hit.version}, Trefferwert ${hit.score})`;
+                        ragMatches.append(link);
+                    });
                 }
             );
 
@@ -479,6 +502,33 @@
             busy = false;
             updateControls();
             input.focus();
+        }
+    });
+
+    discard.addEventListener("click", () => {
+        // Bittet vor dem unwiederbringlichen Verwerfen des lokalen Verlaufs um Bestätigung.
+        if (!discard.disabled) discardDialog.showModal();
+    });
+
+    find("discard-cancel").addEventListener("click", () => discardDialog.close());
+    find("discard-confirm").addEventListener("click", () => {
+        // Entfernt nur den aktuellen lokalen Chat und beginnt ohne Archivaufruf neu.
+        if (busy) return;
+        try {
+            localStorage.removeItem(storageKey);
+            state = newChat(state.toolsEnabled);
+            input.value = "";
+            nextOperation = "chat";
+            ragMatches.replaceChildren();
+            error.classList.add("hidden");
+            renderMessages();
+            renderTools();
+            updateControls();
+            status.textContent = "Chat ohne Archivierung geschlossen.";
+            discardDialog.close();
+            input.focus();
+        } catch {
+            showError("Der lokale Chat konnte nicht entfernt werden.");
         }
     });
 
