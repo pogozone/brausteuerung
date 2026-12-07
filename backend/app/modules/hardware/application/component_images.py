@@ -1,13 +1,13 @@
 """Bereitet Dokumentseiten auf und erzeugt echte KI-Bildentwürfe."""
 import base64
-import os
 from io import BytesIO
 from pathlib import Path
 
 import pymupdf
 import requests
 from PIL import Image
-from backend.app.core.ai_http import post_ai
+from backend.app.core.ai_http import request_ai
+from backend.app.core.ai_config import endpoint
 
 
 def png_bytes(image):
@@ -65,26 +65,16 @@ def crop(found, index, bbox, confidence):
 
 def generate_image(component, provider):
     """Erstellt ein tatsächliches Bild über die konfigurierte Bild-API."""
-    settings = {
-        "openai": ("https://api.openai.com/v1/images/generations", "OPENAI_API_KEY", "gpt-image-1-mini"),
-        "openrouter": ("https://openrouter.ai/api/v1/images", "OPEN_ROUTER_API_KEY", "black-forest-labs/flux.2-klein-4b"),
-    }
-    if provider not in settings:
-        raise ValueError("Für AI_PROVIDER ist keine Bild-API verfügbar.")
-    url, key_name, default_model = settings[provider]
-    model = os.getenv("AI_IMAGE_MODEL", default_model)
-    key = os.getenv(key_name)
-    if not key:
-        raise ValueError(f"{key_name} fehlt für die Bildgenerierung.")
+    target = endpoint("image", provider)
+    model = target.model
     prompt = ("Sachliche schematische Illustration genau eines Brauanlagen-Bauteils, "
               "klar isoliert auf weißem Hintergrund, ohne Text, Maßangaben oder erfundene Anschlüsse. "
               f"Komponente: {component.get('name', '')}. Typ: {component.get('kind', '')}. "
               f"Beschreibung: {str(component.get('description') or '')[:500]}. "
               "Keine fotografische Behauptung, keine technische Zeichnung mit verbindlichen Maßen.")
     try:
-        response = post_ai(url, provider=provider, module="hardware", operation="component_image",
-                           headers={"Authorization": f"Bearer {key}"},
-                           json={"model": model, "prompt": prompt, "n": 1}, timeout=180)
+        response = request_ai("image", module="hardware", operation="component_image",
+                              provider=provider, payload={"prompt": prompt, "n": 1}, timeout=180)
     except requests.HTTPError as error:
         response = error.response
         if response is None:

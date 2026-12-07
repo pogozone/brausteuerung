@@ -2,6 +2,7 @@
 import json
 import requests
 from backend.app.modules.auswertungen.recording import UsageRecorder
+from .ai_config import endpoint
 
 
 class TrackedResponse:
@@ -73,3 +74,22 @@ def post_ai(url, *, provider, module, operation, **kwargs):
             finally:
                 response.close()
         raise
+
+
+def request_ai(kind, *, module='system', operation=None, provider=None, payload=None, params=None, stream=False, timeout=45):
+    """Sendet alle Provideranfragen über einen gemeinsamen HTTP-Einstiegspunkt."""
+    target = endpoint(kind, provider)
+    headers = {'Authorization': f'Bearer {target.api_key}'}
+    if kind == 'generation':
+        response = requests.get(target.url, params=params, headers=headers, timeout=timeout)
+        response.raise_for_status()
+        return response
+    body = dict(payload or {})
+    body['model'] = target.model
+    if kind == 'chat' and stream and target.provider == 'openrouter':
+        body['usage'] = {'include': True}
+    if kind == 'chat' and stream:
+        body['stream_options'] = {'include_usage': True}
+        headers['Accept'] = 'text/event-stream'
+    return post_ai(target.url, provider=target.provider, module=module, operation=operation or kind,
+                   headers=headers, json=body, stream=stream, timeout=timeout)

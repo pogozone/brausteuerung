@@ -3,7 +3,7 @@
 {% block content %}
 <div id="hardware-editor" data-system-id="{{ system_id or '' }}" class="mx-auto max-w-5xl space-y-6">
   <div><h1 class="text-3xl font-semibold">{{ 'Brauanlage bearbeiten' if system_id else 'Brauanlage erstellen' }}</h1><p class="text-slate-600">Anlegen, technische Daten erfassen und Rechercheentwürfe prüfen.</p></div>
-  <p id="message" role="status" class="text-emerald-800"></p>
+  <p id="message" role="status" aria-live="polite" class="text-emerald-800"></p>
   <section class="rounded-lg bg-white p-5 shadow-sm space-y-3">
     <h2 class="text-xl font-semibold">Brauanlage</h2>
     <label class="block">Name <input id="name" class="w-full rounded border p-2" required></label>
@@ -18,8 +18,8 @@
     </fieldset>
     <fieldset class="rounded border p-4"><legend class="px-2 font-semibold">Anlagenprofil für Rezeptanpassungen</legend><p class="mb-3 text-sm text-slate-600">Gemessene Werte eintragen; unbekannte Werte leer lassen.</p><div class="grid gap-3 sm:grid-cols-2">
       <label>Sudhausausbeute (%)<input id="profile-efficiency_percent" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
-      <label>Maximales Maischevolumen (l)<input id="profile-max_mash_l" type="number" min="0.001" required step="0.01" class="w-full rounded border p-2"></label>
-      <label>Maximales Kochvolumen (l)<input id="profile-max_kettle_l" type="number" min="0.001" required step="0.01" class="w-full rounded border p-2"></label>
+      <label>Maximales Maischevolumen (l)<input id="profile-max_mash_l" type="number" min="0.001" step="0.01" class="w-full rounded border p-2"></label>
+      <label>Maximales Kochvolumen (l)<input id="profile-max_kettle_l" type="number" min="0.001" step="0.01" class="w-full rounded border p-2"></label>
       <label>Verdampfung (l/h)<input id="profile-boiloff_l_per_hour" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
       <label>Whirlpool- und Transferverlust (l)<input id="profile-trub_loss_l" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>
       <label>Totraum beim Läutern (l)<input id="profile-mash_loss_l" type="number" min="0" step="0.01" class="w-full rounded border p-2"></label>

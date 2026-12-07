@@ -6,13 +6,12 @@ from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 from .component_images import candidates, preview_sources, crop
 from .unicode_text import readable
-import os
 import socket
 from html.parser import HTMLParser
 from urllib.parse import urlsplit
 
 import requests
-from backend.app.core.ai_http import post_ai
+from backend.app.core.ai_http import request_ai
 
 
 class TextExtractor(HTMLParser):
@@ -90,15 +89,6 @@ def research(data, stored_documents=(), directory=None):
         raise ValueError("Bitte höchstens 20 Quellen-URLs angeben.")
     if not isinstance(data.get("specifications", {}), dict):
         raise ValueError("Spezifikationen müssen ein JSON-Objekt sein.")
-    provider = os.getenv("AI_PROVIDER", "openrouter").lower()
-    providers = {"openai": ("https://api.openai.com/v1/chat/completions", "OPENAI_API_KEY"),
-                 "openrouter": ("https://openrouter.ai/api/v1/chat/completions", "OPEN_ROUTER_API_KEY")}
-    if provider not in providers:
-        raise ValueError("AI_PROVIDER ist unbekannt.")
-    url, key_name = providers[provider]
-    key, model = os.getenv(key_name), os.getenv("AI_MODEL")
-    if not key or not model:
-        raise ValueError(f"{key_name} und AI_MODEL müssen konfiguriert sein.")
     try:
         documents, warnings = [], []
         for source in sources:
@@ -122,8 +112,7 @@ def research(data, stored_documents=(), directory=None):
             "manufacturer": data.get("manufacturer", ""), "model": data.get("model", ""),
             "description": data.get("description", ""), "specifications": data.get("specifications", {}),
             "documents": documents, "image_candidates": [{"index": item["index"], "source": item["source"]} for item in previews]}, ensure_ascii=False)}] + images
-        response = post_ai(url, provider=provider, module="hardware", operation="research",
-                           headers={"Authorization": f"Bearer {key}"}, json={"model": model, "response_format": {"type": "json_object"}, "messages": [
+        response = request_ai("chat", module="hardware", operation="research", payload={ "response_format": {"type": "json_object"}, "messages": [
             {"role": "system", "content": (
                 "Erstelle ausschließlich ein JSON-Objekt mit name, manufacturer, model, description, specifications "
                 "und components (Liste mit name, kind, manufacturer, model, description, specifications). "

@@ -26,8 +26,12 @@ def adapt(version, profile, mash_water, sparge_water):
     original_sparge = number(version.get("sparge_water_l"), "Nachguss im Ausgangsrezept", True, allow_zero=True)
     mash = number(mash_water, "Geplanter Hauptguss", True)
     sparge = number(sparge_water, "Geplanter Nachguss", True, allow_zero=True)
-    max_mash = number(profile.get("max_mash_l"), "Maximales Maischevolumen", True)
-    max_kettle = number(profile.get("max_kettle_l"), "Maximales Kochvolumen", True)
+    if profile.get("max_mash_l") in (None, ""):
+        raise ValueError("Für die Umrechnung fehlt das maximale Maischevolumen der Brauanlage. Bitte in der Hardware ergänzen.")
+    if profile.get("max_kettle_l") in (None, ""):
+        raise ValueError("Für die Umrechnung fehlt das maximale Kochvolumen der Brauanlage. Bitte in der Hardware ergänzen.")
+    max_mash = number(profile["max_mash_l"], "Maximales Maischevolumen", True)
+    max_kettle = number(profile["max_kettle_l"], "Maximales Kochvolumen", True)
     factor = (mash + sparge) / (original_mash + original_sparge)
     warnings = ["Mengen nach Gesamtwasser skaliert: Stammwürze und IBU sind Ziele, keine berechneten Zusagen."]
     if mash >= max_mash:

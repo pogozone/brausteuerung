@@ -8,7 +8,7 @@ let pickerTarget = 'draft', pendingComponentImage = null;
 const fields = ['name', 'manufacturer', 'model', 'description', 'specifications', 'sources'];
 const profileFields = ['efficiency_percent', 'max_mash_l', 'max_kettle_l', 'boiloff_l_per_hour', 'trub_loss_l', 'mash_loss_l'];
 const addressFields = ['name', 'street', 'postal_code', 'city', 'country', 'phone', 'email'];
-const notice = text => { $('message').textContent = text; };
+const notice = text => { const node = $('message'); node.textContent = text; node.setAttribute('role', 'status'); node.classList.remove('text-red-700'); };
 
 // Zeigt den aktuellen Upload- oder KI-Schritt im Wartemodal.
 function busyText(text) { BrewBusy.update(text); }
@@ -16,7 +16,8 @@ function busyText(text) { BrewBusy.update(text); }
 // Liest die Formularfelder und prüft die technischen Angaben.
 function read(prefix = '') {
   const value = Object.fromEntries(fields.map(key => [key, $(prefix + key).value.trim()]));
-  value.specifications = JSON.parse(value.specifications || '{}');
+  try { value.specifications = JSON.parse(value.specifications || '{}'); }
+  catch { throw FormErrors.field('Technische Spezifikationen enthalten kein gültiges JSON.', [prefix + 'specifications']); }
   value.sources = value.sources.split('\n').map(x => x.trim()).filter(Boolean);
   if (prefix) value.kind = $('kind').value.trim();
   else { value.address = Object.fromEntries(addressFields.map(key => [key, $('address-' + key).value.trim()])); value.equipment_profile = Object.fromEntries(profileFields.map(key => [key, $('profile-' + key).value.trim()])); }
@@ -37,8 +38,18 @@ function fill(value, prefix = '') {
 // Sendet JSON an den lokalen Backend-Proxy.
 async function api(path, method = 'GET', data) {
   const response = await fetch(`/hardware/api/${path}`, {method, headers: {'Content-Type': 'application/json'}, body: data ? JSON.stringify(data) : undefined});
-  const result = await response.json();
-  if (!response.ok) throw Error(result.error || 'Anfrage fehlgeschlagen.');
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const detail = result.error;
+    if (detail && typeof detail === 'object') throw FormErrors.field(detail.message || 'Anfrage fehlgeschlagen.', detail.fields || (detail.field ? [detail.field] : []));
+    const message = detail || 'Anfrage fehlgeschlagen.';
+    const field = /Spezifikationen|specifications/i.test(message) ? 'specifications' :
+      /Quellen|sources|URL/i.test(message) ? 'sources' :
+      /max_mash_l/i.test(message) ? 'profile-max_mash_l' :
+      /max_kettle_l/i.test(message) ? 'profile-max_kettle_l' :
+      /Name/i.test(message) ? 'name' : null;
+    throw FormErrors.field(message, field ? [field] : []);
+  }
   return result;
 }
 
@@ -205,8 +216,13 @@ $('image-choose').onclick = () => run(async () => {
 
 // Speichert die Stammdaten und zugehörige neue Komponenten.
 async function saveSystem() {
-  const draftComponents = JSON.parse($('draft-components').value || '[]');
-  if (!Array.isArray(draftComponents) || draftComponents.some(x => !x || typeof x.name !== 'string' || !x.name.trim())) throw Error('Komponenten benötigen eine JSON-Liste mit Namen.');
+  let draftComponents;
+  try { draftComponents = JSON.parse($('draft-components').value || '[]'); }
+  catch { throw FormErrors.field('Komponenten enthalten kein gültiges JSON.', ['draft-components']); }
+  if (!Array.isArray(draftComponents) || draftComponents.some(x => !x || typeof x.name !== 'string' || !x.name.trim())) throw FormErrors.field('Komponenten benötigen eine JSON-Liste mit Namen.', ['draft-components']);
+  for (const id of ['name']) {
+    if (!$(id).value.trim()) throw FormErrors.field('Dieses Pflichtfeld fehlt.', [id]);
+  }
   const result = await api(systemId ? `systems/${systemId}` : 'systems', systemId ? 'PUT' : 'POST', read());
   systemId = result.id;
   for (const component of draftComponents) {
@@ -238,16 +254,23 @@ async function uploadDocuments() {
   notice(`${files.length} Dokument(e) hochgeladen.`);
 }
 
-// Zeigt Eingabe- und Netzwerkfehler am Formular an.
+// Zeigt Formularfehler im gemeinsamen Modal mit Feldlinks an.
 async function run(action, label) {
   if (label && $('busy-modal').open) return;
   const close = label ? BrewBusy.show(label) : null;
   try { await action(); }
   catch (error) {
-    if ($('component-dialog').open) {
-      $('component-message').textContent = error.message;
-      $('component-message').hidden = false;
-    } else notice(error.message);
+    close?.();
+    const componentOpen = $('component-dialog').open;
+    if (componentOpen && error.fields) error.fields = error.fields.map(id =>
+      $('component-' + id) ? 'component-' + id : id);
+    const message = error?.message || 'Die Anfrage ist fehlgeschlagen.';
+    const status = componentOpen ? $('component-message') : $('message');
+    status.hidden = false;
+    status.textContent = message;
+    status.setAttribute('role', 'alert');
+    status.classList.add('text-red-700');
+    FormErrors.show(error, componentOpen ? $('component-dialog') : $('hardware-editor'));
   }
   finally { close?.(); }
 }
@@ -276,6 +299,7 @@ $('component-generate').onclick = () => run(async () => {
   const button = $('component-generate');
   button.disabled = true; button.textContent = 'KI-Bild wird erstellt …';
   try {
+    if (!$('component-name').value.trim()) throw FormErrors.field('Name der Komponente fehlt.', ['component-name']);
     const result = await api('generate-component-image', 'POST', read('component-'));
     pendingComponentImage = result;
     showComponentImage({image_data: result.image_data, origin: result.image_origin});
@@ -285,7 +309,8 @@ $('component-generate').onclick = () => run(async () => {
   }
 }, 'KI-Bild für die Komponente wird erstellt …');
 $('component-save').onclick = () => run(async () => {
-  const id = $('system').value; if (!id) throw Error('Bitte zuerst eine Brauanlage anlegen.');
+  const id = $('system').value; if (!id) throw FormErrors.field('Bitte zuerst eine Brauanlage auswählen.', ['system']);
+  if (!$('component-name').value.trim()) throw FormErrors.field('Name der Komponente fehlt.', ['component-name']);
   const result = await api(componentId ? `components/${componentId}` : `systems/${id}/components`, componentId ? 'PUT' : 'POST', {...read('component-'), ...pendingComponentImage});
   componentId = result.id;
   const file = $('component-image').files[0];
@@ -304,6 +329,9 @@ $('research').onclick = () => run(async () => {
   busyText('KI wertet Text, URLs und Uploads aus …');
   notice('Text, URLs und Uploads werden ausgewertet …');
   const form = read();
+  if (![form.manufacturer, form.model, form.name].some(Boolean)) {
+    throw FormErrors.field('Name, Hersteller, Modell oder ein Suchbegriff fehlen.', ['name', 'manufacturer', 'model']);
+  }
   const name = [form.manufacturer, form.model, form.name].filter(Boolean).join(' ');
   const {draft} = await api('research', 'POST', {...form, name, system_id: systemId});
   if (!draft.name) throw Error('Recherche enthält keinen Anlagenamen.');

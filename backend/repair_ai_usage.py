@@ -1,6 +1,5 @@
 """Ergänzt vorhandene Verbrauchseinträge; erzeugt keine neuen KI-Anfragen."""
 import argparse
-import os
 from pathlib import Path
 
 import requests
@@ -11,14 +10,16 @@ from backend.app import create_app
 from backend.database import db
 from backend.app.modules.auswertungen.models import AIUsage
 from backend.app.modules.auswertungen.recording import number
+from backend.app.core.ai_config import exchange_rate, has_provider_key
+from backend.app.core.ai_http import request_ai
 
 
 def repair(limit=100):
     """Holt fehlende Anbieterwerte nach und ergänzt fehlende EUR-Beträge."""
-    rate = number(os.getenv("AI_USD_TO_EUR"))
+    rate = number(exchange_rate())
     if rate == 0:
         rate = None
-    key = os.getenv("OPEN_ROUTER_API_KEY", "").strip()
+    key_available = has_provider_key("openrouter")
     changed, unresolved, no_id, no_rate, unavailable = 0, 0, 0, 0, 0
     with Session(db.engine) as session:
         rows = session.scalars(db.select(AIUsage).where(db.or_(
@@ -28,12 +29,10 @@ def repair(limit=100):
         for row in rows:
             updates = {}
             missing = row.input_tokens is None or row.output_tokens is None or row.cost_original is None
-            if missing and row.provider == "openrouter" and row.request_id and key:
+            if missing and row.provider == "openrouter" and row.request_id and key_available:
                 try:
-                    with requests.get("https://openrouter.ai/api/v1/generation",
-                                      params={"id": row.request_id},
-                                      headers={"Authorization": f"Bearer {key}"},
-                                      timeout=(3, 5)) as response:
+                    with request_ai("generation", provider="openrouter",
+                                    params={"id": row.request_id}, timeout=(3, 5)) as response:
                         response.raise_for_status()
                         data = response.json().get("data")
                     if isinstance(data, dict) and data.get("id") == row.request_id:
@@ -49,7 +48,7 @@ def repair(limit=100):
                             updates.update(cost_original=cost, currency="USD", cost_source="provider")
                 except (requests.RequestException, ValueError, TypeError, AttributeError):
                     unavailable += 1
-            elif missing and row.provider == "openrouter" and (not row.request_id or not key):
+            elif missing and row.provider == "openrouter" and (not row.request_id or not key_available):
                 no_id += 1
             incoming = updates.get("input_tokens", row.input_tokens)
             outgoing = updates.get("output_tokens", row.output_tokens)

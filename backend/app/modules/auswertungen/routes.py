@@ -1,9 +1,9 @@
 """Stellt Auswertungen bereit und stößt fehlende Verbrauchsdaten automatisch an."""
-import os
 from flask import Blueprint, request
 from .service import overview, usage
 from .auto_repair import schedule
 from .recording import number
+from backend.app.core.ai_config import exchange_rate, has_provider_key
 
 blueprint = Blueprint("auswertungen_api", __name__, url_prefix="/api/v1/auswertungen")
 
@@ -20,8 +20,8 @@ def get_usage():
     try:
         result = usage(request.args)
         totals = result["totals"]
-        can_query = bool(os.getenv("OPEN_ROUTER_API_KEY", "").strip())
-        can_convert = bool(number(os.getenv("AI_USD_TO_EUR")))
+        can_query = has_provider_key("openrouter")
+        can_convert = bool(number(exchange_rate()))
         if (can_query and (totals["unknown_tokens"] or totals["unknown_original_costs"])) or (can_convert and totals["unknown_costs"]):
             result["repair_started"] = schedule()
         return result

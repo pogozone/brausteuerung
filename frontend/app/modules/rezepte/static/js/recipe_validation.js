@@ -2,53 +2,6 @@
     const component = document.querySelector("[data-recipe-editor]");
     if (!component) return;
 
-    const modal = document.createElement("dialog");
-    modal.className = [
-        "m-auto max-h-[80vh] w-[calc(100%-2rem)] max-w-lg",
-        "overflow-auto rounded-xl border border-slate-200",
-        "bg-white p-6 text-slate-800 shadow-xl",
-        "backdrop:bg-slate-900/50",
-    ].join(" ");
-    modal.setAttribute("aria-labelledby", "recipe-validation-title");
-
-    const title = document.createElement("h2");
-    title.id = "recipe-validation-title";
-    title.className = "text-xl font-semibold";
-    title.textContent = "Bitte prüfe diese Felder";
-
-    const list = document.createElement("ul");
-    list.className = "mt-4 space-y-3";
-
-    const closeForm = document.createElement("form");
-    closeForm.method = "dialog";
-    closeForm.className = "mt-6 flex justify-end";
-
-    const closeButton = document.createElement("button");
-    closeButton.type = "submit";
-    closeButton.textContent = "Schließen";
-    closeButton.className =
-        "rounded-lg bg-slate-800 px-4 py-2 text-white";
-
-    closeForm.append(closeButton);
-    modal.append(title, list, closeForm);
-
-    // Außerhalb der ausblendbaren Chat- und Editorbereiche.
-    document.body.append(modal);
-
-    let markedFields = [];
-
-    function clearHighlights() {
-        for (const entry of markedFields) {
-            entry.container.classList.remove("recipe-field-error");
-
-            if (entry.input) {
-                entry.input.removeAttribute("aria-invalid");
-            }
-        }
-
-        markedFields = [];
-    }
-
     function fieldLabel(field, path) {
         const parts = [];
 
@@ -154,86 +107,40 @@
         return errors;
     }
 
-    function openErrors(errors) {
-        list.replaceChildren();
-
-        for (const [path, entry] of errors) {
+    function openErrors(errors, title = "Bitte prüfe diese Felder") {
+        FormErrors.showEntries([...errors].map(([path, entry]) => {
             const field = entry.field;
             const container = field?.container || component;
             const input = field?.input || container.querySelector(
                 "input:not([type='hidden']), select, textarea"
             );
-
             if (!container.id) {
                 container.id = `recipe-field-${path.replace(/[^a-z0-9_-]/gi, "-")}`;
             }
-
-            container.classList.add("recipe-field-error");
-
-            if (input) {
-                input.setAttribute("aria-invalid", "true");
-            }
-
-            markedFields.push({ container, input });
-
-            const item = document.createElement("li");
-            const link = document.createElement("a");
-
-            link.href = `#${container.id}`;
-            link.className =
-                "font-medium text-red-800 underline underline-offset-2";
-            link.textContent =
-                `${fieldLabel(field, path)}: ${entry.message}`;
-
-            link.addEventListener("click", (event) => {
-                event.preventDefault();
-                modal.close();
-
-                document.querySelector('[data-view="editor"]')?.click();
-
-                // Eventuell eingeklappte Generatorabschnitte öffnen.
-                let current = field;
-
-                while (current) {
-                    if (current.collapsed && current.toggle_button) {
-                        current.toggle_button.click();
+            return {
+                target: container,
+                input,
+                label: fieldLabel(field, path),
+                message: entry.message,
+                onSelect() {
+                    document.querySelector('[data-view="editor"]')?.click();
+                    let current = field;
+                    while (current) {
+                        if (current.collapsed && current.toggle_button) current.toggle_button.click();
+                        current = current.parent;
                     }
-
-                    current = current.parent;
-                }
-
-                requestAnimationFrame(() => {
-                    container.scrollIntoView({
-                        behavior: "smooth",
-                        block: "center",
-                    });
-
-                    input?.focus({ preventScroll: true });
-                });
-            });
-
-            item.append(link);
-            list.append(item);
-        }
-
-        if (!modal.open) modal.showModal();
+                },
+            };
+        }), {title});
     }
 
     component.showSaveError = (message, fieldPath) => {
-        // Zeigt auch Backend-Fehler im vorhandenen Modal an.
-        clearHighlights();
         const field = fieldPath && component.editor?.getEditor(`root.${fieldPath}`);
         if (field) {
-            title.textContent = "Speichern fehlgeschlagen";
-            openErrors(new Map([[field.path, {field, message}]]));
-            return;
+            openErrors(new Map([[field.path, {field, message}]]), "Speichern fehlgeschlagen");
+        } else {
+            FormErrors.showEntries([{message}], {title: "Speichern fehlgeschlagen"});
         }
-        title.textContent = "Speichern fehlgeschlagen";
-        list.replaceChildren();
-        const item = document.createElement("li");
-        item.textContent = message;
-        list.append(item);
-        if (!modal.open) modal.showModal();
     };
 
     /*
@@ -247,9 +154,7 @@
 
         if (!button || button.disabled || !component.editor) return;
 
-        clearHighlights();
-        title.textContent = "Bitte prüfe diese Felder";
-
+        FormErrors.clear();
         const errors = collectErrors(component.editor);
 
         if (!errors.size) return;
@@ -260,11 +165,4 @@
         openErrors(errors);
     }, true);
 
-    component.addEventListener("input", (event) => {
-        const container = event.target.closest(".recipe-field-error");
-        if (!container) return;
-
-        container.classList.remove("recipe-field-error");
-        event.target.removeAttribute("aria-invalid");
-    });
 })();

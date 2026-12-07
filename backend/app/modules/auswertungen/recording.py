@@ -1,5 +1,4 @@
 """Speichert Anbieterangaben in einer eigenen, kurzen DB-Transaktion."""
-import os
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from uuid import UUID
@@ -9,6 +8,7 @@ from flask import current_app, has_request_context, request
 from sqlalchemy.orm import Session
 from backend.database import db
 from .models import AIUsage
+from backend.app.core.ai_config import exchange_rate, has_provider_key
 
 
 def number(value):
@@ -39,7 +39,7 @@ class UsageRecorder:
         self.app = current_app._get_current_object()
         self.engine = db.engine
         self.shared_dir = Path(self.app.config["SHARED_DIR"])
-        self.rate = number(os.getenv("AI_USD_TO_EUR"))
+        self.rate = number(exchange_rate())
         if self.rate == 0:
             self.rate = None
         self.finished = False
@@ -72,14 +72,13 @@ class UsageRecorder:
         complete = all(usage.get(key) is not None for key in
                        ("prompt_tokens", "completion_tokens", "cost"))
         identifier = self.data.get("request_id")
-        key = os.getenv("OPEN_ROUTER_API_KEY", "").strip()
-        if self.provider != "openrouter" or complete or not identifier or not key:
+        key_available = has_provider_key("openrouter")
+        if self.provider != "openrouter" or complete or not identifier or not key_available:
             return False
         try:
-            with requests.get(
-                "https://openrouter.ai/api/v1/generation", params={"id": identifier},
-                headers={"Authorization": f"Bearer {key}"}, timeout=(3, 5),
-            ) as response:
+            from backend.app.core.ai_http import request_ai
+            with request_ai("generation", provider="openrouter",
+                            params={"id": identifier}, timeout=(3, 5)) as response:
                 response.raise_for_status()
                 generation = response.json().get("data")
             if not isinstance(generation, dict):

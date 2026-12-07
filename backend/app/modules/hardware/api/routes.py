@@ -68,9 +68,6 @@ def validate(data, component=False):
         profile = data["equipment_profile"]
         if not isinstance(profile, dict) or set(profile) - set(PROFILE_FIELDS):
             raise ValueError("Ungültiges Anlagenprofil.")
-        for key in ("max_mash_l", "max_kettle_l"):
-            if profile.get(key) in (None, ""):
-                raise ValueError(f"{key} ist ein Pflichtfeld der Brauanlage.")
         values["equipment_profile"] = {}
         for key in PROFILE_FIELDS:
             raw = profile.get(key)
@@ -86,8 +83,6 @@ def validate(data, component=False):
             if key in ("max_mash_l", "max_kettle_l") and number <= 0:
                 raise ValueError(f"{key} muss größer als null sein.")
             values["equipment_profile"][key] = number
-    if not component and "equipment_profile" not in values:
-        raise ValueError("Maximales Maische- und Kochvolumen sind erforderlich.")
     return readable(values)
 
 
@@ -308,6 +303,9 @@ def system_image_candidates(system_id):
 def draft():
     """Erzeugt einen prüfbaren Entwurf, ohne ihn zu speichern."""
     data = request.get_json(silent=True) or {}
+    if not any(isinstance(data.get(key), str) and data[key].strip() for key in ("name", "manufacturer", "model")):
+        return {"error": {"message": "Name, Hersteller, Modell oder ein Suchbegriff fehlen.",
+                          "fields": ["name", "manufacturer", "model"]}}, 400
     try:
         system_id = data.get("system_id")
         if system_id is not None and not db.session.get(BrewingSystem, system_id):
@@ -316,6 +314,10 @@ def draft():
         return {"draft": research(data, documents, document_dir())}
     except ValueError as exc:
         return {"error": str(exc)}, 400
+    except Exception as exc:
+        current_app.logger.exception("Hardware-Recherche fehlgeschlagen")
+        return {"error": f"Hardware-Recherche intern fehlgeschlagen ({type(exc).__name__}). "
+                         "Details stehen im Backend-Terminal."}, 500
 
 
 @hardware_api.post("/generate-component-image")
@@ -325,7 +327,7 @@ def generate_component_image():
     if not isinstance(payload, dict) or not isinstance(payload.get("name"), str) or not payload["name"].strip():
         return {"error": "Ein Komponentenname fehlt."}, 400
     try:
-        picture = generate_image(payload, os.getenv("AI_IMAGE_PROVIDER", os.getenv("AI_PROVIDER", "openrouter")))
+        picture = generate_image(payload, None)
         return {"image_data": "data:image/png;base64," + base64.b64encode(picture).decode(),
                 "image_origin": "KI-generierte Illustration – nicht maßstabsgetreu"}
     except (ValueError, requests.RequestException) as exc:
