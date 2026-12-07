@@ -1,6 +1,6 @@
 """Stellt Auswertungen bereit und stößt fehlende Verbrauchsdaten automatisch an."""
 from flask import Blueprint, request
-from .service import overview, usage
+from .service import overview, usage, dashboard
 from .auto_repair import schedule
 from .recording import number
 from backend.app.core.ai_config import exchange_rate, has_provider_key
@@ -27,3 +27,12 @@ def get_usage():
         return result
     except ValueError as error:
         return {"error": str(error)}, 400
+
+
+@blueprint.get("/dashboard")
+def get_dashboard():
+    """Liefert Kennzahlen für die periodisch aktualisierte Statistikseite."""
+    try:
+        return dashboard(int(request.args.get('hours', 24)))
+    except (ValueError, TypeError):
+        return {'error': 'Zeitraum: 24, 168 oder 720 Stunden.'}, 400

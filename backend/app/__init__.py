@@ -5,6 +5,7 @@ from pathlib import Path
 from flask import Flask
 
 from backend.database import db
+from .core.ai_logging import configure_ai_logging
 from .modules.rezepte.api.routes import rezepte_api
 from .modules.hardware.api.routes import hardware_api
 from .modules.glossary.routes import api as glossary_api
@@ -26,6 +27,7 @@ def create_app() -> Flask:
         raise RuntimeError("Das Flask-Instance-Verzeichnis fehlt.")
 
     Path(instance_path).mkdir(parents=True, exist_ok=True)
+    configure_ai_logging(instance_path)
 
     database_uri = os.getenv("SQLALCHEMY_DATABASE_URI")
     if not database_uri:

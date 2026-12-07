@@ -4,7 +4,9 @@
 {% macro value(number) %}{{ number if number is not none else 'unbekannt' }}{% endmacro %}
 {% macro money(number, currency='€') %}{% if number is not none %}{{ '%.6f'|format(number|float) }} {{ currency }}{% else %}unbekannt{% endif %}{% endmacro %}
 <div class="mx-auto max-w-7xl space-y-8">
-  <h1 class="text-3xl font-semibold">Auswertungen</h1>
+  <h1 class="text-2xl font-semibold">Statistik</h1>
+  {% include "auswertungen/components/nav_statistics.html" %}
+  <h2 class="text-2xl font-semibold">Auswertungen</h2>
   {% if error %}<p role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{{ error }}</p>{% endif %}
   {% set recipes = overview.get('statistics', {}).get('rezepte', {}) %}
   {% set hardware = overview.get('statistics', {}).get('hardware', {}) %}
@@ -35,7 +37,7 @@
       <label class="text-sm">Modell<input name="model" value="{{ request.args.get('model', '') }}" class="mt-1 block w-48 rounded border border-slate-300 p-2"></label>
       <label class="text-sm">Anbieter<select name="provider" class="mt-1 block rounded border border-slate-300 p-2"><option value="">Alle</option>{% for provider in ['openrouter', 'openai'] %}<option {% if request.args.get('provider') == provider %}selected{% endif %}>{{ provider }}</option>{% endfor %}</select></label>
       <button class="rounded-lg bg-emerald-700 px-4 py-2 text-white">Anzeigen</button>
-      <a href="{{ url_for('auswertungen.index') }}" class="px-2 py-2 text-emerald-700 underline">Zurücksetzen</a>
+      <a href="{{ url_for('auswertungen.reports') }}" class="px-2 py-2 text-emerald-700 underline">Zurücksetzen</a>
     </form>
     {% set totals = usage.get('totals', {}) %}
     <div class="rounded-xl bg-emerald-50 p-5">
@@ -58,7 +60,7 @@
         </tr>{% else %}<tr><td colspan="10" class="p-6 text-slate-500">Keine erfassten Anfragen für diesen Zeitraum.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
-    <nav aria-label="Ergebnisseiten" class="flex gap-6 text-emerald-700">{% if pagination.previous %}<a href="{{ url_for('auswertungen.index', **pagination.previous) }}">← Zurück</a>{% endif %}{% if pagination.next %}<a href="{{ url_for('auswertungen.index', **pagination.next) }}">Weiter →</a>{% endif %}</nav>
+    <nav aria-label="Ergebnisseiten" class="flex gap-6 text-emerald-700">{% if pagination.previous %}<a href="{{ url_for('auswertungen.reports', **pagination.previous) }}">← Zurück</a>{% endif %}{% if pagination.next %}<a href="{{ url_for('auswertungen.reports', **pagination.next) }}">Weiter →</a>{% endif %}</nav>
   </section>
 </div>
 {% endblock %}

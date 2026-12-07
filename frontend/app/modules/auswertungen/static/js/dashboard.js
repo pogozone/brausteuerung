@@ -1,0 +1,76 @@
+(() => {
+  const root = document.querySelector('[data-dashboard]');
+  if (!root) return;
+  const period = root.querySelector('[data-period]');
+  const error = root.querySelector('[data-error]');
+  const format = value => value == null ? 'unbekannt' : Number(value).toLocaleString('de-DE', {maximumFractionDigits: 4});
+  const cell = (row, value) => {
+    const td = document.createElement('td');
+    td.className = 'border-b border-slate-100 p-2 align-top';
+    td.textContent = value == null || value === '' ? '–' : String(value);
+    row.append(td);
+  };
+  const rows = (selector, data, columns) => {
+    const body = root.querySelector(selector);
+    body.replaceChildren();
+    for (const item of data) {
+      const row = document.createElement('tr');
+      columns.forEach(column => cell(row, column(item)));
+      body.append(row);
+    }
+    if (!data.length) {
+      const row = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = columns.length;
+      td.className = 'p-4 text-slate-500';
+      td.textContent = 'Noch keine Aufrufe im gewählten Zeitraum.';
+      row.append(td); body.append(row);
+    }
+  };
+  let busy = false;
+  async function refresh() {
+    if (busy || document.hidden) return;
+    busy = true;
+    try {
+      const response = await fetch(`${root.dataset.url}?hours=${period.value}`, {cache: 'no-store'});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+      error.hidden = true;
+      for (const [key, value] of Object.entries(data.totals)) {
+        const node = root.querySelector(`[data-metric="${key}"]`);
+        if (node) node.textContent = format(value);
+      }
+      rows('[data-features]', data.features, [
+        x => `${x.module} / ${x.operation}`, x => x.requests, x => x.failed, x => format(x.cost_usd),
+      ]);
+      rows('[data-recent]', data.recent, [
+        x => new Date(x.time).toLocaleString('de-DE'), x => x.request_id, x => x.feature,
+        x => x.environment, x => x.model, x => x.prompt_version, x => x.status,
+        x => x.error_type, x => x.attempts, x => x.latency_ms,
+        x => x.input_tokens, x => x.output_tokens, x => x.cost_usd,
+      ]);
+      const trend = root.querySelector('[data-trend]');
+      trend.replaceChildren();
+      const max = Math.max(1, ...data.trend.map(x => x.requests));
+      for (const point of data.trend) {
+        const line = document.createElement('div');
+        const label = document.createElement('p');
+        label.className = 'text-sm';
+        label.textContent = `${point.day}: ${point.requests} Anfragen · ${point.failed} Fehler`;
+        const bar = document.createElement('div');
+        bar.className = 'mt-1 h-3 rounded bg-emerald-700';
+        bar.style.width = `${Math.max(1, point.requests / max * 100)}%`;
+        line.append(label, bar); trend.append(line);
+      }
+      if (!data.trend.length) trend.textContent = 'Noch keine Aufrufe.';
+      root.querySelector('[data-updated]').textContent = new Date(data.generated_at).toLocaleString('de-DE');
+    } catch (reason) {
+      error.hidden = false;
+      error.textContent = reason.message || 'Dashboard konnte nicht aktualisiert werden.';
+    } finally { busy = false; }
+  }
+  period.addEventListener('change', refresh);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+  refresh();
+  setInterval(refresh, 15000);
+})();

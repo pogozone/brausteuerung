@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Statistik · Brausteuerung{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-7xl space-y-6" data-dashboard data-url="{{ url_for('auswertungen.dashboard_data') }}">
+  <h1 class="text-2xl font-semibold">Statistik</h1>
+  {% include "auswertungen/components/nav_statistics.html" %}
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div><h2 class="text-2xl font-semibold">Dashboard</h2><p class="mt-1 text-slate-600">Anfragen, Fehler, Laufzeit und bekannte Kosten.</p></div>
+    <label class="text-sm">Zeitraum <select data-period class="ml-2 rounded border border-slate-300 bg-white p-2"><option value="24">24 Stunden</option><option value="168">7 Tage</option><option value="720">30 Tage</option></select></label>
+  </header>
+  <p data-error role="alert" hidden class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-800"></p>
+  <p class="text-sm text-slate-500" role="status">Aktualisiert: <time data-updated>lade Daten …</time> · automatisch alle 15 Sekunden</p>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Kennzahlen">
+    {% for key, label in [('requests','Anfragen'),('success','Erfolgreich'),('failed','Fehlgeschlagen'),('cost_usd','Bekannte Kosten (USD)'),('input_tokens','Input-Tokens'),('output_tokens','Output-Tokens'),('avg_latency_ms','Mittlere Laufzeit (ms)'),('pending','Offen')] %}
+    <div class="rounded-xl border border-slate-200 bg-white p-5"><p class="text-sm text-slate-500">{{ label }}</p><p data-metric="{{ key }}" class="mt-2 text-2xl font-semibold">–</p></div>
+    {% endfor %}
+  </div>
+  <p class="text-sm text-slate-600">Kosten und Tokenzahlen sind nur für Aufrufe mit Anbieterangaben vollständig. Laufzeiten berücksichtigen abgeschlossene Aufrufe. Zeiten werden in UTC gespeichert und lokal angezeigt.</p>
+  <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="trend-title"><h2 id="trend-title" class="text-xl font-semibold">Verlauf nach Tagen</h2><div data-trend class="mt-4 space-y-3" aria-live="off"></div></section>
+  <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="features-title"><h2 id="features-title" class="text-xl font-semibold">Vorgänge</h2><div class="mt-4 overflow-x-auto"><table class="w-full text-left text-sm"><thead><tr class="border-b"><th class="p-2">Modul / Vorgang</th><th class="p-2">Anfragen</th><th class="p-2">Fehler</th><th class="p-2">Bekannte USD</th></tr></thead><tbody data-features></tbody></table></div></section>
+  <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="recent-title"><h2 id="recent-title" class="text-xl font-semibold">Letzte 50 Aufrufe</h2><div class="mt-4 overflow-x-auto"><table class="w-full min-w-[75rem] text-left text-xs"><thead><tr class="border-b">{% for label in ['Zeit','Request-ID','Feature','Umgebung','Modell','Prompt-Version','Status','Fehlertyp','Versuche','ms','Input','Output','USD'] %}<th class="p-2">{{ label }}</th>{% endfor %}</tr></thead><tbody data-recent></tbody></table></div></section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('auswertungen.static', filename='js/dashboard.js') }}" defer></script>{% endblock %}

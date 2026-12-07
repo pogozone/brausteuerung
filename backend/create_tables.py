@@ -20,6 +20,14 @@ def main():
     app = create_app()
     with app.app_context():
         db.create_all()
+        from backend.update_ai_dashboard import COLUMNS
+        usage_columns = {column["name"] for column in inspect(db.engine).get_columns("ai_usage")}
+        for name, column_type in COLUMNS.items():
+            if name not in usage_columns:
+                db.session.execute(text(f"ALTER TABLE ai_usage ADD COLUMN {name} {column_type}"))
+                db.session.commit()
+        from backend.app.modules.auswertungen.models import AIUsage
+        next(index for index in AIUsage.__table__.indexes if index.name == 'ix_ai_usage_call_id').create(db.engine, checkfirst=True)
         existing = {column["name"] for column in inspect(db.engine).get_columns("recipe_versions")}
         for name in ("mash_water_l", "sparge_water_l"):
             if name not in existing:

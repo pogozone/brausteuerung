@@ -22,7 +22,7 @@ def repair(limit=100):
     key_available = has_provider_key("openrouter")
     changed, unresolved, no_id, no_rate, unavailable = 0, 0, 0, 0, 0
     with Session(db.engine) as session:
-        rows = session.scalars(db.select(AIUsage).where(db.or_(
+        rows = session.scalars(db.select(AIUsage).where(AIUsage.operation != 'generation', db.or_(
             AIUsage.total_tokens.is_(None), AIUsage.cost_original.is_(None),
             AIUsage.cost_eur.is_(None),
         )).order_by(AIUsage.id).limit(limit)).all()

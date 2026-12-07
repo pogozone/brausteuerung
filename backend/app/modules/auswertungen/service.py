@@ -103,3 +103,50 @@ def usage(arguments):
     return {"group_by": group, "timezone": "UTC", "to_exclusive": True,
             "totals": serialized(dict(totals)), "items": items,
             "groups": group_count, "limit": limit, "offset": offset}
+
+
+def dashboard(hours=24):
+    """Liefert aktuelle KI-Kennzahlen und die letzten Aufrufe ohne Promptdaten."""
+    from datetime import timedelta
+    if hours not in (24, 168, 720):
+        raise ValueError('Zeitraum muss 24, 168 oder 720 Stunden betragen.')
+    since = datetime.utcnow() - timedelta(hours=hours)
+    condition = AIUsage.created_at >= since
+    totals = db.session.execute(db.select(
+        func.count(AIUsage.id).label('requests'),
+        func.coalesce(func.sum(case((AIUsage.status == 'success', 1), else_=0)), 0).label('success'),
+        func.coalesce(func.sum(case((AIUsage.status == 'failed', 1), else_=0)), 0).label('failed'),
+        func.coalesce(func.sum(case((AIUsage.status == 'pending', 1), else_=0)), 0).label('pending'),
+        func.sum(AIUsage.input_tokens).label('input_tokens'),
+        func.sum(AIUsage.output_tokens).label('output_tokens'),
+        func.sum(case((AIUsage.currency == 'USD', AIUsage.cost_original), else_=None)).label('cost_usd'),
+        func.avg(AIUsage.latency_ms).label('avg_latency_ms'),
+    ).where(condition)).mappings().one()
+    features = db.session.execute(db.select(
+        AIUsage.module, AIUsage.operation, func.count(AIUsage.id).label('requests'),
+        func.coalesce(func.sum(case((AIUsage.status == 'failed', 1), else_=0)), 0).label('failed'),
+        func.sum(case((AIUsage.currency == 'USD', AIUsage.cost_original), else_=None)).label('cost_usd'),
+    ).where(condition).group_by(AIUsage.module, AIUsage.operation)
+        .order_by(func.count(AIUsage.id).desc()).limit(20)).mappings().all()
+    day = func.date(AIUsage.created_at)
+    trend = db.session.execute(db.select(
+        day.label('day'), func.count(AIUsage.id).label('requests'),
+        func.coalesce(func.sum(case((AIUsage.status == 'failed', 1), else_=0)), 0).label('failed'),
+    ).where(condition).group_by(day).order_by(day)).mappings().all()
+    recent = db.session.scalars(db.select(AIUsage).where(condition)
+                                .order_by(AIUsage.created_at.desc(), AIUsage.id.desc()).limit(50)).all()
+    return {
+        'hours': hours, 'generated_at': datetime.utcnow().isoformat() + 'Z',
+        'totals': serialized(dict(totals)),
+        'features': [serialized(dict(row)) for row in features],
+        'trend': [serialized(dict(row)) for row in trend],
+        'recent': [{
+            'request_id': row.call_id, 'time': row.created_at.isoformat() + 'Z',
+            'feature': f'{row.module}/{row.operation}', 'environment': row.environment,
+            'model': row.model, 'prompt_version': row.prompt_version,
+            'status': row.status, 'error_type': row.error_type,
+            'attempts': row.attempts, 'latency_ms': row.latency_ms,
+            'input_tokens': row.input_tokens, 'output_tokens': row.output_tokens,
+            'cost_usd': str(row.cost_original) if row.currency == 'USD' and row.cost_original is not None else None,
+        } for row in recent],
+    }
