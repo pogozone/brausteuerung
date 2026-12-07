@@ -87,3 +87,5 @@ blueprint.add_url_rule(
 )
 
 from . import routes
+
+from . import rag

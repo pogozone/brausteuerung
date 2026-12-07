@@ -12,6 +12,8 @@
     const summarize = find("summarize");
     const mode = find("tools-mode");
     const roleSystem = find("role-system");
+    const ragEnabled = find("rag-enabled");
+    const ragMatches = find("rag-matches");
     const messages = find("messages");
     const error = find("error");
     const status = find("status");
@@ -175,7 +177,7 @@
         ) || fallback;
     }
 
-    async function readStream(response, onRequest, onText, onTool) {
+    async function readStream(response, onRequest, onText, onTool, onRag) {
         if (!response.body) {
             throw new Error("Der Antwortstream ist nicht verfügbar.");
         }
@@ -198,7 +200,9 @@
 
             const chunk = JSON.parse(raw);
 
-            if (name === "request") {
+            if (name === "rag") {
+                onRag(chunk);
+            } else if (name === "request") {
                 onRequest(chunk);
             } else if (name === "tool") {
                 onTool(chunk);
@@ -396,6 +400,7 @@
                     tools_enabled: state.toolsEnabled,
                     operation,
                     role_id: state.roleId,
+                    rag_enabled: ragEnabled.checked,
                     messages: [
                         ...state.history,
                         { role: "user", content },
@@ -410,6 +415,7 @@
                 );
             }
 
+            ragMatches.replaceChildren();
             await readStream(
                 response,
                 (requestPayload) => {
@@ -441,6 +447,18 @@
                     status.textContent = toolEvent.state === "started"
                         ? `Tool wird ausgeführt: ${toolEvent.name}`
                         : "Tool-Ergebnis empfangen. Brauknecht antwortet …";
+                },
+                (result) => {
+                    const matches = result.matches || [];
+                    ragMatches.append(document.createTextNode(matches.length ? "Ähnliche Rezepte: " : "Keine ähnlichen Rezepte gefunden."));
+                    matches.forEach((hit, index) => {
+                        if (index) ragMatches.append(document.createTextNode(", "));
+                        const link = document.createElement("a");
+                        link.href = `/rezepte/${hit.recipe_id}/`;
+                        link.className = "underline text-emerald-700";
+                        link.textContent = `${hit.name} (Version ${hit.version}, Trefferwert ${hit.score})`;
+                        ragMatches.append(link);
+                    });
                 }
             );
 

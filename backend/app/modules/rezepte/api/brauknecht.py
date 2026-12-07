@@ -11,7 +11,9 @@ from ..application.brauknecht_controller import (
     BrauknechtController,
     sse,
 )
-from .system_messages import configured_messages
+from .system_messages import SystemMessage, configured_messages
+from backend.database import db
+from ..application.rag import search
 
 
 brauknecht_api = Blueprint("brauknecht_api", __name__)
@@ -66,10 +68,25 @@ def brauknecht():
     operation = data.get("operation", "chat")
     if operation not in ("chat", "summary"):
         return {"error": "Ungültige Aufrufart."}, 400
+    rag_enabled = data.get("rag_enabled", True)
+    if type(rag_enabled) is not bool:
+        return {"error": "rag_enabled muss true oder false sein."}, 400
+    hits = []
     try:
-        transmitted_messages = [*configured_messages(operation, data.get("role_id")), *validated_messages]
+        if (operation == "chat" and rag_enabled and
+                db.session.scalar(db.select(SystemMessage.id).where(
+                    SystemMessage.step == "chat", SystemMessage.source == "retrieved_recipes",
+                    SystemMessage.enabled.is_(True)).limit(1))):
+            hits = search(validated_messages[-1]["content"])
+        context = "\n\n".join(
+            f"[Rezept {hit['recipe_id']}, Version {hit['version']}]\n{hit['text']}"
+            for hit in hits
+        )
+        transmitted_messages = [*configured_messages(operation, data.get("role_id"), context), *validated_messages]
     except ValueError as exc:
         return {"error": str(exc)}, 400
+    except (requests.RequestException, KeyError) as exc:
+        return {"error": f"Rezeptsuche nicht erreichbar: {exc}. Im Chat kann RAG vorübergehend deaktiviert werden."}, 503
 
     controller = BrauknechtController(
         transmitted_messages,
@@ -127,6 +144,7 @@ def brauknecht():
         }, 502
 
     def generate():
+        yield sse({"matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits]}, event="rag")
         yield sse(controller.client.last_payload, event="request")
 
         yield from controller.generate(upstream)

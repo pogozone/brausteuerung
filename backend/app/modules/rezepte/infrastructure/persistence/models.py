@@ -294,3 +294,11 @@ class RecipeSampling(db.Model):
     profile: Mapped[str] = mapped_column(String(20), primary_key=True)
     temperature: Mapped[str] = mapped_column(String(3), nullable=False)
     top_p: Mapped[str] = mapped_column(String(3), nullable=False)
+
+
+class RecipeIndexJob(db.Model):
+    """Hält den Indexstand einer Rezeptversion transaktional fest."""
+    __tablename__ = 'recipe_index_jobs'
+    version_id: Mapped[int] = mapped_column(ForeignKey('recipe_versions.id'), primary_key=True)
+    revision: Mapped[int] = mapped_column(nullable=False, default=1)
+    processed_revision: Mapped[int] = mapped_column(nullable=False, default=0)

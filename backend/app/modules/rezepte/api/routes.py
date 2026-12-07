@@ -11,6 +11,7 @@ from backend.app.modules.rezepte.infrastructure.persistence.models import (
     RecipeIngredient,
     RecipeVersion,
 )
+from .rag import rag_api
 from .sampling import sampling_api
 from .system_messages import system_messages_api
 from .role_system import role_system_api
@@ -26,6 +27,7 @@ rezepte_api = Blueprint(
     __name__,
     url_prefix="/api/v1/rezepte",
 )
+rezepte_api.register_blueprint(rag_api)
 rezepte_api.register_blueprint(role_system_api)
 rezepte_api.register_blueprint(sampling_api)
 rezepte_api.register_blueprint(system_messages_api)
@@ -141,6 +143,9 @@ def add_recipe():
     version.steps.extend(steps)
     try:
         db.session.add(recipe)
+        from ..application.rag import queue
+        db.session.flush()
+        queue(version)
         db.session.commit()
     except IntegrityError:
         db.session.rollback()

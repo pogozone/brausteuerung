@@ -5,7 +5,7 @@ from backend.database import db
 
 system_messages_api = Blueprint("system_messages_api", __name__, url_prefix="/admin/system-messages")
 STEPS = ("chat", "summary", "conversion")
-SOURCES = ("text", "selected_role")
+SOURCES = ("text", "selected_role", "retrieved_recipes")
 
 
 class SystemMessage(db.Model):
@@ -42,10 +42,10 @@ def validate(data):
     if type(data.get("enabled")) is not bool:
         raise ValueError("Aktiv muss true oder false sein.")
     return {"step": step, "source": source, "title": title.strip(), "position": position,
-            "content": content.strip() if source == "text" else "", "enabled": data["enabled"]}
+            "content": content.strip() if source != "selected_role" else "", "enabled": data["enabled"]}
 
 
-def configured_messages(step, role_id=None):
+def configured_messages(step, role_id=None, rag_context=None):
     """Erzeugt exakt die aktivierten Systemnachrichten in gespeicherter Reihenfolge."""
     if step not in STEPS:
         raise ValueError("Unbekannter KI-Schritt.")
@@ -55,6 +55,9 @@ def configured_messages(step, role_id=None):
         if row.source == "selected_role":
             from .role_system import selected_role
             result.append(selected_role(role_id))
+        elif row.source == "retrieved_recipes":
+            if rag_context:
+                result.append({"role": "system", "content": row.content + "\n\n" + rag_context})
         else:
             result.append({"role": "system", "content": row.content})
     return result
