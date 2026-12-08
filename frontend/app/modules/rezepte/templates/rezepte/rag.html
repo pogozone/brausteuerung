@@ -3,12 +3,14 @@
 {% block content %}
 <section class="mx-auto max-w-5xl space-y-5">
 
-  <p>Rezeptversionen werden in SQL gespeichert. Ein separater Indexprozess schreibt Embeddings nach Qdrant. Der Chat zeigt die gefundenen Quellen und hängt sie über die konfigurierbare Systemnachricht an.</p>
+  <p>Rezeptversionen und Brauanlagen werden in SQL gespeichert. Ein separater Indexprozess schreibt Embeddings nach Qdrant. Im Chat werden passende Quellen über die jeweilige aktivierte Systemnachricht als Kontext ergänzt.</p>
   <p>Versionen: {{ status.versions }} · Vorgemerkt: {{ status.queued }} · Ausstehend: {{ status.pending }} · Noch nicht vorgemerkt: {{ status.missing }}</p>
-  <form method="post"><input type="hidden" name="action" value="enqueue"><button class="rounded bg-emerald-700 px-4 py-2 text-white">Fehlende Versionen vormerken (bis 500)</button></form>
-  <p>Indexprozess: <code>python -m backend.index_recipes --backfill --watch</code></p>
+  <p>Brauanlagen: {{ status.hardware_systems }} · Vorgemerkt: {{ status.hardware_queued }} · Ausstehend: {{ status.hardware_pending }} · Noch nicht vorgemerkt: {{ status.hardware_missing }}</p>
+  <form method="post"><button class="rounded bg-emerald-700 px-4 py-2 text-white">Fehlende Rezepte und Anlagen vormerken (je bis 500)</button></form>
+  <p>Indexprozess: <code>py.exe .\start_rag.py</code> (läuft fortlaufend und übernimmt neue Änderungen)</p>
   <form method="post" class="space-y-2"><label class="block">Testsuche<input name="query" value="{{ query or '' }}" required class="block w-full rounded border p-2"></label><button class="rounded bg-emerald-700 px-4 py-2 text-white">Suchen</button></form>
   {% if error %}<p role="alert" class="text-red-700">{{ error }}</p>{% endif %}
-  {% if result %}<ol class="space-y-3">{% for hit in result %}<li class="rounded border p-3"><a class="text-emerald-700 underline" href="{{ url_for('rezepte.detail', recipe_id=hit.recipe_id) }}">{{ hit.name }} · Version {{ hit.version }}</a> ({{ hit.score }})<pre class="mt-2 whitespace-pre-wrap text-xs">{{ hit.text }}</pre></li>{% endfor %}</ol>{% endif %}
+  {% if result %}<h2 class="text-lg font-semibold">Ähnliche Rezepte</h2><ol class="space-y-3">{% for hit in result %}<li class="rounded border p-3"><a class="text-emerald-700 underline" href="{{ url_for('rezepte.detail', recipe_id=hit.recipe_id) }}">{{ hit.name }} · Version {{ hit.version }}</a> ({{ hit.score }})<pre class="mt-2 whitespace-pre-wrap text-xs">{{ hit.text }}</pre></li>{% endfor %}</ol>{% endif %}
+  {% if hardware_result %}<h2 class="text-lg font-semibold">Passende Brauanlagen und Equipment</h2><ol class="space-y-3">{% for hit in hardware_result %}<li class="rounded border p-3">{{ hit.name }} ({{ hit.score }})<pre class="mt-2 whitespace-pre-wrap text-xs">{{ hit.text }}</pre></li>{% endfor %}</ol>{% endif %}
 </section>
 {% endblock %}

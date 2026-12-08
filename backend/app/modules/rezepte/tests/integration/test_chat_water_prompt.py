@@ -18,10 +18,12 @@ def test_system_messages_follow_admin_settings(monkeypatch):
             {"step": "chat", "position": 20, "title": "Wasser", "source": "text", "content": "Hauptguss und Nachguss vorschlagen", "enabled": True},
             {"step": "chat", "position": 10, "title": "Rolle", "source": "selected_role", "content": "", "enabled": True},
             {"step": "chat", "position": 30, "title": "Aus", "source": "text", "content": "Nicht senden", "enabled": False},
+            {"step": "chat", "position": 40, "title": "Equipment", "source": "retrieved_hardware", "content": "Anlagenkontext", "enabled": True},
             {"step": "conversion", "position": 10, "title": "Umwandlung", "source": "text", "content": "Nur JSON", "enabled": True},
         ):
             assert client.post("/api/v1/rezepte/admin/system-messages", json=item).status_code == 201
         assert [message["content"] for message in configured_messages("chat")] == ["Braumeister", "Hauptguss und Nachguss vorschlagen"]
+        assert configured_messages("chat", hardware_context="[Brauanlage Test]\n10 l Kessel")[-1]["content"] == "Anlagenkontext\n\n[Brauanlage Test]\n10 l Kessel"
         assert [message["content"] for message in configured_messages("conversion")] == ["Nur JSON"]
         assert configured_messages("summary") == []
         row = db.session.scalar(db.select(SystemMessage).where(SystemMessage.title == "Wasser"))

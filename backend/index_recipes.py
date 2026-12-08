@@ -6,7 +6,8 @@ from dotenv import load_dotenv
 from backend.app import create_app
 from backend.database import db
 from backend.app.modules.rezepte.infrastructure.persistence.models import RecipeVersion, RecipeIndexJob
-from backend.app.modules.rezepte.application.rag import index_batch
+from backend.app.modules.hardware.infrastructure.persistence.models import BrewingSystem, HardwareIndexJob
+from backend.app.modules.rezepte.application.rag import index_batch, hardware_index_batch
 
 
 def backfill():
@@ -24,6 +25,28 @@ def backfill():
         last_id = ids[-1]
 
 
+def backfill_hardware():
+    """Trägt bisher nicht vorgemerkte Brauanlagen in die Hardware-Warteschlange ein."""
+    last_id = 0
+    while True:
+        ids = db.session.scalars(
+            db.select(BrewingSystem.id).where(BrewingSystem.id > last_id)
+            .order_by(BrewingSystem.id).limit(500)
+        ).all()
+        if not ids:
+            return
+        existing = set(db.session.scalars(
+            db.select(HardwareIndexJob.system_id)
+            .where(HardwareIndexJob.system_id.in_(ids))
+        ).all())
+        db.session.add_all(
+            HardwareIndexJob(system_id=system_id, revision=1, processed_revision=0)
+            for system_id in ids if system_id not in existing
+        )
+        db.session.commit()
+        last_id = ids[-1]
+
+
 def main():
     """Indexiert ausstehende Versionen und wartet optional auf neue Einträge."""
     parser = argparse.ArgumentParser()
@@ -34,11 +57,16 @@ def main():
     with create_app().app_context():
         if args.backfill:
             backfill()
+            backfill_hardware()
         while True:
             try:
-                count = index_batch()
-                if count:
-                    print(f'{count} Rezeptversionen indexiert.', flush=True)
+                recipe_count = index_batch()
+                hardware_count = hardware_index_batch()
+                count = recipe_count + hardware_count
+                if recipe_count:
+                    print(f'{recipe_count} Rezeptversionen indexiert.', flush=True)
+                if hardware_count:
+                    print(f'{hardware_count} Brauanlagen indexiert.', flush=True)
             except Exception as error:
                 db.session.rollback()
                 print(f'Indexierung fehlgeschlagen: {error}', flush=True)

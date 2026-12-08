@@ -39,24 +39,30 @@ def main():
             ) from error
 
     print(
-        'Vorhandene Rezepte indexieren; danach neue Änderungen laufend übernehmen. '
+        'Vorhandene Rezepte und Brauanlagen indexieren; danach neue Änderungen laufend übernehmen. '
         'Beenden mit Strg+C.',
         flush=True,
     )
 
-    from backend.index_recipes import backfill, index_batch
+    from backend.index_recipes import backfill, backfill_hardware, index_batch
+    from backend.app.modules.rezepte.application.rag import hardware_index_batch
     from backend.app import create_app
     from backend.database import db
     import time
 
     with create_app().app_context():
         backfill()
+        backfill_hardware()
         try:
             while True:
                 try:
-                    count = index_batch()
-                    if count:
-                        print(f'{count} Rezeptversionen indexiert.', flush=True)
+                    recipe_count = index_batch()
+                    hardware_count = hardware_index_batch()
+                    count = recipe_count + hardware_count
+                    if recipe_count:
+                        print(f'{recipe_count} Rezeptversionen indexiert.', flush=True)
+                    if hardware_count:
+                        print(f'{hardware_count} Brauanlagen indexiert.', flush=True)
                 except Exception as error:
                     db.session.rollback()
                     print(

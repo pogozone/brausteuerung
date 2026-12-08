@@ -2,7 +2,10 @@
 from flask import Blueprint, request
 from backend.database import db
 from ..infrastructure.persistence.models import RecipeIndexJob, RecipeVersion
-from ..application.rag import search
+from backend.app.modules.hardware.infrastructure.persistence.models import (
+    BrewingSystem, HardwareIndexJob,
+)
+from ..application.rag import search, search_hardware
 
 rag_api = Blueprint('rag_api', __name__, url_prefix='/rag')
 
@@ -14,7 +17,15 @@ def status():
     pending = db.session.scalar(db.select(db.func.count()).select_from(RecipeIndexJob)
                                 .where(RecipeIndexJob.revision > RecipeIndexJob.processed_revision))
     versions = db.session.scalar(db.select(db.func.count()).select_from(RecipeVersion))
-    return {'versions': versions, 'queued': jobs, 'pending': pending, 'missing': versions - jobs}
+    systems = db.session.scalar(db.select(db.func.count()).select_from(BrewingSystem))
+    hardware_jobs = db.session.scalar(db.select(db.func.count()).select_from(HardwareIndexJob))
+    hardware_pending = db.session.scalar(db.select(db.func.count()).select_from(HardwareIndexJob)
+                                         .where(HardwareIndexJob.revision > HardwareIndexJob.processed_revision))
+    return {
+        'versions': versions, 'queued': jobs, 'pending': pending, 'missing': versions - jobs,
+        'hardware_systems': systems, 'hardware_queued': hardware_jobs,
+        'hardware_pending': hardware_pending, 'hardware_missing': max(0, systems - hardware_jobs),
+    }
 
 
 @rag_api.post('/search')
@@ -25,7 +36,7 @@ def test_search():
     if not isinstance(query, str) or not query.strip():
         return {'error': 'Suchtext fehlt.'}, 400
     try:
-        return {'matches': search(query.strip())}
+        return {'matches': search(query.strip()), 'hardware_matches': search_hardware(query.strip())}
     except Exception as error:
         return {'error': f'Rezeptsuche fehlgeschlagen: {error}'}, 503
 
@@ -37,5 +48,14 @@ def enqueue():
                              .where(RecipeIndexJob.version_id.is_(None))
                              .order_by(RecipeVersion.id).limit(500)).all()
     db.session.add_all(RecipeIndexJob(version_id=version_id, revision=1, processed_revision=0) for version_id in ids)
+    system_ids = db.session.scalars(db.select(BrewingSystem.id).outerjoin(
+        HardwareIndexJob, BrewingSystem.id == HardwareIndexJob.system_id)
+                                    .where(HardwareIndexJob.system_id.is_(None))
+                                    .order_by(BrewingSystem.id).limit(500)).all()
+    db.session.add_all(HardwareIndexJob(system_id=system_id, revision=1, processed_revision=0)
+                       for system_id in system_ids)
     db.session.commit()
-    return {'queued': len(ids), 'more': len(ids) == 500}
+    return {
+        'queued': len(ids), 'more': len(ids) == 500,
+        'hardware_queued': len(system_ids), 'hardware_more': len(system_ids) == 500,
+    }

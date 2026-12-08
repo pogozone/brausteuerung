@@ -5,7 +5,17 @@ from backend.database import db
 
 system_messages_api = Blueprint("system_messages_api", __name__, url_prefix="/admin/system-messages")
 STEPS = ("chat", "summary", "conversion")
-SOURCES = ("text", "selected_role", "retrieved_recipes")
+SOURCES = ("text", "selected_role", "retrieved_recipes", "retrieved_hardware")
+HARDWARE_CONTEXT_INSTRUCTIONS = (
+    "Beantworte Fragen zum Hardwareinventar anhand des vollständigen Bestands und "
+    "des Gesprächskontexts. Wenn eine passende Anlage vorhanden ist, beginne klar "
+    "mit Ja und nenne ihren Namen. Wenn keine entsprechende Anlage im vollständigen "
+    "Bestand vorhanden ist, beginne klar mit Nein. Bei einer Rezeptoptimierung nenne "
+    "die passende Anlage und sage direkt, dass du das Rezept dafür optimieren kannst. "
+    "Behaupte nicht, du hättest keine Hardwareinformationen erhalten. Wenn technische "
+    "Angaben für einen sicheren Vergleich fehlen, benenne genau diese Unsicherheit, "
+    "statt eine Eignung zu erfinden."
+)
 
 
 class SystemMessage(db.Model):
@@ -45,12 +55,13 @@ def validate(data):
             "content": content.strip() if source != "selected_role" else "", "enabled": data["enabled"]}
 
 
-def configured_messages(step, role_id=None, rag_context=None):
+def configured_messages(step, role_id=None, rag_context=None, hardware_context=None):
     """Erzeugt exakt die aktivierten Systemnachrichten in gespeicherter Reihenfolge."""
     if step not in STEPS:
         raise ValueError("Unbekannter KI-Schritt.")
     rows = db.session.scalars(db.select(SystemMessage).where(SystemMessage.step == step, SystemMessage.enabled.is_(True)).order_by(SystemMessage.position, SystemMessage.id)).all()
     result = []
+    hardware_context_added = False
     for row in rows:
         if row.source == "selected_role":
             from .role_system import selected_role
@@ -58,8 +69,27 @@ def configured_messages(step, role_id=None, rag_context=None):
         elif row.source == "retrieved_recipes":
             if rag_context:
                 result.append({"role": "system", "content": row.content + "\n\n" + rag_context})
+        elif row.source == "retrieved_hardware":
+            if hardware_context:
+                result.append({
+                    "role": "system",
+                    "content": "\n\n".join(
+                        part for part in (
+                            row.content, HARDWARE_CONTEXT_INSTRUCTIONS, hardware_context
+                        ) if part
+                    ),
+                })
+                hardware_context_added = True
         else:
             result.append({"role": "system", "content": row.content})
+    if hardware_context and not hardware_context_added:
+        result.append({
+            "role": "system",
+            "content": "\n\n".join((
+                HARDWARE_CONTEXT_INSTRUCTIONS,
+                hardware_context,
+            )),
+        })
     return result
 
 

@@ -102,3 +102,11 @@ class EquipmentProfile(db.Model):
     trub_loss_l = db.Column(db.Numeric(10, 3))
     mash_loss_l = db.Column(db.Numeric(10, 3))
     system = db.relationship("BrewingSystem", back_populates="equipment_profile")
+
+
+class HardwareIndexJob(db.Model):
+    """Hält den Indexstand einer Brauanlage transaktional fest."""
+    __tablename__ = "hardware_index_jobs"
+    system_id = db.Column(db.Integer, primary_key=True)
+    revision = db.Column(db.Integer, nullable=False, default=1)
+    processed_revision = db.Column(db.Integer, nullable=False, default=0)

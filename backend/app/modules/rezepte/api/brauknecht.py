@@ -13,7 +13,7 @@ from ..application.brauknecht_controller import (
 )
 from .system_messages import SystemMessage, configured_messages
 from backend.database import db
-from ..application.rag import search
+from ..application.rag import hardware_inventory_context, search, search_hardware
 
 
 brauknecht_api = Blueprint("brauknecht_api", __name__)
@@ -71,22 +71,43 @@ def brauknecht():
     rag_enabled = data.get("rag_enabled", True)
     if type(rag_enabled) is not bool:
         return {"error": "rag_enabled muss true oder false sein."}, 400
-    hits = []
+    hits, hardware_hits = [], []
+    sources = set()
     try:
-        if (operation == "chat" and rag_enabled and
-                db.session.scalar(db.select(SystemMessage.id).where(
-                    SystemMessage.step == "chat", SystemMessage.source == "retrieved_recipes",
-                    SystemMessage.enabled.is_(True)).limit(1))):
-            hits = search(validated_messages[-1]["content"])
-        context = "\n\n".join(
+        search_context = "\n".join(
+            f"{message['role']}: {message['content']}"
+            for message in validated_messages[-8:]
+        )[-8000:]
+        if operation == "chat" and rag_enabled:
+            sources = set(db.session.scalars(db.select(SystemMessage.source).where(
+                SystemMessage.step == "chat", SystemMessage.enabled.is_(True),
+                SystemMessage.source.in_(("retrieved_recipes", "retrieved_hardware")),
+            )).all())
+            if "retrieved_recipes" in sources:
+                hits = search(search_context)
+            if "retrieved_hardware" in sources:
+                hardware_hits = search_hardware(search_context)
+        recipe_context = "\n\n".join(
             f"[Rezept {hit['recipe_id']}, Version {hit['version']}]\n{hit['text']}"
             for hit in hits
         )
-        transmitted_messages = [*configured_messages(operation, data.get("role_id"), context), *validated_messages]
+        hardware_context = "\n\n".join(
+            f"[Brauanlage {hit['name']}]\n{hit['text']}"
+            for hit in hardware_hits
+        )
+        if operation == "chat" and rag_enabled:
+            inventory_context = hardware_inventory_context()
+            hardware_context = "\n\n".join(
+                part for part in (inventory_context, hardware_context) if part
+            )
+        transmitted_messages = [
+            *configured_messages(operation, data.get("role_id"), recipe_context, hardware_context),
+            *validated_messages,
+        ]
     except ValueError as exc:
         return {"error": str(exc)}, 400
     except (requests.RequestException, KeyError) as exc:
-        return {"error": f"Rezeptsuche nicht erreichbar: {exc}. Im Chat kann RAG vorübergehend deaktiviert werden."}, 503
+        return {"error": f"Kontextsuche nicht erreichbar: {exc}. Im Chat kann RAG vorübergehend deaktiviert werden."}, 503
 
     controller = BrauknechtController(
         transmitted_messages,
@@ -144,7 +165,10 @@ def brauknecht():
         }, 502
 
     def generate():
-        yield sse({"matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits]}, event="rag")
+        yield sse({
+            "matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits],
+            "hardware_matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hardware_hits],
+        }, event="rag")
         yield sse(controller.client.last_payload, event="request")
 
         yield from controller.generate(upstream)

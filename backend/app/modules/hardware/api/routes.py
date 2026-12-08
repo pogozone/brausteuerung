@@ -13,6 +13,7 @@ from PIL import Image, UnidentifiedImageError
 from pypdf import PdfReader
 from backend.database import db
 from ..infrastructure.persistence.models import BrewingSystem, BrewingSystemAddress, HardwareComponent, HardwareDocument, ComponentImage, EquipmentProfile
+from backend.app.modules.rezepte.application.rag import queue_hardware
 from ..application.component_images import png_bytes, generate_image, candidates, preview_sources
 from ..application.research import research
 from ..application.unicode_text import readable
@@ -151,6 +152,8 @@ def save(item, data, component=False):
         db.session.add(item)
         if picture is not None:
             written, old = attach_image(item, picture, data.get("image_origin", "Upload"), data.get("image_source"))
+        db.session.flush()
+        queue_hardware(item.system_id if component else item.id)
         db.session.commit()
         if old:
             (document_dir() / old).unlink(missing_ok=True)
@@ -269,6 +272,7 @@ def upload_document(system_id):
                            filename=readable(Path(upload.filename).name[:255]), mime_type=allowed[suffix])
     try:
         db.session.add(doc)
+        queue_hardware(system_id)
         db.session.commit()
     except SQLAlchemyError:
         db.session.rollback()

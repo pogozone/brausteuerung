@@ -455,7 +455,11 @@
                 },
                 (result) => {
                     const matches = result.matches || [];
-                    ragMatches.append(document.createTextNode(matches.length ? "Ähnliche Rezepte: " : "Keine ähnlichen Rezepte gefunden."));
+                    const hardwareMatches = result.hardware_matches || [];
+                    if (!matches.length && !hardwareMatches.length) {
+                        ragMatches.append(document.createTextNode("Keine passenden Rezepte oder Brauanlagen gefunden."));
+                    }
+                    if (matches.length) ragMatches.append(document.createTextNode("Ähnliche Rezepte: "));
                     matches.forEach((hit, index) => {
                         if (index) ragMatches.append(document.createTextNode(", "));
                         const link = document.createElement("a");
@@ -464,6 +468,14 @@
                         link.textContent = `${hit.name} (Version ${hit.version}, Trefferwert ${hit.score})`;
                         ragMatches.append(link);
                     });
+                    if (hardwareMatches.length) {
+                        if (matches.length) ragMatches.append(document.createTextNode(" · "));
+                        ragMatches.append(document.createTextNode("Passende Brauanlagen: "));
+                        hardwareMatches.forEach((hit, index) => {
+                            if (index) ragMatches.append(document.createTextNode(", "));
+                            ragMatches.append(document.createTextNode(`${hit.name} (Trefferwert ${hit.score})`));
+                        });
+                    }
                 }
             );
 
