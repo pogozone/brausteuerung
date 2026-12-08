@@ -92,6 +92,10 @@ Umsatzsteuer, Wechselkursgebühren und Aufladegebühren sind nicht enthalten.
 Verbrauch wird ab Installation erfasst. Alte Chats können nicht exakt nachberechnet
 werden. Bei abgebrochenen Streams kann die abschließende Usage fehlen; diese Lücke
 wird angezeigt. Nach einem harten Prozessabbruch kann ein Eintrag `pending` bleiben.
+Die Liste der letzten Aufrufe zeigt für erfolgreiche Aufrufe `none` als Fehlertyp
+und `unversioned`, wenn kein Prompt-Version-Tag konfiguriert wurde. Historische
+Einträge ohne Request-ID erhalten eine lokale Kennung `legacy-<Datensatz-ID>`;
+ihre unbekannte Laufzeit wird als „nicht erfasst“ angezeigt und nicht geschätzt.
 Fehlende OpenRouter-Werte werden bei bekannter Generation-ID über
 `GET /api/v1/generation` nachgefragt. Bei verzögerter Verfügbarkeit erfolgt
 eine weitere Nachprüfung 15 Sekunden später im Hintergrund; beim Öffnen der

@@ -334,6 +334,42 @@ class AnalyticsTests(unittest.TestCase):
             self.assertEqual(response.status_code, 502)
             self.assertIn('role="alert"', response.text)
 
+    def test_dashboard_records_all_call_metadata(self):
+        """Liefert neue Metadaten vollständig und alte NULL-Werte verständlich aus."""
+        with patch.dict(os.environ, {"APP_ENV": "test", "AI_PROMPT_VERSION": ""}):
+            with patch("backend.app.core.ai_http.requests.post",
+                       return_value=FakeResponse(body=usage_chunk())):
+                post_ai("https://provider.test", provider="openrouter", module="test",
+                        operation="dashboard", json={"model": "test"})
+            with patch("backend.app.core.ai_http.requests.post",
+                       return_value=FakeResponse(status=503)):
+                with self.assertRaises(requests.HTTPError):
+                    post_ai("https://provider.test", provider="openrouter", module="test",
+                            operation="failed", json={"model": "test"})
+
+        db.session.add(AIUsage(module="test", operation="legacy", provider="openrouter",
+                               model="test", status="success"))
+        db.session.commit()
+        recent = self.client.get("/api/v1/auswertungen/dashboard").json["recent"]
+        current = next(item for item in recent if item["feature"] == "test/dashboard")
+        failed = next(item for item in recent if item["feature"] == "test/failed")
+        legacy = next(item for item in recent if item["feature"] == "test/legacy")
+
+        self.assertRegex(current["request_id"], r"^[0-9a-f]{32}$")
+        self.assertEqual(current["environment"], "test")
+        self.assertEqual(current["prompt_version"], "unversioned")
+        self.assertEqual(current["error_type"], "none")
+        self.assertEqual(current["attempts"], 1)
+        self.assertIsInstance(current["latency_ms"], int)
+        self.assertEqual(failed["error_type"], "HTTPError")
+        self.assertIsInstance(failed["latency_ms"], int)
+        self.assertTrue(legacy["request_id"].startswith("legacy-"))
+        self.assertEqual(legacy["environment"], "unbekannt")
+        self.assertEqual(legacy["prompt_version"], "unversioned")
+        self.assertEqual(legacy["error_type"], "none")
+        self.assertEqual(legacy["attempts"], 1)
+        self.assertIsNone(legacy["latency_ms"])
+
 
     def test_openrouter_explicit_usage_request(self):
         """Fordert Usage auch bei OpenRouter-kompatiblen Anbietern ausdrücklich an."""

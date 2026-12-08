@@ -16,10 +16,10 @@ class AIEvent:
         self.finished = False
         self.usage_id = None
         self.environment = os.getenv('APP_ENV') or os.getenv('FLASK_ENV') or 'local'
-        self.prompt_version = prompt_version or os.getenv('AI_PROMPT_VERSION') or None
+        self.prompt_version = prompt_version or os.getenv('AI_PROMPT_VERSION') or 'unversioned'
         self.fields = dict(request_id=self.id, feature=f'{module}/{operation}',
                            environment=self.environment, model=model or 'unbekannt',
-                           prompt_version=self.prompt_version or 'unversioned',
+                           prompt_version=self.prompt_version,
                            kind=kind, provider=provider or 'unbekannt')
         self._emit(logging.INFO, 'started')
 
@@ -62,7 +62,7 @@ class AIEvent:
                 with Session(db.engine) as session:
                     session.execute(db.update(AIUsage).where(AIUsage.id == self.usage_id).values(
                         status=state, latency_ms=details['duration_ms'],
-                        error_type=error_type, http_status=status_code))
+                        error_type=details['error_type'], http_status=status_code))
                     session.commit()
                     row = session.get(AIUsage, self.usage_id)
                     details.update(input_tokens=row.input_tokens, output_tokens=row.output_tokens,
