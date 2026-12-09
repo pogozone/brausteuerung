@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}KI-Monitoring · Statistik · Brausteuerung{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-7xl space-y-8">
+  {% if error %}<p role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{{ error }}</p>{% endif %}
+  <p class="text-sm text-slate-600">
+    Zeitstempel und Kalenderfenster verwenden UTC. Kalenderwochen laufen von Montag
+    00:00 UTC bis zum folgenden Montag (exklusiv). Kosten werden exakt als USD-Decimal
+    verglichen. Unbekannte Kosten gelten nicht als null:
+    {{ snapshot.get("missing_costs", "") }}
+  </p>
+
+  <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white p-5"
+           aria-labelledby="alerts-title">
+    <h2 id="alerts-title" class="mb-4 text-xl font-semibold">Warnungen</h2>
+    <table class="w-full min-w-[65rem] text-left text-sm">
+      <thead class="bg-slate-100"><tr>
+        {% for label in ['Zeit (UTC)', 'Feature', 'Messwert / Grenzwert', 'Zeitraum (UTC)', 'Status', 'Bezug'] %}
+        <th scope="col" class="p-3">{{ label }}</th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+      {% for alert in alerts %}
+        <tr id="warning-{{ alert.id }}" class="border-t border-slate-200">
+          <td class="whitespace-nowrap p-3">{{ alert.triggered_at|de_datetime }}</td>
+          <td class="p-3">{{ alert.feature_label }}</td>
+          <td class="p-3">
+            {{ alert.metric_label }}:
+            {% if not alert.measurement_complete %}mindestens {% endif %}
+            {{ alert.value|de_number(alert.unit) }} {{ alert.unit }};
+            Grenzwert: {{ alert.threshold_value|de_number(alert.unit) }} {{ alert.unit }}
+          </td>
+          <td class="whitespace-nowrap p-3">
+            {{ alert.period_start|de_datetime }} – {{ alert.period_end|de_datetime }}
+          </td>
+          <td class="p-3">
+            {{ {'acknowledged': 'Quittiert', 'resolved': 'Entschärft',
+                'incomplete': 'Messung unvollständig'}.get(alert.status, 'Aktiv') }}
+          </td>
+          <td class="p-3">
+            {% if alert.trace_id %}
+              <a class="text-emerald-700 underline"
+                 href="{{ url_for('auswertungen.trace_detail', trace_id=alert.trace_id) }}">Trace</a>
+            {% else %}
+              <a class="text-emerald-700 underline"
+                 href="{{ url_for('auswertungen.request_detail', request_id=alert.request_id or alert.usage_id) }}">
+                KI-Anfrage {{ alert.request_id or alert.usage_id }}
+              </a>
+            {% endif %}
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="p-5 text-slate-500">Für diese Browsersitzung liegen noch keine Warnungen vor.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="space-y-4" aria-labelledby="thresholds-title">
+    <h2 id="thresholds-title" class="text-xl font-semibold">Grenzwerte</h2>
+    {% for threshold in thresholds %}
+    <details class="rounded-xl border border-slate-200 bg-white p-5">
+      <summary class="cursor-pointer font-medium">
+        {{ threshold.name }} · {{ threshold.value|de_number(threshold.unit) }} {{ threshold.unit }}
+        · {{ threshold.feature or 'global' }} · {{ threshold.window }}
+        · {{ 'aktiv' if threshold.enabled else 'inaktiv' }}
+      </summary>
+      {% set item = threshold %}
+      {% include "auswertungen/components/threshold_form.html" %}
+    </details>
+    {% endfor %}
+    <details class="rounded-xl border border-slate-200 bg-white p-5">
+      <summary class="cursor-pointer font-medium">Grenzwert hinzufügen</summary>
+      {% set item = none %}
+      {% include "auswertungen/components/threshold_form.html" %}
+    </details>
+  </section>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('auswertungen.static', filename='js/monitoring.js') }}" defer></script>
+{% endblock %}

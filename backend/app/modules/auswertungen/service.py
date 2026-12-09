@@ -105,6 +105,40 @@ def usage(arguments):
             "groups": group_count, "limit": limit, "offset": offset}
 
 
+def usage_detail(request_key):
+    """Returns safe metadata for one AI request, without prompts or response text."""
+    row = db.session.scalar(db.select(AIUsage).where(AIUsage.call_id == request_key))
+    if row is None:
+        row = db.session.scalar(
+            db.select(AIUsage).where(AIUsage.request_id == request_key)
+        )
+    if row is None and request_key.isdecimal():
+        row = db.session.get(AIUsage, int(request_key))
+    if row is None:
+        return None
+    return {
+        "request_id": row.call_id or row.request_id or f"legacy-{row.id}",
+        "created_at": row.created_at.isoformat() + "Z",
+        "feature": f"{row.module}/{row.operation}",
+        "provider": row.provider,
+        "model": row.model,
+        "prompt_version": row.prompt_version or "unversioned",
+        "status": row.status,
+        "error_type": row.error_type,
+        "attempts": row.attempts,
+        "latency_ms": row.latency_ms,
+        "input_tokens": row.input_tokens,
+        "output_tokens": row.output_tokens,
+        "total_tokens": row.total_tokens,
+        "cost_usd": (
+            str(row.cost_original)
+            if row.currency == "USD" and row.cost_original is not None
+            else None
+        ),
+        "trace_id": row.trace_id,
+    }
+
+
 def dashboard(hours=24):
     """Liefert aktuelle KI-Kennzahlen und die letzten Aufrufe ohne Promptdaten."""
     from datetime import timedelta

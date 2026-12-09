@@ -1,13 +1,15 @@
 """Kleiner HTTP-Client für das Hardware-Backend."""
 import requests
 from flask import current_app
+from frontend.app.monitoring_session import monitoring_headers
 
 
 def call(method, path, payload=None):
     """Leitet eine Anfrage weiter und gibt JSON samt HTTP-Status zurück."""
     try:
         response = requests.request(method, current_app.config["BACKEND_API_URL"] + "/hardware" + path,
-                                    json=payload, timeout=240 if path == "/generate-component-image" else 60)
+                                    json=payload, headers=monitoring_headers(),
+                                    timeout=240 if path == "/generate-component-image" else 60)
     except requests.RequestException as exc:
         return {"error": f"Hardware-Backend nicht erreichbar: {exc}"}, 502
     try:

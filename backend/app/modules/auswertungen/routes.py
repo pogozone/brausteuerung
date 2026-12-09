@@ -1,9 +1,18 @@
 """Stellt Auswertungen bereit und stößt fehlende Verbrauchsdaten automatisch an."""
 from flask import Blueprint, request
-from .service import overview, usage, dashboard, trace_detail, trace_list
+from .service import overview, usage, usage_detail, dashboard, trace_detail, trace_list
 from .auto_repair import schedule
 from .recording import number
+from .recording import monitoring_session_id
 from backend.app.core.ai_config import exchange_rate, has_provider_key
+from .monitoring import (
+    MonitorValidationError,
+    acknowledge_alert,
+    list_alerts,
+    list_thresholds,
+    save_threshold,
+    snapshot,
+)
 
 blueprint = Blueprint("auswertungen_api", __name__, url_prefix="/api/v1/auswertungen")
 
@@ -27,6 +36,12 @@ def get_usage():
         return result
     except ValueError as error:
         return {"error": str(error)}, 400
+
+
+@blueprint.get("/usage/<path:request_key>")
+def get_usage_detail(request_key):
+    result = usage_detail(request_key)
+    return (result, 200) if result else ({"error": "KI-Anfrage nicht gefunden."}, 404)
 
 
 @blueprint.get("/dashboard")
@@ -56,3 +71,36 @@ def get_trace(trace_id):
     """Returns a trace and its ordered spans."""
     result = trace_detail(trace_id)
     return (result, 200) if result else ({"error": "Trace nicht gefunden."}, 404)
+
+
+@blueprint.get("/monitoring")
+def get_monitoring():
+    return snapshot(monitoring_session_id())
+
+
+@blueprint.get("/monitoring/alerts/pending")
+def get_pending_monitoring_alerts():
+    return {"items": list_alerts(monitoring_session_id(), active_only=True)}
+
+
+@blueprint.post("/monitoring/alerts/<int:alert_id>/ack")
+def acknowledge_monitoring_alert(alert_id):
+    if not acknowledge_alert(alert_id, monitoring_session_id()):
+        return {"error": "Warnung nicht gefunden oder nicht für diese Sitzung freigegeben."}, 404
+    return {"acknowledged": True}
+
+
+@blueprint.get("/monitoring/thresholds")
+def get_monitoring_thresholds():
+    return {"items": list_thresholds()}
+
+
+@blueprint.post("/monitoring/thresholds")
+def save_monitoring_threshold():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return {"error": "Ein JSON-Objekt wird erwartet."}, 400
+    try:
+        return {"item": save_threshold(data)}
+    except MonitorValidationError as error:
+        return {"error": str(error), "fields": error.fields}, 400

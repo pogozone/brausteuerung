@@ -1,7 +1,35 @@
 """Lädt Auswertungsdaten ausschließlich über die Backend-API."""
+from urllib.parse import quote
+
 import requests
 from flask import current_app, render_template, request
 from . import blueprint
+from frontend.app.monitoring_session import monitoring_headers
+
+
+def _monitoring_request(method, path, *, payload=None):
+    try:
+        with requests.request(
+            method,
+            current_app.config["BACKEND_API_URL"].rstrip("/") + path,
+            json=payload,
+            headers=monitoring_headers(),
+            timeout=(5, 15),
+        ) as response:
+            try:
+                body = response.json()
+            except ValueError:
+                current_app.logger.error(
+                    "KI-Monitoring-API lieferte HTTP %s ohne JSON.",
+                    response.status_code,
+                )
+                return {"error": "Die Monitoring-API lieferte keine gültigen JSON-Daten."}, 502
+            if not isinstance(body, dict):
+                return {"error": "Die Monitoring-API lieferte ein ungültiges Datenformat."}, 502
+            return body, response.status_code
+    except requests.RequestException:
+        current_app.logger.exception("KI-Monitoring-API nicht erreichbar.")
+        return {"error": "Die Monitoring-API ist nicht erreichbar."}, 502
 
 
 @blueprint.get("/")
@@ -74,6 +102,74 @@ def trace_detail(trace_id):
         item["depth"] = parent_depth.get(item.get("parent_span_id"), -1) + 1
         parent_depth[item["span_id"]] = item["depth"]
     return render_template("auswertungen/trace_detail.html", result=result, error=None)
+
+
+@blueprint.get("/requests/<path:request_id>")
+def request_detail(request_id):
+    """Shows safe metadata for a request without exposing prompt or response text."""
+    try:
+        with requests.get(
+            current_app.config["BACKEND_API_URL"].rstrip("/")
+            + f"/auswertungen/usage/{quote(request_id, safe='')}",
+            timeout=(5, 15),
+        ) as response:
+            if response.status_code == 404:
+                return render_template(
+                    "auswertungen/request_detail.html", item=None,
+                    error="KI-Anfrage nicht gefunden.",
+                ), 404
+            response.raise_for_status()
+            item = response.json()
+    except (requests.RequestException, ValueError):
+        return render_template(
+            "auswertungen/request_detail.html", item=None,
+            error="Die Anfrage-API ist nicht erreichbar.",
+        ), 502
+    return render_template(
+        "auswertungen/request_detail.html", item=item, error=None,
+    )
+
+
+@blueprint.get("/monitoring/")
+def monitoring_page():
+    body, status = _monitoring_request("GET", "/auswertungen/monitoring")
+    if status >= 400:
+        return render_template(
+            "auswertungen/monitoring.html",
+            thresholds=[], alerts=[], snapshot={}, error=body.get("error"),
+        ), status
+    return render_template(
+        "auswertungen/monitoring.html",
+        thresholds=body.get("thresholds", []),
+        alerts=body.get("alerts", []),
+        snapshot=body,
+        error=None,
+    )
+
+
+@blueprint.get("/monitoring/pending")
+def monitoring_pending():
+    body, status = _monitoring_request(
+        "GET", "/auswertungen/monitoring/alerts/pending"
+    )
+    return body, status
+
+
+@blueprint.post("/monitoring/alerts/<int:alert_id>/ack")
+def monitoring_alert_ack(alert_id):
+    body, status = _monitoring_request(
+        "POST", f"/auswertungen/monitoring/alerts/{alert_id}/ack"
+    )
+    return body, status
+
+
+@blueprint.post("/monitoring/thresholds")
+def monitoring_threshold_save():
+    body, status = _monitoring_request(
+        "POST", "/auswertungen/monitoring/thresholds",
+        payload=request.get_json(silent=True),
+    )
+    return body, status
 
 
 @blueprint.get("/berichte/")

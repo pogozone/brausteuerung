@@ -21,6 +21,7 @@ def repair(limit=100):
         rate = None
     key_available = has_provider_key("openrouter")
     changed, unresolved, no_id, no_rate, unavailable = 0, 0, 0, 0, 0
+    changed_ids = []
     with Session(db.engine) as session:
         rows = session.scalars(db.select(AIUsage).where(AIUsage.operation != 'generation', db.or_(
             AIUsage.total_tokens.is_(None), AIUsage.cost_original.is_(None),
@@ -62,11 +63,16 @@ def repair(limit=100):
             if updates:
                 session.execute(db.update(AIUsage).where(AIUsage.id == row.id).values(**updates))
                 changed += 1
+                changed_ids.append(row.id)
             else:
                 unresolved += 1
                 if row.cost_eur is None and (not cost or currency == "USD") and not applied_rate:
                     no_rate += 1
         session.commit()
+    if changed_ids:
+        from backend.app.modules.auswertungen.monitoring import evaluate_usage
+        for usage_id in changed_ids:
+            evaluate_usage(usage_id)
     return {"checked": len(rows), "changed": changed, "unchanged": unresolved,
             "without_request_id_or_key": no_id, "without_exchange_rate": no_rate,
             "provider_unavailable": unavailable}

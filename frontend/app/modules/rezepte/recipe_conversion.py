@@ -1,6 +1,7 @@
 import requests
 from flask import current_app, request
 from flask.views import MethodView
+from frontend.app.monitoring_session import monitoring_headers
 
 
 class RecipeConversionView(MethodView):
@@ -20,6 +21,7 @@ class RecipeConversionView(MethodView):
             response = requests.post(
                 url,
                 json={"summary": summary.strip(), "conversation_id": data.get("conversation_id"), "role_id": data.get("role_id")},
+                headers=monitoring_headers(),
                 timeout=(10, 180),
             )
         except requests.RequestException:

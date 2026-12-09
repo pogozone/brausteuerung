@@ -5,6 +5,10 @@ import requests
 
 from backend.database import db
 from backend.app.modules.auswertungen.models import AITrace, AITraceSpan, AIUsage
+from backend.app.modules.auswertungen.monitoring import (
+    list_alerts,
+    save_threshold,
+)
 from backend.app.core import tracing
 from backend.app.core.ai_http import request_ai
 from backend.app.modules.rezepte.application import rag
@@ -47,7 +51,7 @@ def _configure_embedding(monkeypatch):
     monkeypatch.setenv("EMBEDDING_MODEL", "test-embedding-model")
 
 
-def _send_chat(client, monkeypatch, response_factory):
+def _send_chat(client, monkeypatch, response_factory, *, headers=None):
     monkeypatch.setenv("AI_OPENROUTER_CHAT_URL", "https://provider.test/chat")
     monkeypatch.setattr(
         requests, "post",
@@ -56,15 +60,26 @@ def _send_chat(client, monkeypatch, response_factory):
     return client.post("/api/v1/rezepte/brauknecht", json={
         "messages": [{"role": "user", "content": "Wie braue ich ein Pils?"}],
         "rag_enabled": False,
-    })
+    }, headers=headers)
 
 
 def test_chat_success_trace_and_single_usage_row(client, app, monkeypatch, response_factory):
-    response = _send_chat(client, monkeypatch, response_factory)
+    session_id = "1" * 32
+    save_threshold({
+        "metric": "attempts", "value": "1",
+        "feature": "rezepte/chat", "window": "request",
+    })
+    response = _send_chat(
+        client, monkeypatch, response_factory,
+        headers={"X-AI-Monitor-Session": session_id},
+    )
     assert response.status_code == 200 and b"Antwort" in response.data
     usages = db.session.scalars(db.select(AIUsage)).all()
     assert len(usages) == 1
     assert usages[0].status == "success" and usages[0].trace_id
+    assert usages[0].monitor_session_id == session_id
+    warnings = list_alerts(session_id)
+    assert len(warnings) == 1 and warnings[0]["request_id"] == usages[0].call_id
     trace, spans = _assert_complete_trace(usages[0].trace_id)
     assert trace.feature == "recipe_chat"
     assert any(item.name == "chat.response.process" for item in spans)
@@ -160,6 +175,10 @@ def test_chat_with_recipe_rag_uses_one_trace_for_embedding_and_chat(
 
 def test_embedding_failure_is_recorded_and_closes_all_spans(app, monkeypatch):
     _configure_embedding(monkeypatch)
+    save_threshold({
+        "metric": "attempts", "value": "2",
+        "feature": "rezepte/embedding", "window": "request",
+    })
     monkeypatch.setattr(requests, "post", lambda *args, **kwargs: (_ for _ in ()).throw(
         requests.Timeout("not persisted")
     ))
@@ -178,6 +197,9 @@ def test_embedding_failure_is_recorded_and_closes_all_spans(app, monkeypatch):
                for item in spans) == 2
     assert any(item.name == "rag.query_embedding" and item.status == "failed"
                for item in spans)
+    warnings = list_alerts("1" * 32)
+    assert len(warnings) == 1
+    assert warnings[0]["request_id"] == rows[-1].call_id
 
 
 def test_qdrant_failure_is_a_failed_child_span(app, monkeypatch, response_factory):
@@ -204,6 +226,10 @@ def test_qdrant_failure_is_a_failed_child_span(app, monkeypatch, response_factor
 
 def test_embedding_retry_records_each_provider_attempt(app, monkeypatch, response_factory):
     _configure_embedding(monkeypatch)
+    save_threshold({
+        "metric": "attempts", "value": "2",
+        "feature": "rezepte/embedding", "window": "request",
+    })
     calls = []
 
     def request(*args, **kwargs):
@@ -231,10 +257,17 @@ def test_embedding_retry_records_each_provider_attempt(app, monkeypatch, respons
     assert [item.status for item in spans if item.name == "ai.model_attempt"] == [
         "failed", "success"
     ]
+    warnings = list_alerts("1" * 32)
+    assert len(warnings) == 1
+    assert warnings[0]["request_id"] == rows[-1].call_id
 
 
 def test_stream_client_abort_finishes_trace_as_aborted(client, app, monkeypatch, response_factory):
     monkeypatch.setenv("AI_OPENROUTER_CHAT_URL", "https://provider.test/chat")
+    save_threshold({
+        "metric": "attempts", "value": "1",
+        "feature": "rezepte/chat", "window": "request",
+    })
     monkeypatch.setattr(requests, "post", lambda *args, **kwargs: _stream_response(response_factory))
     response = client.post("/api/v1/rezepte/brauknecht", json={
         "messages": [{"role": "user", "content": "Pils"}],
@@ -250,6 +283,9 @@ def test_stream_client_abort_finishes_trace_as_aborted(client, app, monkeypatch,
                for item in spans)
     assert any(item.name == "ai.model_attempt" and item.status == "aborted"
                for item in spans)
+    warnings = list_alerts("1" * 32)
+    assert len(warnings) == 1
+    assert warnings[0]["request_id"] == usage.call_id
 
 
 def test_recipe_indexing_has_an_independent_trace(

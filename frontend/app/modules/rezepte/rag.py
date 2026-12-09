@@ -2,6 +2,7 @@
 import requests
 from flask import current_app, render_template, request
 from . import blueprint
+from frontend.app.monitoring_session import monitoring_headers
 
 
 @blueprint.route('/admin/rag/', methods=['GET', 'POST'])
@@ -12,7 +13,10 @@ def rag_admin():
     try:
         if request.method == 'POST':
             action = 'search' if query else 'enqueue'
-            response = requests.post(url + '/' + action, json={'query': query} if query else {}, timeout=60)
+            response = requests.post(
+                url + '/' + action, json={'query': query} if query else {},
+                headers=monitoring_headers(), timeout=60,
+            )
             if response.ok and query:
                 body = response.json()
                 result = body.get('matches', [])

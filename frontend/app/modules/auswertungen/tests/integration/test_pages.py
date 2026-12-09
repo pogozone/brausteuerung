@@ -12,7 +12,7 @@ def test_usage_visible_through_frontend(front,http_backend,saved_recipe):
     db.session.commit()
     response=front.test_client().get("/auswertungen/berichte/")
     assert response.status_code==200
-    assert "150" in response.text and "0.002000 USD" in response.text and "0.001800 €" in response.text
+    assert "150" in response.text and "0,00 USD" in response.text and "0,00 €" in response.text
 
 
 def test_invalid_filter_visible(front,http_backend):

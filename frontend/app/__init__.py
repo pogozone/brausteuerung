@@ -3,6 +3,8 @@ from pathlib import Path
 
 from flask import Flask, redirect, url_for
 from .config import Config
+from .formatting import german_datetime, german_number
+from .monitoring_session import register_monitoring_session
 
 def create_app():
     app = Flask(__name__)
@@ -19,6 +21,9 @@ def create_app():
     app.config["BACKEND_API_URL"] = backend_api_url.rstrip("/")
 
     app.config.from_object(Config)
+    app.add_template_filter(german_datetime, "de_datetime")
+    app.add_template_filter(german_number, "de_number")
+    register_monitoring_session(app)
     from .modules.glossary import blueprint as glossary_blueprint
     app.register_blueprint(glossary_blueprint)
     from .modules.hardware import blueprint as hardware_blueprint

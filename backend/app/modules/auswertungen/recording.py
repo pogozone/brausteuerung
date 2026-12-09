@@ -32,6 +32,16 @@ def conversation_id():
         return None
 
 
+def monitoring_session_id():
+    """Reads only the opaque high-entropy browser token forwarded by the frontend."""
+    if not has_request_context():
+        return None
+    value = request.headers.get("X-AI-Monitor-Session", "")
+    return value if len(value) == 32 and all(
+        character in "0123456789abcdef" for character in value
+    ) else None
+
+
 class UsageRecorder:
     """Erfasst genau eine Anbieteranfrage samt abschließender Verbrauchsmeldung."""
 
@@ -48,7 +58,9 @@ class UsageRecorder:
         with Session(self.engine) as session:
             row = AIUsage(module=module, operation=operation, provider=provider,
                           model=model, conversation_id=conversation_id(),
-                          trace_id=current_trace_id(), status="pending")
+                          trace_id=current_trace_id(),
+                          monitor_session_id=monitoring_session_id(),
+                          status="pending")
             session.add(row)
             session.commit()
             self.id = row.id

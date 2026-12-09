@@ -3,7 +3,20 @@
   if (!root) return;
   const period = root.querySelector('[data-period]');
   const error = root.querySelector('[data-error]');
-  const format = value => value == null ? 'unbekannt' : Number(value).toLocaleString('de-DE', {maximumFractionDigits: 4});
+  const format = (value, unit = '') => value == null ? 'unbekannt' : Number(value).toLocaleString('de-DE', {
+    minimumFractionDigits: unit === 'USD' ? 2 : 0,
+    maximumFractionDigits: unit === 'USD' ? 2 : 0,
+  });
+  const dateTimeFormat = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23', timeZone: 'UTC',
+  });
+  const dateFormat = new Intl.DateTimeFormat('de-DE', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC',
+  });
+  const displayTimestamp = value => `${dateTimeFormat.format(new Date(value))} UTC`;
+  const displayDate = value => dateFormat.format(new Date(`${value}T00:00:00Z`));
   const cell = (row, value) => {
     const td = document.createElement('td');
     td.className = 'border-b border-slate-100 p-2 align-top';
@@ -51,19 +64,19 @@
       error.hidden = true;
       for (const [key, value] of Object.entries(data.totals)) {
         const node = root.querySelector(`[data-metric="${key}"]`);
-        if (node) node.textContent = format(value);
+        if (node) node.textContent = format(value, key === 'cost_usd' ? 'USD' : '');
       }
       rows('[data-features]', data.features, [
-        x => `${x.module} / ${x.operation}`, x => x.requests, x => x.failed, x => format(x.cost_usd),
+        x => `${x.module} / ${x.operation}`, x => x.requests, x => x.failed, x => format(x.cost_usd, 'USD'),
       ]);
       rows('[data-recent]', data.recent, [
-        x => new Date(x.time).toLocaleString('de-DE'), x => x.request_id,
+        x => displayTimestamp(x.time), x => x.request_id,
         x => x.trace_id ? {label: x.trace_id.slice(0, 8), href: root.dataset.tracePrefix + encodeURIComponent(x.trace_id)} : '–',
         x => x.feature,
         x => x.environment, x => x.model, x => x.prompt_version, x => x.status,
         x => x.error_type, x => x.attempts,
         x => x.latency_ms == null ? 'nicht erfasst' : x.latency_ms,
-        x => x.input_tokens, x => x.output_tokens, x => x.cost_usd,
+        x => x.input_tokens, x => x.output_tokens, x => format(x.cost_usd, 'USD'),
       ]);
       const trend = root.querySelector('[data-trend]');
       trend.replaceChildren();
@@ -72,14 +85,14 @@
         const line = document.createElement('div');
         const label = document.createElement('p');
         label.className = 'text-sm';
-        label.textContent = `${point.day}: ${point.requests} Anfragen · ${point.failed} Fehler`;
+        label.textContent = `${displayDate(point.day)}: ${point.requests} Anfragen · ${point.failed} Fehler`;
         const bar = document.createElement('div');
         bar.className = 'mt-1 h-3 rounded bg-emerald-700';
         bar.style.width = `${Math.max(1, point.requests / max * 100)}%`;
         line.append(label, bar); trend.append(line);
       }
       if (!data.trend.length) trend.textContent = 'Noch keine Aufrufe.';
-      root.querySelector('[data-updated]').textContent = new Date(data.generated_at).toLocaleString('de-DE');
+      root.querySelector('[data-updated]').textContent = displayTimestamp(data.generated_at);
     } catch (reason) {
       error.hidden = false;
       error.textContent = reason.message || 'Dashboard konnte nicht aktualisiert werden.';

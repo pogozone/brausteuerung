@@ -68,6 +68,11 @@
     {% include "components/busy.html" %}
     <script src="{{ url_for('static', filename='js/busy.js') }}"></script>
     <script src="{{ url_for('static', filename='js/form_errors.js') }}"></script>
+    <div data-ai-monitoring
+         data-pending-url="{{ url_for('auswertungen.monitoring_pending') }}"
+         data-ack-url-template="{{ url_for('auswertungen.monitoring_alert_ack', alert_id=999999999) }}"
+         data-page-url="{{ url_for('auswertungen.monitoring_page') }}"></div>
+    <script src="{{ url_for('static', filename='js/ai_monitoring.js') }}" defer></script>
 
     {% block scripts %}{% endblock %}
 

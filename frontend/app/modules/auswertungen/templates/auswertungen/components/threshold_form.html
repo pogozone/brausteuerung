@@ -1,0 +1,63 @@
+<form data-threshold-form class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% if item %}<input type="hidden" name="id" value="{{ item.id }}">{% endif %}
+  <label class="text-sm">Bezeichnung
+    <input name="name" maxlength="120" value="{{ item.name if item else '' }}"
+           class="mt-1 w-full rounded border border-slate-300 p-2">
+  </label>
+  <label class="text-sm">Messgröße
+    <select name="metric" required class="mt-1 w-full rounded border border-slate-300 p-2">
+      {% for value, label in [
+        ('attempts', 'Versuche pro Request'), ('latency_ms', 'Laufzeit pro Request (ms)'),
+        ('cost_per_request_usd', 'Kosten pro Request (USD)'),
+        ('input_tokens', 'Eingabe-Tokens pro Request'),
+        ('output_tokens', 'Ausgabe-Tokens pro Request'),
+        ('total_tokens_per_request', 'Gesamttokens pro Request'),
+        ('error_rate', 'Fehlerquote (%)'), ('p95_latency_ms', 'p95-Laufzeit (ms)'),
+        ('cost_usd', 'Kumulierte Kosten (USD)'), ('total_tokens', 'Kumulierte Tokens')
+      ] %}
+      <option value="{{ value }}" {% if item and item.metric == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="text-sm">Grenzwert (Auslösung bei ≥)
+    <input name="value" type="number" min="0" step="1" required
+           value="{{ item.value if item else '' }}"
+           class="mt-1 w-full rounded border border-slate-300 p-2">
+  </label>
+  <label class="text-sm">Feature (leer = global)
+    <input name="feature" maxlength="100" placeholder="z. B. rezepte/chat"
+           value="{{ item.feature or '' if item else '' }}"
+           class="mt-1 w-full rounded border border-slate-300 p-2">
+  </label>
+  <label class="text-sm">Zeitfenster
+    <select name="window" class="mt-1 w-full rounded border border-slate-300 p-2">
+      {% for value, label in [
+        ('request', 'Request (Warnungen je UTC-Stunde zusammengefasst)'),
+        ('rolling', 'Gleitendes UTC-Fenster'), ('hour', 'UTC-Kalenderstunde'),
+        ('day', 'UTC-Kalendertag'), ('week', 'UTC-Kalenderwoche'),
+        ('month', 'UTC-Kalendermonat')
+      ] %}
+      <option value="{{ value }}" {% if item and item.window == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="text-sm">UTC-Fensterlänge in Sekunden (nur Fehlerquote / p95)
+    <input name="window_seconds" type="number" min="60" max="604800" step="1"
+           value="{{ item.window_seconds if item and item.window == 'rolling' else '' }}"
+           class="mt-1 w-full rounded border border-slate-300 p-2">
+  </label>
+  <label class="text-sm">Mindestanzahl Requests (Fehlerquote / p95)
+    <input name="minimum_requests" type="number" min="1" max="1000000" step="1"
+           value="{{ item.minimum_requests if item else 1 }}"
+           class="mt-1 w-full rounded border border-slate-300 p-2">
+  </label>
+  <label class="flex items-center gap-2 text-sm">
+    <input name="enabled" type="checkbox" {% if not item or item.enabled %}checked{% endif %}>
+    Aktiv
+  </label>
+  <div class="sm:col-span-2 lg:col-span-3">
+    <button class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800" type="submit">
+      {{ 'Grenzwert speichern' if item else 'Grenzwert anlegen' }}
+    </button>
+  </div>
+</form>

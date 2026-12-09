@@ -3,6 +3,7 @@ import json
 import requests
 from flask import Response, current_app, request
 from flask.views import MethodView
+from frontend.app.monitoring_session import monitoring_headers
 
 
 class BrauknechtView(MethodView):
@@ -21,7 +22,7 @@ class BrauknechtView(MethodView):
             upstream = requests.post(
                 url,
                 json=data,
-                headers={"Accept": "text/event-stream"},
+                headers={"Accept": "text/event-stream", **monitoring_headers()},
                 stream=True,
                 timeout=(10, 150),
             )

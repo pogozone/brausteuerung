@@ -3,8 +3,11 @@ sections:
   - {id: dashboard, label: Dashboard, endpoint: auswertungen.index}
   - {id: reports, label: Auswertungen, endpoint: auswertungen.reports}
   - {id: traces, label: Traces, endpoint: auswertungen.traces}
+  - {id: monitoring, label: KI-Monitoring, endpoint: auswertungen.monitoring_page}
 routes:
   auswertungen.index: {section: dashboard, title: KI-Dashboard}
   auswertungen.reports: {section: reports, title: Verbrauch und Bestand}
   auswertungen.traces: {section: traces, title: KI-Traces}
   auswertungen.trace_detail: {section: traces, title: Trace-Details}
+  auswertungen.request_detail: {section: reports, title: KI-Anfrage}
+  auswertungen.monitoring_page: {section: monitoring, title: Grenzwerte und Warnungen}

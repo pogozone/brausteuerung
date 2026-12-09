@@ -88,6 +88,7 @@ class AIEvent:
             details['http_status'] = status_code
         if error_type is not None:
             details['error_type'] = error_type
+        usage_saved = False
         if self.usage_id is not None:
             try:
                 from backend.app.modules.auswertungen.models import AIUsage
@@ -101,8 +102,18 @@ class AIEvent:
                     row = session.get(AIUsage, self.usage_id)
                     details.update(input_tokens=row.input_tokens, output_tokens=row.output_tokens,
                                    cost_usd=(row.cost_original if row.currency == 'USD' else None))
+                    usage_saved = True
             except Exception:
                 logger.exception('KI-Metadaten konnten nicht gespeichert werden: request_id=%s', self.id)
+        if usage_saved:
+            try:
+                from backend.app.modules.auswertungen.monitoring import evaluate_usage
+                evaluate_usage(self.usage_id)
+            except Exception:
+                logger.exception(
+                    'KI-Monitoring konnte nicht ausgewertet werden: request_id=%s',
+                    self.id,
+                )
         self._emit(logging.INFO if state == 'success' else logging.WARNING,
                    state, **details)
 

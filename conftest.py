@@ -153,7 +153,8 @@ def http_backend(client, monkeypatch):
                 contents = stream.read() if hasattr(stream, "read") else stream
                 data[name] = (BytesIO(contents), filename, mime[0] if mime else "application/octet-stream")
         result = client.open(parsed.path, method=method, query_string=params,
-                             json=kwargs.get("json"), data=data)
+                             json=kwargs.get("json"), data=data,
+                             headers=kwargs.get("headers"))
         response = requests.Response()
         response.status_code = result.status_code
         response.headers.update(result.headers)

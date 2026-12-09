@@ -9,7 +9,7 @@
       <a class="text-emerald-700 underline" href="{{ url_for('auswertungen.traces') }}">← Alle Traces</a>
       <h1 class="text-2xl font-semibold">{{ trace.feature }}</h1>
       <p class="break-all font-mono text-sm">{{ trace.trace_id }}</p>
-      <p>{{ trace.started_at }} · {{ trace.status }} · {{ trace.duration_ms if trace.duration_ms is not none else 'offen' }} ms{% if trace.error_type %} · {{ trace.error_type }}{% endif %}</p>
+      <p>{{ trace.started_at|de_datetime }} · {{ trace.status }} · {{ trace.duration_ms if trace.duration_ms is not none else 'offen' }} ms{% if trace.error_type %} · {{ trace.error_type }}{% endif %}</p>
     </header>
     <section class="overflow-x-auto rounded-xl border border-slate-200 bg-white" aria-labelledby="spans-title">
       <h2 id="spans-title" class="p-4 text-xl font-semibold">Zeitliche Reihenfolge und Verschachtelung</h2>
@@ -19,7 +19,7 @@
           {% for item in result.spans %}
           <tr class="border-t border-slate-200">
             <th scope="row" class="p-3 font-medium"><span style="padding-left: {{ item.depth * 1.25 }}rem">{{ item.name }}</span></th>
-            <td class="whitespace-nowrap p-3">{{ item.started_at }}</td>
+            <td class="whitespace-nowrap p-3">{{ item.started_at|de_datetime }}</td>
             <td class="p-3">{{ item.status }}</td>
             <td class="p-3">{{ item.duration_ms if item.duration_ms is not none else 'offen' }} ms</td>
             <td class="max-w-xl break-words p-3">{{ item.error_type or '' }}{% if item.attributes %}<pre class="mt-1 whitespace-pre-wrap text-xs">{{ item.attributes | tojson }}</pre>{% endif %}</td>
@@ -34,7 +34,7 @@
         <thead class="bg-slate-100"><tr>{% for label in ['Call-ID', 'Modell', 'Prompt-Version', 'Versuche', 'Status', 'Tokens', 'USD'] %}<th class="p-3">{{ label }}</th>{% endfor %}</tr></thead>
         <tbody>{% for item in result.usage %}
           <tr class="border-t border-slate-200">
-            <td class="break-all p-3 font-mono text-xs">{{ item.call_id or '–' }}</td><td class="p-3">{{ item.model }}</td><td class="p-3">{{ item.prompt_version or 'unversioned' }}</td><td class="p-3">{{ item.attempts or '–' }}</td><td class="p-3">{{ item.status }}</td><td class="p-3">{{ item.input_tokens if item.input_tokens is not none else '–' }} / {{ item.output_tokens if item.output_tokens is not none else '–' }}</td><td class="p-3">{{ item.cost_usd or 'unbekannt' }}</td>
+            <td class="break-all p-3 font-mono text-xs">{{ item.call_id or '–' }}</td><td class="p-3">{{ item.model }}</td><td class="p-3">{{ item.prompt_version or 'unversioned' }}</td><td class="p-3">{{ item.attempts or '–' }}</td><td class="p-3">{{ item.status }}</td><td class="p-3">{{ item.input_tokens if item.input_tokens is not none else '–' }} / {{ item.output_tokens if item.output_tokens is not none else '–' }}</td><td class="p-3">{{ item.cost_usd|de_number('USD') if item.cost_usd is not none else 'unbekannt' }}</td>
           </tr>
         {% else %}<tr><td colspan="7" class="p-4 text-slate-500">Keine KI-Nutzungsdatensätze verknüpft.</td></tr>{% endfor %}</tbody>
       </table>

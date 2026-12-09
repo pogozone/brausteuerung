@@ -14,13 +14,13 @@
       <tbody>
       {% for item in items %}
         <tr class="border-t border-slate-200">
-          <td class="whitespace-nowrap p-3">{{ item.time }}</td>
+          <td class="whitespace-nowrap p-3">{{ item.time|de_datetime }}</td>
           <th scope="row" class="p-3 font-medium"><a class="text-emerald-700 underline" href="{{ url_for('auswertungen.trace_detail', trace_id=item.trace_id) }}">{{ item.feature }}</a></th>
           <td class="p-3">{{ item.status }}{% if item.error_type %} · {{ item.error_type }}{% endif %}</td>
           <td class="p-3">{{ item.duration_ms if item.duration_ms is not none else 'offen' }} ms</td>
           <td class="p-3">{{ item.model or '–' }}</td>
           <td class="p-3">{{ item.total_tokens if item.total_tokens is not none else 'unbekannt' }}</td>
-          <td class="p-3">{{ item.cost_usd if item.cost_usd is not none else 'unbekannt' }}</td>
+          <td class="p-3">{{ item.cost_usd|de_number('USD') if item.cost_usd is not none else 'unbekannt' }}</td>
         </tr>
       {% else %}
         <tr><td colspan="7" class="p-6 text-slate-500">Noch keine Traces erfasst.</td></tr>

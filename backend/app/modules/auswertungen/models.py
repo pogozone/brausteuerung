@@ -14,6 +14,7 @@ class AIUsage(db.Model):
     operation = db.Column(db.String(60), nullable=False)
     conversation_id = db.Column(db.String(36), index=True)
     trace_id = db.Column(db.String(32), index=True)
+    monitor_session_id = db.Column(db.String(32), index=True)
     provider = db.Column(db.String(40), nullable=False)
     model = db.Column(db.String(200), nullable=False)
     request_id = db.Column(db.String(200))  # Anbieter-ID für Verbrauchsnachfragen.
@@ -67,3 +68,72 @@ class AITraceSpan(db.Model):
     attributes = db.Column(db.JSON)
     call_id = db.Column(db.String(32), index=True)
     request_id = db.Column(db.String(200))
+
+
+class AIMonitorThreshold(db.Model):
+    """Ein einzeln aktivierbarer Grenzwert für KI-Nutzungsdaten."""
+    __tablename__ = "ai_monitor_thresholds"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "metric", "feature_key", "window", "window_seconds",
+            name="uq_ai_monitor_threshold_scope",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    metric = db.Column(db.String(40), nullable=False, index=True)
+    value = db.Column(db.Numeric(30, 12), nullable=False)
+    feature = db.Column(db.String(100), nullable=False, default="*")
+    feature_key = db.Column(db.String(32), nullable=False, default="*")
+    window = db.Column(db.String(20), nullable=False, default="request")
+    window_seconds = db.Column(db.Integer, nullable=False, default=0)
+    minimum_requests = db.Column(db.Integer, nullable=False, default=1)
+    enabled = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+
+
+class AIMonitorAlert(db.Model):
+    """Ein Warnungsobjekt pro Grenzwert, Feature und UTC-Zeitfenster."""
+    __tablename__ = "ai_monitor_alerts"
+    __table_args__ = (
+        db.UniqueConstraint(
+            "threshold_id", "feature_key", "window_key",
+            name="uq_ai_monitor_alert_window",
+        ),
+        db.Index("ix_ai_monitor_alert_triggered", "triggered_at"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    threshold_id = db.Column(
+        db.Integer, db.ForeignKey("ai_monitor_thresholds.id", ondelete="CASCADE"),
+        nullable=False, index=True,
+    )
+    feature = db.Column(db.String(100), nullable=False)
+    feature_key = db.Column(db.String(32), nullable=False)
+    window_key = db.Column(db.String(80), nullable=False)
+    period_start = db.Column(db.DateTime, nullable=False)
+    period_end = db.Column(db.DateTime, nullable=False)
+    value = db.Column(db.Numeric(30, 12), nullable=False)
+    threshold_value = db.Column(db.Numeric(30, 12), nullable=False)
+    unit = db.Column(db.String(24), nullable=False)
+    measurement_complete = db.Column(db.Boolean, nullable=False, default=True)
+    triggered_at = db.Column(db.DateTime, nullable=False)
+    updated_at = db.Column(db.DateTime, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="active")
+    usage_id = db.Column(db.Integer, db.ForeignKey("ai_usage.id", ondelete="SET NULL"))
+    request_id = db.Column(db.String(200))
+    trace_id = db.Column(db.String(32))
+
+
+class AIMonitorAlertRecipient(db.Model):
+    """Quittierung und Zustellung je zufälliger Browsersitzung."""
+    __tablename__ = "ai_monitor_alert_recipients"
+
+    alert_id = db.Column(
+        db.Integer, db.ForeignKey("ai_monitor_alerts.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    browser_session_id = db.Column(db.String(32), primary_key=True)
+    acknowledged_at = db.Column(db.DateTime)

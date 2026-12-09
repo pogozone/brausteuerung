@@ -30,7 +30,18 @@ Dateien mit ihren relativen Pfaden in das Projektverzeichnis entpacken.
    Bestehende Verbrauchsdatensätze bleiben unverändert und erhalten keinen
    rückwirkend erfundenen Trace.
 
-4. Für Eurobeträge in der vorhandenen `.env` ergänzen:
+4. Für KI-Monitoring-Grenzwerte, Warnungen und die Browser-Sitzungszuordnung
+   zusätzlich das idempotente Datenbankupdate ausführen:
+
+   ```powershell
+   python -m backend.update_ai_monitoring
+   ```
+
+   Es legt die Tabellen für Grenzwerte, Warnungsinstanzen und Quittierungen an
+   und ergänzt `ai_usage.monitor_session_id`. Bestehende Verbrauchsdaten bleiben
+   erhalten.
+
+5. Für Eurobeträge in der vorhandenen `.env` ergänzen:
 
    ```dotenv
    # EUR pro 1 USD. Eigenen Kurs eintragen; Beispielwert, kein aktueller Kurs!
@@ -41,14 +52,15 @@ Dateien mit ihren relativen Pfaden in das Projektverzeichnis entpacken.
    Der beim Start einer Anbieteranfrage verwendete Kurs wird gespeichert.
    Ein späterer Kurswechsel verändert historische Beträge nicht.
 
-5. Backend und Frontend wie bisher starten:
+6. Backend und Frontend wie bisher starten:
 
    ```powershell
    python -m flask --app backend.app:create_app run --debug --port 5001
    python -m flask --app frontend.app:create_app run --debug --port 5000
    ```
 
-6. Navigation **Statistik → Traces**, URL `http://127.0.0.1:5000/auswertungen/traces/`.
+7. Navigation **Statistik → KI-Monitoring**, URL
+   `http://127.0.0.1:5000/auswertungen/monitoring/`.
 
 Es sind keine zusätzlichen Python-Pakete erforderlich.
 
@@ -136,6 +148,60 @@ Aufruf nicht. Die Liste zeigt maximal 100 aktuelle Traces; ältere Datensätze
 bleiben in SQL erhalten. Ein Client-Abbruch schließt den Aktions-Trace mit
 `aborted`; nicht gestartete nachgelagerte Schritte werden nicht künstlich erzeugt.
 
+## KI-Monitoring
+
+Nach Abschluss eines KI-Aufrufs werden aktive Grenzwerte gegen den gespeicherten
+`ai_usage`-Datensatz geprüft. Retries zählen als einzelne Anbieteranfragen; für
+Anzahl der Versuche pro logischem Aufruf wird der bestehende `attempts`-Wert
+verwendet. Fehler beim Auswerten oder Speichern des Monitorings werden
+serverseitig protokolliert und beeinflussen die KI-Antwort nicht. Nachträglich
+ergänzte Token- und Kostendaten lösen eine erneute Auswertung aus.
+
+Geldbeträge werden als `Decimal`/SQL-`NUMERIC` in USD verglichen. Unbekannte
+Request-Kosten lösen keine Request-Kostenwarnung aus. Aggregierte Kosten zählen
+bekannte Beträge; wenn diese den Grenzwert bereits erreichen, kann eine Warnung
+mit Kennzeichnung „mindestens“ entstehen. Liegt die bekannte Summe darunter,
+wird bei fehlenden Kosten nicht gewarnt. Token-Aggregate verhalten sich analog.
+Tokenzahlen, Versuche und Millisekunden müssen als ganze Zahlen angegeben
+werden. Fehlerquoten und sämtliche Geldgrenzwerte akzeptieren höchstens 2
+Nachkommastellen; gespeicherte Kostenmessungen behalten ihre volle Decimal-
+Präzision. Der Alarm löst jeweils bei Messwert ≥ Grenzwert aus.
+In Statistik- und Monitoring-Ansichten werden Geldbeträge und Prozentwerte mit
+zwei Nachkommastellen, Zählwerte und Millisekunden ohne Nachkommastellen
+angezeigt. Geld wird deutsch gruppiert (z. B. `1.234,56 USD`); fehlende Kosten
+bleiben „unbekannt“. Zeitstempel erscheinen einheitlich als
+`TT.MM.JJJJ, HH:mm:ss UTC`. Diese reine Anzeigeformatierung verändert weder
+gespeicherte Messwerte noch Grenzwertvergleiche; API-Dezimalwerte bleiben
+maschinenlesbar mit Dezimalpunkt.
+
+Alle Zeitfenster verwenden naive UTC-Zeitstempel in SQL und UTC bei der
+Auswertung. Kalenderstunden, -tage und -monate beginnen am jeweiligen UTC-
+Kalenderanfang; Kalenderwochen laufen Montag 00:00 UTC bis zum nächsten Montag
+exklusiv. Fehlerquote und p95 verwenden gleitende Fenster von 60 bis 604.800
+Sekunden und brauchen die konfigurierbare Mindestzahl an Requests. Request-
+Warnungen werden pro Grenzwert, Feature und UTC-Stunde zusammengefasst, um
+wiederholte Modale zu vermeiden; der aktuelle Messwert und Request-Bezug dieser
+Warnung werden aktualisiert.
+
+Das Frontend erzeugt eine zufällige 128-Bit-Kennung in einem HttpOnly-,
+SameSite-Lax-Cookie und fragt offene Warnungen alle fünf Sekunden ab. Mehrere
+Warnungen werden geordnet in einer Modal-Warteschlange gezeigt. Quittieren
+schließt nur das Modal für diese Browsersitzung; die Warnung bleibt dauerhaft
+auf der Seite **Statistik → KI-Monitoring** sichtbar. Wird eine vollständig
+bekannte, korrigierte Aggregatsumme wieder unterschwellig, wird die Warnung als
+„Entschärft“ markiert statt gelöscht. Unvollständige Summen werden nicht als
+entschärft gewertet; wird eine zuvor entschärfte Messung wieder unvollständig,
+bleibt die Warnung mit diesem Status sichtbar, aber löst ohne bestätigte
+Grenzwertüberschreitung kein Modal aus. Warnungen aus Hintergrundaufrufen ohne
+Browserkennung erhalten einen globalen Empfänger und werden allen abfragenden
+Browser-Sitzungen zugestellt.
+
+Die Anwendung hat derzeit kein angemeldetes Benutzer- oder Rollenmodell.
+Grenzwerte und vorhandene Statistikdaten sind daher nicht rollenbasiert
+abgeschirmt; die Warnungszustellung ist nur auf Browser-Sitzungsebene begrenzt.
+Die Session-Kennung ist keine Authentifizierung und darf nicht als solche
+verwendet werden.
+
 ## API
 
 ```text
@@ -148,6 +214,12 @@ GET /api/v1/auswertungen/usage?from=2026-11-01&to=2026-12-01
 GET /api/v1/auswertungen/usage?conversation_id=<UUID>
 GET /api/v1/auswertungen/traces
 GET /api/v1/auswertungen/traces/<trace_id>
+GET /api/v1/auswertungen/usage/<call_id>
+GET /api/v1/auswertungen/monitoring
+GET /api/v1/auswertungen/monitoring/alerts/pending
+POST /api/v1/auswertungen/monitoring/alerts/<alert_id>/ack
+GET /api/v1/auswertungen/monitoring/thresholds
+POST /api/v1/auswertungen/monitoring/thresholds
 ```
 
 Weitere Parameter: `provider`, `model`, `module`, `limit` (1–500, Standard 100),
@@ -168,12 +240,15 @@ unabhängig von der aktuellen Gruppenseite. Geld wird als Dezimalstring übertra
 
 ```powershell
 python -m unittest discover -s tests -p test_auswertungen.py -v
+python -m pytest --no-cov backend/app/modules/auswertungen/tests frontend/app/modules/auswertungen/tests -q
 ```
 
-22 Offline-Integrationstests gegen temporäres SQLite. Gemockte Netzwerkantworten,
-keine echten API-Anfragen und keine Anbietergebühren. Geprüft werden echte
-Flask-Routen, Frontend-Rendering und die bestehenden KI-Aufrufpfade.
-Kein Live-Anbietertest und kein MySQL-Lauf enthalten.
+Die Statistik- und Monitoring-Modultests verwenden temporäres SQLite und
+gemockte Anbieterantworten; sie erzeugen keine echten KI-Aufrufe oder
+Anbietergebühren. Sie prüfen unter anderem Flask-Routen, Frontend-Rendering,
+Grenzwertberechnung, verspätete Nutzungsdaten, parallele Warnungserzeugung,
+Retries und Streaming-Abbruch. Ein Live-Anbietertest und ein MySQL-Lauf sind
+nicht enthalten.
 
 ## Dokumentationsgrundlage
 

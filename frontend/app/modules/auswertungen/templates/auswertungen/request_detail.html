@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}KI-Anfrage · Statistik · Brausteuerung{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-4xl space-y-6">
+  {% if error %}
+  <p role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{{ error }}</p>
+  {% endif %}
+  {% if item %}
+  <section class="rounded-xl border border-slate-200 bg-white p-6">
+    <h2 class="mb-5 text-xl font-semibold">KI-Anfrage {{ item.request_id }}</h2>
+    <dl class="grid gap-4 sm:grid-cols-2">
+      {% for label, value in [
+        ('Zeitpunkt', item.created_at|de_datetime), ('Feature', item.feature),
+        ('Status', item.status), ('Fehlerart', item.error_type or 'Keine'),
+        ('Anbieter', item.provider), ('Modell', item.model),
+        ('Prompt-Version', item.prompt_version), ('Versuche', item.attempts),
+        ('Laufzeit', item.latency_ms ~ ' ms' if item.latency_ms is not none else 'Unbekannt'),
+        ('Eingabe-Tokens', item.input_tokens if item.input_tokens is not none else 'Unbekannt'),
+        ('Ausgabe-Tokens', item.output_tokens if item.output_tokens is not none else 'Unbekannt'),
+        ('Gesamt-Tokens', item.total_tokens if item.total_tokens is not none else 'Unbekannt'),
+        ('Kosten', item.cost_usd|de_number('USD') ~ ' USD' if item.cost_usd is not none else 'Unbekannt')
+      ] %}
+      <div>
+        <dt class="text-sm text-slate-500">{{ label }}</dt>
+        <dd class="font-medium">{{ value }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% if item.trace_id %}
+    <a class="mt-6 inline-block text-emerald-700 underline"
+       href="{{ url_for('auswertungen.trace_detail', trace_id=item.trace_id) }}">
+      Zugehörigen Trace öffnen
+    </a>
+    {% endif %}
+  </section>
+  {% endif %}
+</section>
+{% endblock %}

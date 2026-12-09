@@ -2,7 +2,7 @@
 {% block title %}Auswertungen · Brausteuerung{% endblock %}
 {% block content %}
 {% macro value(number) %}{{ number if number is not none else 'unbekannt' }}{% endmacro %}
-{% macro money(number, currency='€') %}{% if number is not none %}{{ '%.6f'|format(number|float) }} {{ currency }}{% else %}unbekannt{% endif %}{% endmacro %}
+{% macro money(number, currency='€') %}{% if number is not none %}{{ number|de_number(currency) }} {{ currency }}{% else %}unbekannt{% endif %}{% endmacro %}
 <div class="mx-auto max-w-7xl space-y-8">
 
   {% if error %}<p role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">{{ error }}</p>{% endif %}
