@@ -12,6 +12,7 @@ from sqlalchemy.orm import selectinload
 
 from backend.app.core.ai_config import endpoint
 from backend.app.core.ai_http import request_ai
+from backend.app.core.tracing import Trace, span, traced_action
 from backend.database import db
 from ..infrastructure.persistence.models import RecipeIndexJob, RecipeVersion
 from backend.app.modules.hardware.infrastructure.persistence.models import (
@@ -56,29 +57,50 @@ def document(version):
 
 def embedding(text):
     """Erzeugt einen Vektor über die konfigurierte Embedding-API."""
-    response = request_ai(
-        'embedding',
-        module='rezepte',
-        operation='embedding',
-        payload={'input': text},
-        timeout=45,
-    )
-    return response.json()['data'][0]['embedding']
+    with span("rag.embedding", {"input_chars": len(text)}):
+        response = request_ai(
+            'embedding',
+            module='rezepte',
+            operation='embedding',
+            payload={'input': text},
+            timeout=45,
+        )
+        return response.json()['data'][0]['embedding']
 
 
 def qdrant(method, path, payload=None, collection=None):
     """Ruft Qdrant mit begrenzter Wartezeit und optionalem API-Schlüssel auf."""
     base, _, _ = settings(collection)
     key = os.getenv('QDRANT_API_KEY')
-    response = requests.request(
-        method,
-        base + path,
-        json=payload,
-        headers={'api-key': key} if key else {},
-        timeout=30,
-    )
-    response.raise_for_status()
-    return response.json()
+    with span("rag.qdrant", {
+        "method": method,
+        "collection": collection or os.getenv('RAG_COLLECTION', 'recipe_versions'),
+        "point_count": len((payload or {}).get("points", [])),
+    }):
+        response = requests.request(
+            method,
+            base + path,
+            json=payload,
+            headers={'api-key': key} if key else {},
+            timeout=30,
+        )
+        response.raise_for_status()
+        return response.json()
+
+
+def _run_index_job(feature, attributes, operation):
+    """Gives every background indexing job an independent durable trace."""
+    trace = Trace(feature, attributes)
+    try:
+        with trace.activate():
+            with trace.span(f"{feature}.job", attributes):
+                result = operation()
+    except Exception as error:
+        db.session.rollback()
+        trace.finish("failed", type(error).__name__)
+        raise
+    trace.finish("success")
+    return result
 
 
 def ensure_collection(dimension, collection=None):
@@ -132,105 +154,128 @@ def index_batch(limit=32):
         .limit(limit)
     ).all()
 
-    _, collection, _ = settings()
-
     for job in jobs:
         revision = job.revision
-        version = db.session.scalar(
-            db.select(RecipeVersion)
-            .options(
-                selectinload(RecipeVersion.recipe),
-                selectinload(RecipeVersion.ingredients),
-                selectinload(RecipeVersion.steps),
-            )
-            .where(RecipeVersion.id == job.version_id)
-        )
-
-        if version and not version.recipe.archived:
-            vector = embedding(document(version))
-            ensure_collection(len(vector))
-            qdrant(
-                'PUT',
-                f'/collections/{collection}/points?wait=true',
-                {
-                    'points': [{
-                        'id': version.id,
-                        'vector': vector,
-                        'payload': {
-                            'recipe_id': version.recipe_id,
-                            'version_number': version.version_number,
-                        },
-                    }],
-                },
-            )
-        else:
-            try:
-                qdrant(
-                    'POST',
-                    f'/collections/{collection}/points/delete?wait=true',
-                    {'points': [job.version_id]},
+        def process_recipe_job():
+            with span("index.recipe.configuration"):
+                _, collection, _ = settings()
+            with span("index.recipe.load_sql", {"version_ids": [job.version_id]}):
+                version = db.session.scalar(
+                    db.select(RecipeVersion)
+                    .options(
+                        selectinload(RecipeVersion.recipe),
+                        selectinload(RecipeVersion.ingredients),
+                        selectinload(RecipeVersion.steps),
+                    )
+                    .where(RecipeVersion.id == job.version_id)
                 )
-            except requests.HTTPError as error:
-                if error.response is None or error.response.status_code != 404:
-                    raise
+            if version and not version.recipe.archived:
+                with span("index.recipe.document", {"version_ids": [job.version_id]}):
+                    content = document(version)
+                with span("index.recipe.embedding", {"input_chars": len(content)}):
+                    vector = embedding(content)
+                ensure_collection(len(vector))
+                qdrant(
+                    'PUT',
+                    f'/collections/{collection}/points?wait=true',
+                    {
+                        'points': [{
+                            'id': version.id,
+                            'vector': vector,
+                            'payload': {
+                                'recipe_id': version.recipe_id,
+                                'version_number': version.version_number,
+                            },
+                        }],
+                    },
+                )
+            else:
+                try:
+                    qdrant(
+                        'POST',
+                        f'/collections/{collection}/points/delete?wait=true',
+                        {'points': [job.version_id]},
+                    )
+                except requests.HTTPError as error:
+                    if error.response is None or error.response.status_code != 404:
+                        raise
 
-        db.session.query(RecipeIndexJob).filter_by(
-            version_id=job.version_id,
-            revision=revision,
-        ).update(
-            {'processed_revision': revision},
-            synchronize_session=False,
-        )
-        db.session.commit()
+            with span("index.recipe.commit", {"version_ids": [job.version_id]}):
+                db.session.query(RecipeIndexJob).filter_by(
+                    version_id=job.version_id,
+                    revision=revision,
+                ).update(
+                    {'processed_revision': revision},
+                    synchronize_session=False,
+                )
+                db.session.commit()
+
+        _run_index_job("recipe_index", {
+            "version_ids": [job.version_id], "revision": revision,
+        }, process_recipe_job)
 
     return len(jobs)
 
 
 def search(text, limit=5):
     """Findet Vektortreffer und lädt aktuelle Rezeptdaten aus der SQL-Datenbank."""
-    vector = embedding(text[:8000])
-    ensure_collection(len(vector))
-    _, collection, _ = settings()
+    with traced_action("recipe_rag_search", {"query_length": len(text)}):
+        with span("rag.search.input", {"query_length": len(text)}):
+            query = text[:8000]
+        with span("rag.query_embedding", {"input_chars": len(query)}):
+            vector = embedding(query)
+        ensure_collection(len(vector))
+        _, collection, _ = settings()
+        raw_hits = qdrant(
+            'POST',
+            f'/collections/{collection}/points/query',
+            {
+                'query': vector,
+                'limit': limit * 2,
+                'with_payload': False,
+            },
+        )['result']['points']
+        with span("rag.qdrant.results", {
+            "hit_count": len(raw_hits),
+            "recipe_ids": [hit["id"] for hit in raw_hits],
+            "scores": [round(hit["score"], 6) for hit in raw_hits],
+        }):
+            hits = raw_hits
 
-    hits = qdrant(
-        'POST',
-        f'/collections/{collection}/points/query',
-        {
-            'query': vector,
-            'limit': limit * 2,
-            'with_payload': False,
-        },
-    )['result']['points']
+        ids = [hit['id'] for hit in hits]
+        with span("rag.recipe_versions.load_sql", {"version_ids": ids}):
+            versions = db.session.scalars(
+                db.select(RecipeVersion)
+                .options(
+                    selectinload(RecipeVersion.recipe),
+                    selectinload(RecipeVersion.ingredients),
+                    selectinload(RecipeVersion.steps),
+                )
+                .where(RecipeVersion.id.in_(ids))
+            ).all()
+            known = {
+                version.id: version
+                for version in versions
+                if not version.recipe.archived
+            }
 
-    ids = [hit['id'] for hit in hits]
-    versions = db.session.scalars(
-        db.select(RecipeVersion)
-        .options(
-            selectinload(RecipeVersion.recipe),
-            selectinload(RecipeVersion.ingredients),
-            selectinload(RecipeVersion.steps),
-        )
-        .where(RecipeVersion.id.in_(ids))
-    ).all()
-
-    known = {
-        version.id: version
-        for version in versions
-        if not version.recipe.archived
-    }
-
-    return [
-        {
-            'recipe_id': known[hit['id']].recipe_id,
-            'version_id': hit['id'],
-            'name': known[hit['id']].recipe.name,
-            'version': known[hit['id']].version_number,
-            'score': round(hit['score'], 3),
-            'text': document(known[hit['id']])[:6000],
-        }
-        for hit in hits
-        if hit['id'] in known
-    ][:limit]
+        with span("rag.recipe_versions.filter", {
+            "hit_count": len(hits), "filtered_count": len(known),
+            "version_ids": list(known),
+        }):
+            result = [
+                {
+                    'recipe_id': known[hit['id']].recipe_id,
+                    'version_id': hit['id'],
+                    'name': known[hit['id']].recipe.name,
+                    'version': known[hit['id']].version_number,
+                    'score': round(hit['score'], 3),
+                    'text': document(known[hit['id']])[:6000],
+                }
+                for hit in hits
+                if hit['id'] in known
+            ][:limit]
+        return result
 
 
 def hardware_collection():
@@ -358,74 +403,94 @@ def hardware_index_batch(limit=16):
 
     for job in jobs:
         revision = job.revision
-        system = db.session.scalar(
-            db.select(BrewingSystem)
-            .options(
-                selectinload(BrewingSystem.components),
-                selectinload(BrewingSystem.documents),
-                selectinload(BrewingSystem.equipment_profile),
-            )
-            .where(BrewingSystem.id == job.system_id)
-        )
-        point_id = str(uuid5(NAMESPACE_URL, f"brausteuerung:hardware:{job.system_id}"))
-        if system is None:
-            try:
-                qdrant("POST", f"/collections/{collection}/points/delete?wait=true",
-                       {"points": [point_id]}, collection=collection)
-            except requests.HTTPError as error:
-                if error.response is None or error.response.status_code != 404:
-                    raise
-        else:
-            text = hardware_document(system)
-            vector = embedding(text)
-            ensure_collection(len(vector), collection)
-            qdrant(
-                "PUT", f"/collections/{collection}/points?wait=true",
-                {"points": [{
-                    "id": point_id,
-                    "vector": vector,
-                    "payload": {
-                        "system_id": system.id,
-                        "name": system.name,
-                        "text": text,
-                    },
-                }]},
-                collection=collection,
-            )
+        def process_hardware_job():
+            with span("index.hardware.load_sql", {"version_ids": [job.system_id]}):
+                system = db.session.scalar(
+                    db.select(BrewingSystem)
+                    .options(
+                        selectinload(BrewingSystem.components),
+                        selectinload(BrewingSystem.documents),
+                        selectinload(BrewingSystem.equipment_profile),
+                    )
+                    .where(BrewingSystem.id == job.system_id)
+                )
+            point_id = str(uuid5(
+                NAMESPACE_URL, f"brausteuerung:hardware:{job.system_id}"
+            ))
+            if system is None:
+                try:
+                    qdrant("POST", f"/collections/{collection}/points/delete?wait=true",
+                           {"points": [point_id]}, collection=collection)
+                except requests.HTTPError as error:
+                    if error.response is None or error.response.status_code != 404:
+                        raise
+            else:
+                with span("index.hardware.document", {"version_ids": [job.system_id]}):
+                    content = hardware_document(system)
+                with span("index.hardware.embedding", {"input_chars": len(content)}):
+                    vector = embedding(content)
+                ensure_collection(len(vector), collection)
+                qdrant(
+                    "PUT", f"/collections/{collection}/points?wait=true",
+                    {"points": [{
+                        "id": point_id,
+                        "vector": vector,
+                        "payload": {
+                            "system_id": system.id,
+                            "name": system.name,
+                            "text": content,
+                        },
+                    }]},
+                    collection=collection,
+                )
 
-        db.session.query(HardwareIndexJob).filter_by(
-            system_id=job.system_id, revision=revision,
-        ).update({"processed_revision": revision}, synchronize_session=False)
-        db.session.commit()
+            with span("index.hardware.commit", {"version_ids": [job.system_id]}):
+                db.session.query(HardwareIndexJob).filter_by(
+                    system_id=job.system_id, revision=revision,
+                ).update({"processed_revision": revision}, synchronize_session=False)
+                db.session.commit()
+
+        _run_index_job("hardware_index", {
+            "version_ids": [job.system_id], "revision": revision,
+        }, process_hardware_job)
     return len(jobs)
 
 
 def search_hardware(text, limit=5):
     """Findet Anlagen mit ähnlichem Equipment- und Dokumentkontext."""
-    indexed = db.session.scalar(
-        db.select(HardwareIndexJob.system_id)
-        .where(
-            HardwareIndexJob.revision == HardwareIndexJob.processed_revision,
-            HardwareIndexJob.processed_revision > 0,
-        )
-        .limit(1)
-    )
-    if indexed is None:
-        return []
-    collection = hardware_collection()
-    vector = embedding(text[:8000])
-    ensure_collection(len(vector), collection)
-    hits = qdrant(
-        "POST", f"/collections/{collection}/points/query",
-        {"query": vector, "limit": limit, "with_payload": True},
-        collection=collection,
-    )["result"]["points"]
-    return [
-        {
-            "system_id": hit["payload"]["system_id"],
-            "name": hit["payload"]["name"],
-            "score": round(hit["score"], 3),
-            "text": hit["payload"]["text"],
-        }
-        for hit in hits if isinstance(hit.get("payload"), dict)
-    ]
+    with traced_action("hardware_rag_search", {"query_length": len(text)}):
+        with span("rag.hardware_indexed.load_sql"):
+            indexed = db.session.scalar(
+                db.select(HardwareIndexJob.system_id)
+                .where(
+                    HardwareIndexJob.revision == HardwareIndexJob.processed_revision,
+                    HardwareIndexJob.processed_revision > 0,
+                )
+                .limit(1)
+            )
+        if indexed is None:
+            return []
+        collection = hardware_collection()
+        with span("rag.query_embedding", {"input_chars": min(len(text), 8000)}):
+            vector = embedding(text[:8000])
+        ensure_collection(len(vector), collection)
+        hits = qdrant(
+            "POST", f"/collections/{collection}/points/query",
+            {"query": vector, "limit": limit, "with_payload": True},
+            collection=collection,
+        )["result"]["points"]
+        with span("rag.hardware_qdrant.results", {
+            "hit_count": len(hits),
+            "recipe_ids": [hit.get("payload", {}).get("system_id")
+                           for hit in hits if isinstance(hit.get("payload"), dict)],
+            "scores": [round(hit["score"], 6) for hit in hits],
+        }):
+            return [
+                {
+                    "system_id": hit["payload"]["system_id"],
+                    "name": hit["payload"]["name"],
+                    "score": round(hit["score"], 3),
+                    "text": hit["payload"]["text"],
+                }
+                for hit in hits if isinstance(hit.get("payload"), dict)
+            ]

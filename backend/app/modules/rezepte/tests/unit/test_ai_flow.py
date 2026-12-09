@@ -26,7 +26,7 @@ def test_sse_encoding():
 
 
 @pytest.mark.parametrize("provider,model,key", [("unknown","test","x"),("openrouter","","x"),("openrouter","test","")])
-def test_client_invalid_configuration(monkeypatch,provider,model,key):
+def test_client_invalid_configuration(app,monkeypatch,provider,model,key):
     monkeypatch.setenv("AI_PROVIDER",provider);monkeypatch.setenv("AI_MODEL",model)
     monkeypatch.setenv("OPEN_ROUTER_API_KEY",key)
     with pytest.raises(ValueError):BrauknechtClient().open_stream([])
@@ -69,20 +69,38 @@ def test_tool_round_limits_and_disabled_dispatch(schema_app,monkeypatch):
     assert b"error" in b"".join(controller.generate(Stream([tool_chunk(identifier=""),"[DONE]"])))
 
 
-def test_conversion_full_schema_path(schema_app,recipe_data,monkeypatch):
+def test_conversion_full_schema_path(app,recipe_data,monkeypatch):
     monkeypatch.setattr(RecipeConversion,"_collect_response",staticmethod(lambda messages:json.dumps(recipe_data)))
     assert RecipeConversion().convert("Zusammenfassung")["name"]==recipe_data["name"]
+    from backend.database import db
+    from backend.app.modules.auswertungen.models import AITrace, AITraceSpan
+    trace = db.session.scalar(db.select(AITrace).where(
+        AITrace.feature == "recipe_conversion"
+    ))
+    spans = db.session.scalars(db.select(AITraceSpan).where(
+        AITraceSpan.trace_id == trace.trace_id
+    )).all()
+    assert trace.status == "success"
+    assert all(item.ended_at is not None and item.trace_id == trace.trace_id
+               for item in spans)
+    span_ids = {item.span_id for item in spans}
+    assert all(item.parent_span_id is None or item.parent_span_id in span_ids
+               for item in spans)
+    assert {item.name for item in spans} >= {
+        "recipe_conversion.action", "recipe_conversion.schema.load",
+        "recipe_conversion.prompt.build", "recipe_conversion.response.validate",
+    }
 
 
 @pytest.mark.parametrize("text", ["not-json","[]",'{"error":"Unvollständig"}','{"name":"x","ingredients":"bad"}'])
-def test_conversion_rejects_bad_answers(schema_app,monkeypatch,text):
+def test_conversion_rejects_bad_answers(app,monkeypatch,text):
     monkeypatch.setattr(RecipeConversion,"_collect_response",staticmethod(lambda messages:text))
     with pytest.raises(ConversionError):RecipeConversion().convert("Zusammenfassung")
 
 
 @pytest.mark.parametrize("chunks", [[],["not-json"],[[]],[{"error":{"message":"bad"}}],
     [{"choices":[{"delta":{},"finish_reason":"length"}]},"[DONE]"]])
-def test_conversion_stream_errors(monkeypatch,chunks):
+def test_conversion_stream_errors(app,monkeypatch,chunks):
     stream=Stream(chunks)
     monkeypatch.setattr(BrauknechtClient,"open_stream",lambda *args,**kwargs:stream)
     with pytest.raises(ConversionError):RecipeConversion._collect_response([])

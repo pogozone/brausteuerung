@@ -1,6 +1,8 @@
+import os
 import requests
 from backend.app.core.ai_http import request_ai
 from backend.app.core.ai_config import endpoint
+from backend.app.core.tracing import span
 from .sampling import settings
 
 
@@ -28,8 +30,15 @@ class BrauknechtClient:
                              "stream_options": {"include_usage": True}}
         if target.provider == "openrouter":
             self.last_payload["usage"] = {"include": True}
-        response = request_ai("chat", module="rezepte", operation=operation,
-                              payload=payload, stream=True, timeout=(10, 120))
+        with span("chat.model_request.build", {
+            "model": target.model,
+            "message_count": len(messages),
+            "temperature": payload.get("temperature"),
+            "top_p": payload.get("top_p"),
+            "prompt_version": os.getenv("AI_PROMPT_VERSION") or "unversioned",
+        }):
+            response = request_ai("chat", module="rezepte", operation=operation,
+                                  payload=payload, stream=True, timeout=(10, 120))
 
         try:
             response.raise_for_status()

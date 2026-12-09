@@ -5,4 +5,7 @@
     <a href="{{ url_for('auswertungen.reports') }}"
        aria-current="{{ 'page' if request.endpoint == 'auswertungen.reports' else 'false' }}"
        class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Auswertungen</a>
+    <a href="{{ url_for('auswertungen.traces') }}"
+       aria-current="{{ 'page' if request.endpoint in ('auswertungen.traces', 'auswertungen.trace_detail') else 'false' }}"
+       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Traces</a>
 </nav>

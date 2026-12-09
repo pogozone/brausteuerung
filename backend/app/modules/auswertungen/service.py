@@ -5,7 +5,7 @@ from pathlib import Path
 from flask import current_app
 from sqlalchemy import func, case, extract
 from backend.database import db
-from .models import AIUsage
+from .models import AITrace, AITraceSpan, AIUsage
 from .registry import STATISTICS
 
 
@@ -153,5 +153,97 @@ def dashboard(hours=24):
             'latency_ms': row.latency_ms,
             'input_tokens': row.input_tokens, 'output_tokens': row.output_tokens,
             'cost_usd': str(row.cost_original) if row.currency == 'USD' and row.cost_original is not None else None,
+            'trace_id': row.trace_id,
         } for row in recent],
+    }
+
+
+def trace_list(limit=100, offset=0):
+    """Returns recent traces with rolled-up data from the canonical usage rows."""
+    traces = db.session.scalars(
+        db.select(AITrace)
+        .order_by(AITrace.started_at.desc(), AITrace.trace_id)
+        .offset(offset)
+        .limit(limit)
+    ).all()
+    ids = [row.trace_id for row in traces]
+    aggregates = {}
+    if ids:
+        rows = db.session.execute(db.select(
+            AIUsage.trace_id,
+            func.min(AIUsage.model).label("model"),
+            func.sum(AIUsage.input_tokens).label("input_tokens"),
+            func.sum(AIUsage.output_tokens).label("output_tokens"),
+            func.sum(AIUsage.total_tokens).label("total_tokens"),
+            func.sum(case(
+                (AIUsage.currency == "USD", AIUsage.cost_original), else_=None
+            )).label("cost_usd"),
+        ).where(AIUsage.trace_id.in_(ids)).group_by(AIUsage.trace_id)).mappings()
+        aggregates = {row["trace_id"]: serialized(dict(row)) for row in rows}
+
+    return [{
+        "trace_id": trace.trace_id,
+        "time": trace.started_at.isoformat() + "Z",
+        "feature": trace.feature,
+        "status": trace.status,
+        "duration_ms": trace.duration_ms,
+        "error_type": trace.error_type,
+        **aggregates.get(trace.trace_id, {}),
+    } for trace in traces]
+
+
+def trace_detail(trace_id):
+    """Returns one trace and its spans in chronological order."""
+    trace = db.session.get(AITrace, trace_id)
+    if trace is None:
+        return None
+    spans = db.session.scalars(
+        db.select(AITraceSpan)
+        .where(AITraceSpan.trace_id == trace_id)
+        .order_by(AITraceSpan.sequence, AITraceSpan.started_at)
+    ).all()
+    usages = db.session.scalars(
+        db.select(AIUsage)
+        .where(AIUsage.trace_id == trace_id)
+        .order_by(AIUsage.created_at, AIUsage.id)
+    ).all()
+    models = sorted({item.model for item in usages if item.model})
+    return {
+        "trace": {
+            "trace_id": trace.trace_id,
+            "feature": trace.feature,
+            "status": trace.status,
+            "started_at": trace.started_at.isoformat() + "Z",
+            "ended_at": trace.ended_at.isoformat() + "Z" if trace.ended_at else None,
+            "duration_ms": trace.duration_ms,
+            "error_type": trace.error_type,
+            "model": models[0] if len(models) == 1 else ", ".join(models) if models else None,
+            "attributes": trace.attributes or {},
+        },
+        "spans": [{
+            "span_id": item.span_id,
+            "parent_span_id": item.parent_span_id,
+            "name": item.name,
+            "started_at": item.started_at.isoformat() + "Z",
+            "ended_at": item.ended_at.isoformat() + "Z" if item.ended_at else None,
+            "duration_ms": item.duration_ms,
+            "status": item.status,
+            "error_type": item.error_type,
+            "attributes": item.attributes or {},
+            "call_id": item.call_id,
+            "request_id": item.request_id,
+        } for item in spans],
+        "usage": [{
+            "call_id": item.call_id,
+            "provider_request_id": item.request_id,
+            "model": item.model,
+            "prompt_version": item.prompt_version,
+            "attempts": item.attempts,
+            "status": item.status,
+            "latency_ms": item.latency_ms,
+            "input_tokens": item.input_tokens,
+            "output_tokens": item.output_tokens,
+            "cost_usd": str(item.cost_original)
+            if item.currency == "USD" and item.cost_original is not None else None,
+        } for item in usages],
     }

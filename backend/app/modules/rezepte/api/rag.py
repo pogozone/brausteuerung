@@ -6,6 +6,7 @@ from backend.app.modules.hardware.infrastructure.persistence.models import (
     BrewingSystem, HardwareIndexJob,
 )
 from ..application.rag import search, search_hardware
+from backend.app.core.tracing import Trace, span
 
 rag_api = Blueprint('rag_api', __name__, url_prefix='/rag')
 
@@ -35,9 +36,16 @@ def test_search():
     query = data.get('query')
     if not isinstance(query, str) or not query.strip():
         return {'error': 'Suchtext fehlt.'}, 400
+    trace = Trace("recipe_rag_search_request", {"query_length": len(query.strip())})
     try:
-        return {'matches': search(query.strip()), 'hardware_matches': search_hardware(query.strip())}
+        with trace.activate():
+            with span("rag.search.input", {"query_length": len(query.strip())}):
+                matches = search(query.strip())
+                hardware_matches = search_hardware(query.strip())
+        trace.finish("success")
+        return {'matches': matches, 'hardware_matches': hardware_matches}
     except Exception as error:
+        trace.finish("failed", type(error).__name__)
         return {'error': f'Rezeptsuche fehlgeschlagen: {error}'}, 503
 
 

@@ -33,12 +33,12 @@ def test_chat_provider_http_error(client,role,monkeypatch,response_factory):
 @pytest.mark.parametrize("error,status", [(ConversionError("bad recipe"),422),
     (ValueError("configuration"),503),(requests.Timeout("offline"),502)])
 def test_conversion_api_errors(client,monkeypatch,error,status):
-    def fail(*args):raise error
+    def fail(*args,**kwargs):raise error
     monkeypatch.setattr(RecipeConversion,"convert",fail)
     assert client.post(BASE+"/recipe",json={"summary":"Pils"}).status_code==status
 
 
 def test_conversion_api_success_and_missing_summary(client,recipe_data,monkeypatch):
-    monkeypatch.setattr(RecipeConversion,"convert",lambda *args:recipe_data)
+    monkeypatch.setattr(RecipeConversion,"convert",lambda *args,**kwargs:recipe_data)
     assert client.post(BASE+"/recipe",json={"summary":"Pils"}).json["recipe"]["name"]=="Testpils"
     assert client.post(BASE+"/recipe",json={"summary":""}).status_code==400

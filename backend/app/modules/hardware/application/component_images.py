@@ -8,6 +8,7 @@ import requests
 from PIL import Image
 from backend.app.core.ai_http import request_ai
 from backend.app.core.ai_config import endpoint
+from backend.app.core.tracing import span, traced_action
 
 
 def png_bytes(image):
@@ -65,20 +66,37 @@ def crop(found, index, bbox, confidence):
 
 def generate_image(component, provider):
     """Erstellt ein tatsächliches Bild über die konfigurierte Bild-API."""
+    with traced_action("hardware_component_image", {
+        "input_chars": len(str(component.get("name", ""))) + len(
+            str(component.get("description") or "")
+        ),
+    }):
+        return _generate_image(component, provider)
+
+
+def _generate_image(component, provider):
     target = endpoint("image", provider)
     model = target.model
-    prompt = ("Sachliche schematische Illustration genau eines Brauanlagen-Bauteils, "
-              "klar isoliert auf weißem Hintergrund, ohne Text, Maßangaben oder erfundene Anschlüsse. "
-              f"Komponente: {component.get('name', '')}. Typ: {component.get('kind', '')}. "
-              f"Beschreibung: {str(component.get('description') or '')[:500]}. "
-              "Keine fotografische Behauptung, keine technische Zeichnung mit verbindlichen Maßen.")
-    try:
-        response = request_ai("image", module="hardware", operation="component_image",
-                              provider=provider, payload={"prompt": prompt, "n": 1}, timeout=180)
-    except requests.HTTPError as error:
-        response = error.response
-        if response is None:
-            raise
+    with span("hardware_component_image.prompt.build", {
+        "input_chars": len(str(component.get("name", ""))) + len(
+            str(component.get("description") or "")
+        ),
+    }):
+        prompt = ("Sachliche schematische Illustration genau eines Brauanlagen-Bauteils, "
+                  "klar isoliert auf weißem Hintergrund, ohne Text, Maßangaben oder erfundene Anschlüsse. "
+                  f"Komponente: {component.get('name', '')}. Typ: {component.get('kind', '')}. "
+                  f"Beschreibung: {str(component.get('description') or '')[:500]}. "
+                  "Keine fotografische Behauptung, keine technische Zeichnung mit verbindlichen Maßen.")
+    with span("hardware_component_image.model_request"):
+        try:
+            response = request_ai(
+                "image", module="hardware", operation="component_image",
+                provider=provider, payload={"prompt": prompt, "n": 1}, timeout=180,
+            )
+        except requests.HTTPError as error:
+            response = error.response
+            if response is None:
+                raise
     if not response.ok:
         try:
             error = response.json().get("error", {})
@@ -86,9 +104,10 @@ def generate_image(component, provider):
         except ValueError:
             detail = response.text[:300]
         raise ValueError(f"Bild-API HTTP {response.status_code} ({model}): {detail[:300]}")
-    try:
-        encoded = response.json()["data"][0]["b64_json"]
-        with Image.open(BytesIO(base64.b64decode(encoded, validate=True))) as image:
-            return png_bytes(image)
-    except (KeyError, IndexError, ValueError, OSError) as exc:
-        raise ValueError("Bild-API hat keine verwendbaren Bilddaten geliefert.") from exc
+    with span("hardware_component_image.response.process"):
+        try:
+            encoded = response.json()["data"][0]["b64_json"]
+            with Image.open(BytesIO(base64.b64decode(encoded, validate=True))) as image:
+                return png_bytes(image)
+        except (KeyError, IndexError, ValueError, OSError) as exc:
+            raise ValueError("Bild-API hat keine verwendbaren Bilddaten geliefert.") from exc

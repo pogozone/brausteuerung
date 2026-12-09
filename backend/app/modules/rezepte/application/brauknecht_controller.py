@@ -6,6 +6,7 @@ from flask import current_app
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.database import db
+from backend.app.core.tracing import fail_current_span, span
 from .brauknecht_client import BrauknechtClient
 from .tool_dispatcher import ToolDispatcher
 
@@ -36,6 +37,10 @@ class BrauknechtController:
         return self.client.open_stream(self.messages, tools=self.tools, operation=self.operation)
 
     def generate(self, upstream):
+        with span("chat.response.process"):
+            yield from self._generate(upstream)
+
+    def _generate(self, upstream):
         tool_count = 0
 
         try:
@@ -183,6 +188,7 @@ class BrauknechtController:
                 upstream = self.open_stream()
 
         except SQLAlchemyError:
+            fail_current_span("SQLAlchemyError")
             db.session.rollback()
             current_app.logger.exception("Brauknecht: Datenbankfehler im Tool.")
 
@@ -193,6 +199,7 @@ class BrauknechtController:
             })
 
         except requests.RequestException:
+            fail_current_span("RequestException")
             current_app.logger.warning(
                 "Brauknecht: KI-Verbindung im Tool-Ablauf fehlgeschlagen."
             )
@@ -204,6 +211,7 @@ class BrauknechtController:
             })
 
         except (RuntimeError, ValueError, KeyError, TypeError) as exc:
+            fail_current_span(type(exc).__name__)
             current_app.logger.warning(
                 "Brauknecht: Tool-Ablauf abgebrochen: %s", exc
             )

@@ -16,10 +16,64 @@ def dashboard_data():
     try:
         with requests.get(current_app.config['BACKEND_API_URL'].rstrip('/') + '/auswertungen/dashboard',
                           params={'hours': request.args.get('hours', '24')}, timeout=(5, 15)) as response:
-            return current_app.response_class(response.content, status=response.status_code,
-                                              mimetype='application/json')
+            try:
+                payload = response.json()
+            except ValueError:
+                current_app.logger.error(
+                    "Dashboard-API lieferte keine JSON-Antwort (HTTP %s).",
+                    response.status_code,
+                )
+                return {'error': 'Die Dashboard-API lieferte keine gültigen JSON-Daten.'}, 502
+            if not isinstance(payload, dict):
+                return {'error': 'Die Dashboard-API lieferte ein ungültiges Datenformat.'}, 502
+            return payload, response.status_code
     except requests.RequestException:
         return {'error': 'Die Dashboard-API ist nicht erreichbar.'}, 502
+
+
+@blueprint.get("/traces/")
+def traces():
+    """Zeigt kürzliche Ablauf-Traces aus dem Backend."""
+    try:
+        with requests.get(
+            current_app.config['BACKEND_API_URL'].rstrip('/') + '/auswertungen/traces',
+            timeout=(5, 15),
+        ) as response:
+            response.raise_for_status()
+            payload = response.json()
+    except (requests.RequestException, ValueError):
+        return render_template(
+            "auswertungen/traces.html", items=[], error="Die Trace-API ist nicht erreichbar."
+        ), 502
+    return render_template("auswertungen/traces.html", items=payload.get("items", []), error=None)
+
+
+@blueprint.get("/traces/<trace_id>")
+def trace_detail(trace_id):
+    """Zeigt Spans und KI-Nutzungsdatensätze eines einzelnen Traces."""
+    try:
+        with requests.get(
+            current_app.config['BACKEND_API_URL'].rstrip('/')
+            + f'/auswertungen/traces/{trace_id}',
+            timeout=(5, 15),
+        ) as response:
+            if response.status_code == 404:
+                return render_template(
+                    "auswertungen/trace_detail.html", result=None,
+                    error="Trace nicht gefunden.",
+                ), 404
+            response.raise_for_status()
+            result = response.json()
+    except (requests.RequestException, ValueError):
+        return render_template(
+            "auswertungen/trace_detail.html", result=None,
+            error="Die Trace-API ist nicht erreichbar.",
+        ), 502
+    parent_depth = {}
+    for item in result.get("spans", []):
+        item["depth"] = parent_depth.get(item.get("parent_span_id"), -1) + 1
+        parent_depth[item["span_id"]] = item["depth"]
+    return render_template("auswertungen/trace_detail.html", result=result, error=None)
 
 
 @blueprint.get("/berichte/")

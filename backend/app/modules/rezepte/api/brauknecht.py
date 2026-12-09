@@ -1,3 +1,4 @@
+import os
 import requests
 from flask import (
     Blueprint,
@@ -14,6 +15,7 @@ from ..application.brauknecht_controller import (
 from .system_messages import SystemMessage, configured_messages
 from backend.database import db
 from ..application.rag import hardware_inventory_context, search, search_hardware
+from backend.app.core.tracing import Trace, span
 
 
 brauknecht_api = Blueprint("brauknecht_api", __name__)
@@ -71,57 +73,92 @@ def brauknecht():
     rag_enabled = data.get("rag_enabled", True)
     if type(rag_enabled) is not bool:
         return {"error": "rag_enabled muss true oder false sein."}, 400
+    trace = Trace(f"recipe_{operation}", {
+        "operation": operation,
+        "message_count": len(validated_messages),
+        "input_chars": sum(len(message["content"]) for message in validated_messages),
+    })
     hits, hardware_hits = [], []
     sources = set()
     try:
-        search_context = "\n".join(
-            f"{message['role']}: {message['content']}"
-            for message in validated_messages[-8:]
-        )[-8000:]
-        if operation == "chat" and rag_enabled:
-            sources = set(db.session.scalars(db.select(SystemMessage.source).where(
-                SystemMessage.step == "chat", SystemMessage.enabled.is_(True),
-                SystemMessage.source.in_(("retrieved_recipes", "retrieved_hardware")),
-            )).all())
-            if "retrieved_recipes" in sources:
-                hits = search(search_context)
-            if "retrieved_hardware" in sources:
-                hardware_hits = search_hardware(search_context)
-        recipe_context = "\n\n".join(
-            f"[Rezept {hit['recipe_id']}, Version {hit['version']}]\n{hit['text']}"
-            for hit in hits
-        )
-        hardware_context = "\n\n".join(
-            f"[Brauanlage {hit['name']}]\n{hit['text']}"
-            for hit in hardware_hits
-        )
-        if operation == "chat" and rag_enabled:
-            inventory_context = hardware_inventory_context()
-            hardware_context = "\n\n".join(
-                part for part in (inventory_context, hardware_context) if part
-            )
-        transmitted_messages = [
-            *configured_messages(operation, data.get("role_id"), recipe_context, hardware_context),
-            *validated_messages,
-        ]
+        with trace.activate():
+            with span("chat.input", {
+                "message_count": len(validated_messages),
+                "input_chars": sum(len(message["content"]) for message in validated_messages),
+            }):
+                search_context = "\n".join(
+                    f"{message['role']}: {message['content']}"
+                    for message in validated_messages[-8:]
+                )[-8000:]
+            if operation == "chat" and rag_enabled:
+                with span("rag.sources.load_sql"):
+                    sources = set(db.session.scalars(db.select(SystemMessage.source).where(
+                        SystemMessage.step == "chat", SystemMessage.enabled.is_(True),
+                        SystemMessage.source.in_(("retrieved_recipes", "retrieved_hardware")),
+                    )).all())
+                if "retrieved_recipes" in sources:
+                    hits = search(search_context)
+                if "retrieved_hardware" in sources:
+                    hardware_hits = search_hardware(search_context)
+            with span("rag.context.build", {
+                "hit_count": len(hits) + len(hardware_hits),
+                "recipe_ids": [hit["recipe_id"] for hit in hits],
+            }):
+                recipe_context = "\n\n".join(
+                    f"[Rezept {hit['recipe_id']}, Version {hit['version']}]\n{hit['text']}"
+                    for hit in hits
+                )
+                hardware_context = "\n\n".join(
+                    f"[Brauanlage {hit['name']}]\n{hit['text']}"
+                    for hit in hardware_hits
+                )
+                if operation == "chat" and rag_enabled:
+                    inventory_context = hardware_inventory_context()
+                    hardware_context = "\n\n".join(
+                        part for part in (inventory_context, hardware_context) if part
+                    )
+            with span("chat.prompt.build", {
+                "prompt_version": os.getenv("AI_PROMPT_VERSION") or "unversioned",
+                "message_count": len(validated_messages),
+                "context_chars": len(recipe_context) + len(hardware_context),
+            }):
+                transmitted_messages = [
+                    *configured_messages(operation, data.get("role_id"), recipe_context, hardware_context),
+                    *validated_messages,
+                ]
     except ValueError as exc:
+        trace.finish("failed", type(exc).__name__)
         return {"error": str(exc)}, 400
     except (requests.RequestException, KeyError) as exc:
+        trace.finish("failed", type(exc).__name__)
         return {"error": f"Kontextsuche nicht erreichbar: {exc}. Im Chat kann RAG vorübergehend deaktiviert werden."}, 503
-
-    controller = BrauknechtController(
-        transmitted_messages,
-        tools_enabled=tools_enabled,
-        operation=operation,
-    )
+    except Exception as exc:
+        trace.finish("failed", type(exc).__name__)
+        raise
 
     try:
-        upstream = controller.open_stream()
+        with trace.activate():
+            with span("chat.controller.create", {"message_count": len(transmitted_messages)}):
+                controller = BrauknechtController(
+                    transmitted_messages,
+                    tools_enabled=tools_enabled,
+                    operation=operation,
+                )
+    except Exception as exc:
+        trace.finish("failed", type(exc).__name__)
+        raise
+
+    try:
+        with trace.activate():
+            with span("chat.model_request.open"):
+                upstream = controller.open_stream()
 
     except ValueError as exc:
+        trace.finish("failed", type(exc).__name__)
         return {"error": str(exc)}, 503
 
     except requests.HTTPError as exc:
+        trace.finish("failed", type(exc).__name__)
         provider_response = exc.response
         status = (
             provider_response.status_code
@@ -159,19 +196,44 @@ def brauknecht():
         }, 502
 
     except requests.RequestException as exc:
+        trace.finish("failed", type(exc).__name__)
         return {
             "error": "Verbindung zum KI-Anbieter fehlgeschlagen.",
             "reason": type(exc).__name__,
         }, 502
+    except Exception as exc:
+        trace.finish("failed", type(exc).__name__)
+        raise
 
     def generate():
-        yield sse({
-            "matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits],
-            "hardware_matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hardware_hits],
-        }, event="rag")
-        yield sse(controller.client.last_payload, event="request")
-
-        yield from controller.generate(upstream)
+        status = "aborted"
+        error_type = None
+        try:
+            with trace.activate():
+                with span("chat.response.stream", {"message_count": len(transmitted_messages)}):
+                    yield sse({
+                        "matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits],
+                        "hardware_matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hardware_hits],
+                    }, event="rag")
+                    yield sse(controller.client.last_payload, event="request")
+                    for chunk in controller.generate(upstream):
+                        if b"data: [DONE]" in chunk:
+                            status = "success"
+                        yield chunk
+                    if status != "success":
+                        status = "failed"
+        except GeneratorExit:
+            status = "aborted"
+            raise
+        except Exception as exc:
+            status = "failed"
+            error_type = type(exc).__name__
+            raise
+        finally:
+            try:
+                upstream.close()
+            finally:
+                trace.finish(status, error_type)
 
     response = Response(
         stream_with_context(generate()),
@@ -182,5 +244,11 @@ def brauknecht():
         },
     )
 
-    response.call_on_close(upstream.close)
+    def close_stream():
+        try:
+            upstream.close()
+        finally:
+            trace.finish("aborted")
+
+    response.call_on_close(close_stream)
     return response

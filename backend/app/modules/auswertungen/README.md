@@ -19,7 +19,18 @@ Dateien mit ihren relativen Pfaden in das Projektverzeichnis entpacken.
    Keine vorhandenen Tabellen oder Daten werden gelöscht. **Nicht `init_db`
    verwenden: das bestehende Script löscht Tabellen.**
 
-3. Für Eurobeträge in der vorhandenen `.env` ergänzen:
+3. Für persistente Ablauf-Traces zusätzlich das idempotente
+   Datenbankupdate ausführen:
+
+   ```powershell
+   python -m backend.update_ai_tracing
+   ```
+
+   Es legt `ai_traces` und `ai_trace_spans` an und ergänzt `ai_usage.trace_id`.
+   Bestehende Verbrauchsdatensätze bleiben unverändert und erhalten keinen
+   rückwirkend erfundenen Trace.
+
+4. Für Eurobeträge in der vorhandenen `.env` ergänzen:
 
    ```dotenv
    # EUR pro 1 USD. Eigenen Kurs eintragen; Beispielwert, kein aktueller Kurs!
@@ -30,14 +41,14 @@ Dateien mit ihren relativen Pfaden in das Projektverzeichnis entpacken.
    Der beim Start einer Anbieteranfrage verwendete Kurs wird gespeichert.
    Ein späterer Kurswechsel verändert historische Beträge nicht.
 
-4. Backend und Frontend wie bisher starten:
+5. Backend und Frontend wie bisher starten:
 
    ```powershell
    python -m flask --app backend.app:create_app run --debug --port 5001
    python -m flask --app frontend.app:create_app run --debug --port 5000
    ```
 
-5. Navigation **Auswertungen**, URL `http://127.0.0.1:5000/auswertungen/`.
+6. Navigation **Statistik → Traces**, URL `http://127.0.0.1:5000/auswertungen/traces/`.
 
 Es sind keine zusätzlichen Python-Pakete erforderlich.
 
@@ -51,6 +62,15 @@ Es sind keine zusätzlichen Python-Pakete erforderlich.
 - Tokens und Kosten insgesamt und pro UTC-Monat, Chat, Modul, Modell oder Vorgang.
 - Zeit-, Modul-, Modell-, Anbieter- und Chat-ID-Filter, paginierte Gruppenergebnisse.
 - Jede tatsächliche KI-Anfrage zählt separat, einschließlich Tool-Folgerunden.
+- Chat, Rezept-RAG-Suche, Rezeptumwandlung, Hardware-Recherche,
+  Komponentenbildgenerierung sowie Rezept- und Hardware-Indexierungsaufträge
+  erhalten Traces mit geordneten Spans. Nicht in einem Aktions-Trace aufgerufene
+  KI-HTTP-Anfragen erhalten automatisch einen eigenen Trace. Wiederholte
+  Provideranfragen werden je Versuch als eigene KI-Nutzungsdatensätze und
+  Modellaufruf-Spans erfasst.
+- Trace-Metadaten enthalten nur freigegebene Metadaten wie Längen, Modellparameter,
+  Treffer-IDs und Scores. Texte, Prompts und Antworten werden nicht zusätzlich
+  in Trace-Tabellen gespeichert.
 - Chat und Zusammenfassungen im Chat, Rezeptumwandlung und Hardware-Recherche.
 - Chat-IDs werden bei neuen Chat-Anfragen und Rezeptumwandlungen mitgesendet.
   Der normale Chat behält dieselbe UUID beim Navigieren bis zur Archivierung.
@@ -110,6 +130,11 @@ fachlicher Änderungen. Die Tabelle muss vor der ersten KI-Anfrage angelegt werd
 Schlägt ihr initiales Anlegen eines Eintrags fehl, beginnt keine Anbieteranfrage.
 Scheitert das abschließende Update, bleibt der offene Eintrag erhalten und ein Fehler
 wird serverseitig protokolliert; Chatantworten werden dadurch nicht verworfen.
+Trace- und Span-Schreibvorgänge verwenden ebenfalls kurze, unabhängige Sessions.
+Fehler der Trace-Telemetrie werden protokolliert und verändern den fachlichen
+Aufruf nicht. Die Liste zeigt maximal 100 aktuelle Traces; ältere Datensätze
+bleiben in SQL erhalten. Ein Client-Abbruch schließt den Aktions-Trace mit
+`aborted`; nicht gestartete nachgelagerte Schritte werden nicht künstlich erzeugt.
 
 ## API
 
@@ -121,6 +146,8 @@ GET /api/v1/auswertungen/usage?group_by=chat
 GET /api/v1/auswertungen/usage?group_by=model&module=rezepte
 GET /api/v1/auswertungen/usage?from=2026-11-01&to=2026-12-01
 GET /api/v1/auswertungen/usage?conversation_id=<UUID>
+GET /api/v1/auswertungen/traces
+GET /api/v1/auswertungen/traces/<trace_id>
 ```
 
 Weitere Parameter: `provider`, `model`, `module`, `limit` (1–500, Standard 100),

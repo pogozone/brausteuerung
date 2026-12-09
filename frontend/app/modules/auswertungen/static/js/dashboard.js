@@ -7,7 +7,15 @@
   const cell = (row, value) => {
     const td = document.createElement('td');
     td.className = 'border-b border-slate-100 p-2 align-top';
-    td.textContent = value == null || value === '' ? '–' : String(value);
+    if (value && typeof value === 'object' && value.href) {
+      const link = document.createElement('a');
+      link.href = value.href;
+      link.textContent = value.label;
+      link.className = 'text-emerald-700 underline';
+      td.append(link);
+    } else {
+      td.textContent = value == null || value === '' ? '–' : String(value);
+    }
     row.append(td);
   };
   const rows = (selector, data, columns) => {
@@ -33,7 +41,12 @@
     busy = true;
     try {
       const response = await fetch(`${root.dataset.url}?hours=${period.value}`, {cache: 'no-store'});
-      const data = await response.json();
+      let data;
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error('Die Dashboard-API lieferte keine gültigen JSON-Daten.');
+      }
       if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
       error.hidden = true;
       for (const [key, value] of Object.entries(data.totals)) {
@@ -44,7 +57,9 @@
         x => `${x.module} / ${x.operation}`, x => x.requests, x => x.failed, x => format(x.cost_usd),
       ]);
       rows('[data-recent]', data.recent, [
-        x => new Date(x.time).toLocaleString('de-DE'), x => x.request_id, x => x.feature,
+        x => new Date(x.time).toLocaleString('de-DE'), x => x.request_id,
+        x => x.trace_id ? {label: x.trace_id.slice(0, 8), href: root.dataset.tracePrefix + encodeURIComponent(x.trace_id)} : '–',
+        x => x.feature,
         x => x.environment, x => x.model, x => x.prompt_version, x => x.status,
         x => x.error_type, x => x.attempts,
         x => x.latency_ms == null ? 'nicht erfasst' : x.latency_ms,

@@ -8,6 +8,7 @@ from flask import current_app, has_request_context, request
 from sqlalchemy.orm import Session
 from backend.database import db
 from .models import AIUsage
+from backend.app.core.tracing import current_trace_id
 from backend.app.core.ai_config import exchange_rate, has_provider_key
 
 
@@ -46,7 +47,8 @@ class UsageRecorder:
         self.data = {}
         with Session(self.engine) as session:
             row = AIUsage(module=module, operation=operation, provider=provider,
-                          model=model, conversation_id=conversation_id(), status="pending")
+                          model=model, conversation_id=conversation_id(),
+                          trace_id=current_trace_id(), status="pending")
             session.add(row)
             session.commit()
             self.id = row.id

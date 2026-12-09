@@ -2,6 +2,9 @@ main: {label: Statistik, endpoint: auswertungen.index, order: 40}
 sections:
   - {id: dashboard, label: Dashboard, endpoint: auswertungen.index}
   - {id: reports, label: Auswertungen, endpoint: auswertungen.reports}
+  - {id: traces, label: Traces, endpoint: auswertungen.traces}
 routes:
   auswertungen.index: {section: dashboard, title: KI-Dashboard}
   auswertungen.reports: {section: reports, title: Verbrauch und Bestand}
+  auswertungen.traces: {section: traces, title: KI-Traces}
+  auswertungen.trace_detail: {section: traces, title: Trace-Details}

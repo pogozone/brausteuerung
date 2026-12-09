@@ -13,6 +13,7 @@ class AIUsage(db.Model):
     module = db.Column(db.String(60), nullable=False, index=True)
     operation = db.Column(db.String(60), nullable=False)
     conversation_id = db.Column(db.String(36), index=True)
+    trace_id = db.Column(db.String(32), index=True)
     provider = db.Column(db.String(40), nullable=False)
     model = db.Column(db.String(200), nullable=False)
     request_id = db.Column(db.String(200))  # Anbieter-ID für Verbrauchsnachfragen.
@@ -33,3 +34,36 @@ class AIUsage(db.Model):
     cost_eur = db.Column(db.Numeric(24, 12))
     cost_source = db.Column(db.String(30))
     usage_details = db.Column(db.JSON)
+
+
+class AITrace(db.Model):
+    """Beschreibt eine Nutzeraktion oder einen Hintergrundauftrag."""
+    __tablename__ = "ai_traces"
+
+    trace_id = db.Column(db.String(32), primary_key=True)
+    feature = db.Column(db.String(100), nullable=False, index=True)
+    started_at = db.Column(db.DateTime, nullable=False, index=True)
+    ended_at = db.Column(db.DateTime)
+    duration_ms = db.Column(db.Integer)
+    status = db.Column(db.String(20), nullable=False, default="pending")
+    error_type = db.Column(db.String(100))
+    attributes = db.Column(db.JSON)
+
+
+class AITraceSpan(db.Model):
+    """Geordneter Arbeitsschritt mit optionaler Elternspanne."""
+    __tablename__ = "ai_trace_spans"
+
+    span_id = db.Column(db.String(32), primary_key=True)
+    trace_id = db.Column(db.String(32), nullable=False, index=True)
+    parent_span_id = db.Column(db.String(32), index=True)
+    name = db.Column(db.String(120), nullable=False)
+    sequence = db.Column(db.Integer, nullable=False, default=0)
+    started_at = db.Column(db.DateTime, nullable=False, index=True)
+    ended_at = db.Column(db.DateTime)
+    duration_ms = db.Column(db.Integer)
+    status = db.Column(db.String(20), nullable=False, default="pending")
+    error_type = db.Column(db.String(100))
+    attributes = db.Column(db.JSON)
+    call_id = db.Column(db.String(32), index=True)
+    request_id = db.Column(db.String(200))

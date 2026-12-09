@@ -7,6 +7,7 @@ from jsonschema import Draft4Validator
 
 from .brauknecht_client import BrauknechtClient
 from ..api.system_messages import configured_messages
+from backend.app.core.tracing import span, traced_action
 
 
 class ConversionError(Exception):
@@ -15,6 +16,10 @@ class ConversionError(Exception):
 
 class RecipeConversion:
     def convert(self, summary: str, role_id=None) -> dict:
+        with traced_action("recipe_conversion", {"input_chars": len(summary)}):
+            return self._convert(summary, role_id)
+
+    def _convert(self, summary: str, role_id=None) -> dict:
         shared_dir = Path(current_app.config["SHARED_DIR"])
 
         schema_path = (
@@ -24,65 +29,75 @@ class RecipeConversion:
             / "recipe.form.schema.yaml"
         )
 
-        with schema_path.open(encoding="utf-8") as file:
-            schema = yaml.safe_load(file)
-        Draft4Validator.check_schema(schema)
+        with span("recipe_conversion.schema.load"):
+            with schema_path.open(encoding="utf-8") as file:
+                schema = yaml.safe_load(file)
+            Draft4Validator.check_schema(schema)
 
-        messages = [
-            *configured_messages("conversion", role_id),
-            {"role": "assistant", "content": summary},
-            {"role": "user", "content": (
-                "Wandle das vorstehende Rezept in dieses Schema um:\n"
-                + json.dumps(schema, ensure_ascii=False)
-            )},
-        ]
+        with span("recipe_conversion.prompt.build"):
+            messages = [
+                *configured_messages("conversion", role_id),
+                {"role": "assistant", "content": summary},
+                {"role": "user", "content": (
+                    "Wandle das vorstehende Rezept in dieses Schema um:\n"
+                    + json.dumps(schema, ensure_ascii=False)
+                )},
+            ]
 
         raw = self._collect_response(messages)
 
-        try:
-            recipe = json.loads(raw)
-        except ValueError as exc:
-            raise ConversionError(
-                "Die KI hat kein gültiges JSON geliefert. "
-                "Bitte die Umwandlung erneut versuchen."
-            ) from exc
+        with span("recipe_conversion.response.validate", {"context_chars": len(raw)}):
+            try:
+                recipe = json.loads(raw)
+            except ValueError as exc:
+                raise ConversionError(
+                    "Die KI hat kein gültiges JSON geliefert. "
+                    "Bitte die Umwandlung erneut versuchen."
+                ) from exc
 
-        if not isinstance(recipe, dict):
-            raise ConversionError("Die KI hat kein Rezeptobjekt geliefert.")
+            if not isinstance(recipe, dict):
+                raise ConversionError("Die KI hat kein Rezeptobjekt geliefert.")
 
-        if "error" in recipe:
-            message = recipe["error"]
-            raise ConversionError(
-                message
-                if isinstance(message, str)
-                else "Die Rezeptangaben sind unvollständig."
-            )
+            if "error" in recipe:
+                message = recipe["error"]
+                raise ConversionError(
+                    message
+                    if isinstance(message, str)
+                    else "Die Rezeptangaben sind unvollständig."
+                )
 
-        errors = list(Draft4Validator(schema).iter_errors(recipe))
+            errors = list(Draft4Validator(schema).iter_errors(recipe))
 
-        if errors:
-            paths = sorted({
-                ".".join(map(str, error.absolute_path)) or "Rezept"
-                for error in errors
-            })
+            if errors:
+                paths = sorted({
+                    ".".join(map(str, error.absolute_path)) or "Rezept"
+                    for error in errors
+                })
 
-            raise ConversionError(
-                "Die KI-Antwort entspricht nicht dem Rezeptschema. "
-                "Betroffene Felder: " + ", ".join(paths)
-            )
+                raise ConversionError(
+                    "Die KI-Antwort entspricht nicht dem Rezeptschema. "
+                    "Betroffene Felder: " + ", ".join(paths)
+                )
 
-        if not isinstance(recipe.get("steps"), list) or not recipe["steps"]:
-            raise ConversionError(
-                "Die KI hat keine Brauschritte geliefert. "
-                "Bitte den Rezeptstand mit den Brauschritten zusammenfassen "
-                "und erneut umwandeln."
-            )
+            if not isinstance(recipe.get("steps"), list) or not recipe["steps"]:
+                raise ConversionError(
+                    "Die KI hat keine Brauschritte geliefert. "
+                    "Bitte den Rezeptstand mit den Brauschritten zusammenfassen "
+                    "und erneut umwandeln."
+                )
 
-        self._check_positions(recipe)
+            self._check_positions(recipe)
         return recipe
 
     @staticmethod
     def _collect_response(messages: list[dict]) -> str:
+        with span("recipe_conversion.response.process", {
+            "message_count": len(messages),
+        }):
+            return RecipeConversion._collect_stream(messages)
+
+    @staticmethod
+    def _collect_stream(messages: list[dict]) -> str:
         response = BrauknechtClient().open_stream(messages, operation="recipe_conversion")
         fragments = []
         completed = False

@@ -10,11 +10,13 @@ logger = logging.getLogger('backend.ai')
 class AIEvent:
     """Korreliert Anfang und Ende eines Aufrufs ohne Nutzdaten oder Zugangsdaten."""
 
-    def __init__(self, *, kind, module, operation, provider=None, model=None, prompt_version=None):
+    def __init__(self, *, kind, module, operation, provider=None, model=None,
+                 prompt_version=None, attempts=1):
         self.id = uuid4().hex
         self.started = monotonic()
         self.finished = False
         self.usage_id = None
+        self.attempts = attempts
         self.environment = os.getenv('APP_ENV') or os.getenv('FLASK_ENV') or 'local'
         self.prompt_version = prompt_version or os.getenv('AI_PROMPT_VERSION') or 'unversioned'
         self.fields = dict(request_id=self.id, feature=f'{module}/{operation}',
@@ -34,21 +36,53 @@ class AIEvent:
     def bind(self, usage_id):
         """Verknüpft das Logereignis mit dem bestehenden Verbrauchsdatensatz."""
         self.usage_id = usage_id
-        from backend.app.modules.auswertungen.models import AIUsage
-        from backend.database import db
-        from sqlalchemy.orm import Session
-        with Session(db.engine) as session:
-            session.execute(db.update(AIUsage).where(AIUsage.id == usage_id).values(
-                call_id=self.id, environment=self.environment,
-                prompt_version=self.prompt_version, attempts=1))
-            session.commit()
+        try:
+            from backend.app.core.tracing import current_trace_id
+            from backend.app.modules.auswertungen.models import AIUsage
+            from backend.database import db
+            from sqlalchemy.orm import Session
+            with Session(db.engine) as session:
+                session.execute(db.update(AIUsage).where(AIUsage.id == usage_id).values(
+                    call_id=self.id, environment=self.environment,
+                    prompt_version=self.prompt_version, attempts=self.attempts))
+                session.commit()
+            trace_id = current_trace_id()
+            if trace_id:
+                try:
+                    with Session(db.engine) as session:
+                        session.execute(db.update(AIUsage).where(
+                            AIUsage.id == usage_id
+                        ).values(trace_id=trace_id))
+                        session.commit()
+                except Exception:
+                    logger.exception(
+                        'KI-Verbrauch konnte nicht mit Trace verknüpft werden: request_id=%s',
+                        self.id,
+                    )
+                try:
+                    from backend.app.core.tracing import current_span_id
+                    from backend.app.modules.auswertungen.models import AITraceSpan
+                    with Session(db.engine) as session:
+                        span_id = current_span_id()
+                        if span_id:
+                            session.execute(db.update(AITraceSpan).where(
+                                AITraceSpan.span_id == span_id
+                            ).values(call_id=self.id))
+                        session.commit()
+                except Exception:
+                    logger.exception(
+                        'KI-Aufruf konnte nicht mit Trace-Span verknüpft werden: request_id=%s',
+                        self.id,
+                    )
+        except Exception:
+            logger.exception('KI-Anfrage konnte nicht mit Trace verknüpft werden: request_id=%s', self.id)
 
     def finish(self, state, *, status_code=None, error_type=None):
         if self.finished:
             return
         self.finished = True
         details = {'duration_ms': round((monotonic() - self.started) * 1000)}
-        details['attempts'] = 1
+        details['attempts'] = self.attempts
         details['error_type'] = error_type or 'none'
         if status_code is not None:
             details['http_status'] = status_code
