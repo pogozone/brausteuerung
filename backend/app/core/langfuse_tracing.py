@@ -34,6 +34,7 @@ def _flush_client(client):
 
 
 def start_root_observation(client, trace_id, feature, attributes):
+    details = root_observation_details(feature)
     metadata = {
         "feature": feature,
         "local_trace_id": trace_id,
@@ -41,15 +42,15 @@ def start_root_observation(client, trace_id, feature, attributes):
     }
     return client.start_observation(
         trace_context={"trace_id": trace_id},
-        name=feature.replace("_", "-"),
-        as_type="span",
+        **details,
         input={"feature": feature},
         metadata=metadata,
     )
 
 
 def start_child_observation(parent, trace_id, span_id, name, attributes):
-    observation_type = _observation_type(name, attributes)
+    details = child_observation_details(name, attributes)
+    observation_type = details["as_type"]
     metadata = {
         "local_trace_id": trace_id,
         "local_span_id": span_id,
@@ -68,8 +69,7 @@ def start_child_observation(parent, trace_id, span_id, name, attributes):
         if key in attributes
     }
     arguments = {
-        "name": name.replace("_", "-"),
-        "as_type": observation_type,
+        **details,
         "metadata": metadata,
         "input": {"metadata": attributes},
     }
@@ -79,6 +79,17 @@ def start_child_observation(parent, trace_id, span_id, name, attributes):
     if observation_type in ("generation", "embedding") and parameters:
         arguments["model_parameters"] = parameters
     return parent.start_observation(**arguments)
+
+
+def root_observation_details(feature):
+    return {"name": feature.replace("_", "-"), "as_type": "span"}
+
+
+def child_observation_details(name, attributes):
+    return {
+        "name": name.replace("_", "-"),
+        "as_type": _observation_type(name, attributes),
+    }
 
 
 def finish_observation(

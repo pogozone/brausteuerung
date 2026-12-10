@@ -228,6 +228,11 @@ geflusht. Es werden nur die bereits freigegebenen Span-Metadaten übertragen;
 Nutzereingaben, Prompts, Rezepttexte und Antworten werden weder als Input noch
 als Output an Langfuse gesendet. Fehlende Token- oder Kostendaten bleiben
 unbekannt; Kosten werden nur für bekannte USD-Beträge explizit übermittelt.
+Die Langfuse-spezifische Zuordnung aus normalisiertem Beobachtungsnamen und
+Beobachtungstyp wird zusätzlich in den vorhandenen JSON-Attributen der Traces
+und Spans lokal abgelegt. Weitere übertragene Felder sind bereits durch Trace-
+und Span-Spalten, Attribute oder den verknüpften `ai_usage`-Datensatz abgedeckt;
+es entsteht keine zweite Nutzungsquelle und keine zusätzliche Migration.
 
 ## API
 

@@ -3,7 +3,7 @@ from decimal import Decimal
 from backend.app.core import tracing
 from backend.app.core.ai_logging import AIEvent
 from backend.app.core.langfuse_tracing import get_langfuse_client
-from backend.app.modules.auswertungen.models import AIUsage
+from backend.app.modules.auswertungen.models import AITrace, AITraceSpan, AIUsage
 from backend.database import db
 
 
@@ -95,6 +95,24 @@ def test_langfuse_export_keeps_trace_tree_and_usage_link(front, monkeypatch):
     assert generation.updates[-1]["metadata"]["call_id"] == event.id
     assert generation.ended and retriever.ended and client.root.ended
     assert "prompt" not in repr(client.root.arguments).lower()
+
+    db.session.expire_all()
+    local_trace = db.session.get(AITrace, trace.trace_id)
+    local_spans = db.session.query(AITraceSpan).filter_by(
+        trace_id=trace.trace_id
+    ).order_by(AITraceSpan.sequence).all()
+    assert local_trace.attributes["langfuse_observation"] == {
+        "name": "recipe-chat",
+        "as_type": "span",
+    }
+    assert local_spans[1].attributes["langfuse_observation"] == {
+        "name": "rag.qdrant.search",
+        "as_type": "retriever",
+    }
+    assert local_spans[2].attributes["langfuse_observation"] == {
+        "name": "ai.model-attempt",
+        "as_type": "generation",
+    }
 
 
 def test_langfuse_failure_does_not_fail_application_trace(front, monkeypatch):

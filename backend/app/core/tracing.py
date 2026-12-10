@@ -11,8 +11,10 @@ from sqlalchemy.orm import Session
 
 from backend.database import db
 from .langfuse_tracing import (
+    child_observation_details,
     finish_observation,
     get_langfuse_client,
+    root_observation_details,
     start_child_observation,
     start_root_observation,
 )
@@ -101,7 +103,12 @@ class TraceSpan:
             name=name,
             sequence=self.sequence,
             started_at=self.started_at,
-            attributes=self.attributes,
+            attributes={
+                **self.attributes,
+                "langfuse_observation": child_observation_details(
+                    self.name, self.attributes
+                ),
+            },
             status="pending",
         )
         self.trace._start_langfuse_span(self)
@@ -158,6 +165,10 @@ class Trace:
         self.trace_id = uuid4().hex
         self.feature = feature
         self.attributes = _attributes(attributes)
+        stored_attributes = {
+            **self.attributes,
+            "langfuse_observation": root_observation_details(feature),
+        }
         self.started_at = _now()
         self._clock = monotonic()
         self._finished = False
@@ -172,7 +183,7 @@ class Trace:
                 feature=feature,
                 started_at=self.started_at,
                 status="pending",
-                attributes=self.attributes,
+                attributes=stored_attributes,
             ))
         )
         self._write_span(
@@ -182,7 +193,7 @@ class Trace:
             name=feature,
             sequence=0,
             started_at=self.started_at,
-            attributes=self.attributes,
+            attributes=stored_attributes,
             status="pending",
         )
         self._start_langfuse_trace()
