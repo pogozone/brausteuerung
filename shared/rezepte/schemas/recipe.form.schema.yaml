@@ -93,12 +93,6 @@ properties:
     pattern: '^(0|[1-9][0-9]{0,4})(\.[0-9]{1,2})?$'
     propertyOrder: 120
 
-  assumed_brewhouse_efficiency_percent:
-    title: Angenommene Sudhausausbeute in Prozent
-    type: string
-    pattern: '^((0|[1-9][0-9]?)(\.[0-9]{1,2})?|100(\.0{1,2})?)$'
-    propertyOrder: 130
-
   ingredients:
     title: Zutaten
     description: Zutaten unabhängig von ihrer späteren Verwendung erfassen.
@@ -254,7 +248,7 @@ definitions:
         propertyOrder: 40
 
       duration_minutes:
-        title: Dauer in Minuten
+        title: Schrittdauer in Minuten
         type: string
         pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,2})?$'
         propertyOrder: 50
@@ -331,7 +325,7 @@ definitions:
         propertyOrder: 30
 
       addition_after_minutes:
-        title: Zugabe nach Minuten
+        title: Zugabe bei Minute ab Schrittbeginn
         description: Zeitpunkt ab Schrittbeginn. 0 bedeutet sofort.
         type: string
         pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,2})?$'

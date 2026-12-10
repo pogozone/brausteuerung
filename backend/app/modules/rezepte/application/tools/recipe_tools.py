@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from backend.database import db
 from ...infrastructure.persistence.models import Recipe, RecipeVersion
+from ..recipe_draft import VERSION_FIELDS
 
 
 def fields(obj):
@@ -20,6 +21,49 @@ def fields(obj):
         result[column.name] = value
 
     return result
+
+
+def editor_payload(recipe, version):
+    if version.draft is not None:
+        payload = version.draft.payload
+        if not isinstance(payload.get("version_name"), str) or not payload["version_name"].strip():
+            return {**payload, "version_name": version.name}
+        return payload
+
+    data = fields(version)
+    positions = {item.id: item.position for item in version.ingredients}
+    payload = {key: data[key] for key in VERSION_FIELDS if data[key] is not None}
+    payload.update(name=recipe.display_name, version_name=version.name)
+    payload["ingredients"] = [
+        {key: value for key, value in fields(item).items()
+         if key not in {"id", "recipe_version_id"} and value is not None}
+        for item in version.ingredients
+    ]
+    payload["steps"] = []
+    for step in version.steps:
+        row = {key: value for key, value in fields(step).items()
+               if key not in {"id", "recipe_version_id"} and value is not None}
+        row["additions"] = [
+            {**{key: value for key, value in fields(item).items()
+                if key not in {"id", "recipe_version_id", "step_id", "recipe_ingredient_id"}
+                and value is not None},
+             "ingredient_position": positions.get(item.recipe_ingredient_id)}
+            for item in step.additions
+        ]
+        payload["steps"].append(row)
+    return payload
+
+
+def version_fields(version):
+    data = fields(version)
+    data["ingredients"] = [fields(item) for item in version.ingredients]
+    data["steps"] = [
+        {**fields(step), "additions": [fields(item) for item in step.additions]}
+        for step in version.steps
+    ]
+    if version.draft is not None:
+        data["draft"] = version.draft.payload
+    return data
 
 
 def get_recipe(recipe_id: int, version_number: int | None = None) -> dict:
@@ -55,22 +99,7 @@ def get_recipe(recipe_id: int, version_number: int | None = None) -> dict:
             }
         }
 
-    version_data = fields(version)
-    version_data["ingredients"] = [
-        fields(ingredient)
-        for ingredient in version.ingredients
-    ]
-    version_data["steps"] = []
-
-    for step in version.steps:
-        step_data = fields(step)
-        step_data["additions"] = [
-            fields(addition)
-            for addition in step.additions
-        ]
-        version_data["steps"].append(step_data)
-
     return {
-        "recipe": fields(recipe),
-        "version": version_data,
+        "recipe": {**fields(recipe), "name": recipe.display_name},
+        "version": version_fields(version),
     }

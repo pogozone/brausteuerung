@@ -13,7 +13,11 @@ class Stream:
 
 
 def test_stream_through_both_apps(front,http_backend,role,monkeypatch):
-    monkeypatch.setattr(BrauknechtClient,"open_stream",lambda *args,**kwargs:Stream())
+    def open_stream(self, messages, *args, **kwargs):
+        self.last_payload = {"messages": messages}
+        return Stream()
+
+    monkeypatch.setattr(BrauknechtClient, "open_stream", open_stream)
     result=front.test_client().post("/rezepte/brauknecht/",json={"messages":[{"role":"user","content":"Pils?"}]})
     assert result.status_code==200
     assert b"Hallo Brauer" in result.data and b"[DONE]" in result.data
@@ -21,7 +25,7 @@ def test_stream_through_both_apps(front,http_backend,role,monkeypatch):
 
 
 def test_conversion_through_both_apps(front,http_backend,monkeypatch,recipe_data):
-    monkeypatch.setattr(RecipeConversion,"convert",lambda *args:recipe_data)
+    monkeypatch.setattr(RecipeConversion,"convert",lambda *args, **kwargs: recipe_data)
     result=front.test_client().post("/rezepte/brauknecht/recipe/",json={"summary":"Pils"})
     assert result.status_code==200 and result.json["recipe"]["name"]=="Testpils"
 

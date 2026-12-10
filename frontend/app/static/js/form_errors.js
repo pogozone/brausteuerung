@@ -9,7 +9,7 @@ window.FormErrors = (() => {
 
   function clear() {
     for (const {target, input} of marked) {
-      target.classList.remove('border-red-600', 'ring-2', 'ring-red-300', 'recipe-field-error');
+      target.classList.remove('border-red-600', 'ring-2', 'ring-red-300', 'recipe-field-error', 'border-amber-600', 'ring-amber-300');
       input?.removeAttribute('aria-invalid');
     }
     marked = [];
@@ -33,14 +33,16 @@ window.FormErrors = (() => {
       const input = entry.input || target;
       const item = document.createElement('li');
       if (target?.isConnected) {
-        target.classList.add('border-red-600', 'ring-2', 'ring-red-300');
-        if (target !== input && target.closest('[data-recipe-editor]')) target.classList.add('recipe-field-error');
-        input?.setAttribute('aria-invalid', 'true');
+        target.classList.add('ring-2', ...(entry.hint ? ['border-amber-600', 'ring-amber-300'] : ['border-red-600', 'ring-red-300']));
+        if (!entry.hint) {
+          if (target !== input && target.closest('[data-recipe-editor]')) target.classList.add('recipe-field-error');
+          input?.setAttribute('aria-invalid', 'true');
+        }
         marked.push({target, input});
         const link = document.createElement('a');
         link.href = target.id ? '#' + encodeURIComponent(target.id) : '#';
-        link.className = 'cursor-pointer text-red-800 underline underline-offset-2';
-        link.textContent = `${entry.label ? entry.label + ': ' : ''}${entry.message}`;
+        link.className = `cursor-pointer underline underline-offset-2 ${entry.hint ? 'text-amber-900' : 'text-red-800'}`;
+        link.textContent = entry.label || entry.message;
         link.onclick = event => {
           event.preventDefault();
           dialog.close();
@@ -51,6 +53,7 @@ window.FormErrors = (() => {
           });
         };
         item.append(link);
+        if (entry.label) item.append(document.createTextNode(` · ${entry.message}`));
       } else {
         item.textContent = `${entry.label ? entry.label + ': ' : ''}${entry.message}`;
       }
@@ -76,7 +79,7 @@ window.FormErrors = (() => {
   document.addEventListener('input', event => {
     const related = marked.filter(({target, input}) => input === event.target || target === event.target || target.contains(event.target));
     for (const {target, input} of related) {
-      target.classList.remove('border-red-600', 'ring-2', 'ring-red-300', 'recipe-field-error');
+      target.classList.remove('border-red-600', 'ring-2', 'ring-red-300', 'recipe-field-error', 'border-amber-600', 'ring-amber-300');
       input?.removeAttribute('aria-invalid');
     }
     marked = marked.filter(entry => !related.includes(entry));

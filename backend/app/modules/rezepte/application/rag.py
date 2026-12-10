@@ -31,8 +31,10 @@ def settings(collection=None):
 
 def document(version):
     """Verdichtet ein Rezept einschließlich Wasser, Zutaten und Brauschritten."""
+    if version.draft is not None:
+        return json.dumps(version.draft.payload, ensure_ascii=False)[:16000]
     values = [
-        ('Rezept', version.recipe.name),
+        ('Rezept', version.recipe.display_name),
         ('Version', version.name),
         ('Stil', version.beer_style),
         ('Beschreibung', version.description),
@@ -267,7 +269,7 @@ def search(text, limit=5):
                 {
                     'recipe_id': known[hit['id']].recipe_id,
                     'version_id': hit['id'],
-                    'name': known[hit['id']].recipe.name,
+                    'name': known[hit['id']].recipe.display_name,
                     'version': known[hit['id']].version_number,
                     'score': round(hit['score'], 3),
                     'text': document(known[hit['id']])[:6000],

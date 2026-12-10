@@ -35,9 +35,32 @@ def detail(recipe_id):
 
     response.raise_for_status()
 
+    recipe = response.json()
+    for version in recipe["versions"]:
+        draft = version.get("draft")
+        if draft is None:
+            continue
+        for key in ("description", "beer_style", "author_name", "change_note", "mash_water_l",
+                    "sparge_water_l", "target_original_extract_plato", "target_final_extract_plato",
+                    "target_abv_percent", "target_bitterness_ibu", "target_color_ebc",
+                    "assumed_brewhouse_efficiency_percent"):
+            version[key] = draft.get(key)
+        version["ingredients"] = [
+            {"name": "Unbenannte Zutat", "unit": "", "alpha_acid_percent": None,
+             **item, "ingredient_type": str(item.get("ingredient_type") or "Ohne Kategorie")}
+            for item in draft.get("ingredients") or []
+        ]
+        version["steps"] = [
+            {"name": "Unbenannter Brauschritt", "duration_minutes": None, "temperature_c": None,
+             **step, "step_type": str(step.get("step_type") or ""),
+             "completion_type": str(step.get("completion_type") or ""),
+             "additions": [{"addition_after_minutes": None, **item} for item in step.get("additions") or []]}
+            for step in draft.get("steps") or []
+        ]
+
     return render_template(
         "rezepte/detail.html",
-        recipe=response.json(),
+        recipe=recipe,
     )
 
 
@@ -66,8 +89,6 @@ def save_recipe():
 
     if not isinstance(name, str) or not name.strip():
         return {"error": "Bitte einen Rezeptnamen eingeben."}, 400
-
-    data["name"] = name.strip()
 
     try:
         response = requests.post(
@@ -107,8 +128,6 @@ def update_recipe(recipe_id):
 
     if not isinstance(name, str) or not name.strip():
         return {"error": "Bitte einen Rezeptnamen eingeben."}, 400
-
-    data["name"] = name.strip()
 
     try:
         response = requests.post(
@@ -150,6 +169,18 @@ def form_schema():
         schema = yaml.safe_load(file)
 
     return schema
+
+
+@blueprint.post("/develop/check/<int:recipe_id>/")
+def check_recipe(recipe_id):
+    base = current_app.config["BACKEND_API_URL"].rstrip("/")
+    try:
+        response = requests.post(
+            f"{base}/rezepte/{recipe_id}/check", json=request.get_json(silent=True), timeout=10,
+        )
+        return response.json(), response.status_code
+    except (ValueError, requests.RequestException):
+        return {"error": "Die Rezeptprüfung ist momentan nicht erreichbar."}, 502
 
 @blueprint.get('/<int:recipe_id>/anpassen/')
 def adapt_page(recipe_id):

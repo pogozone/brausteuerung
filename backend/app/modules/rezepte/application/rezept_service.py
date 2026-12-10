@@ -1,8 +1,9 @@
 from decimal import Decimal, InvalidOperation
 
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.database import db
+from .recipe_draft import draft_payload, project, version_name
 from backend.app.modules.rezepte.infrastructure.persistence.models import (
     Recipe,
     RecipeIngredient,
@@ -36,93 +37,21 @@ class RecipeService:
                 "error": "Die neueste Rezeptversion ist bereits freigegeben."
             }, 409
 
-        if not isinstance(data.get("ingredients"), list):
-            return {"error": "Die Zutatenliste fehlt oder ist ungültig."}, 400
-
-        if not isinstance(data.get("steps"), list):
-            return {"error": "Die Schrittliste fehlt oder ist ungültig."}, 400
-
+        from .tools.recipe_tools import editor_payload
         try:
-            name = RecipeService._text(data, "name", required=True, limit=200)
-            version_name = RecipeService._text(data, "version_name", limit=200)
-
-            fields = {
-                "description": RecipeService._text(data, "description"),
-                "beer_style": RecipeService._text(data, "beer_style", limit=100),
-                "author_name": RecipeService._text(data, "author_name", limit=200),
-                "change_note": RecipeService._text(data, "change_note"),
-                "mash_water_l": RecipeService._decimal(data, "mash_water_l", positive=True),
-                "sparge_water_l": RecipeService._decimal(data, "sparge_water_l", minimum=0),
-                "target_final_extract_plato": RecipeService._decimal(
-                    data, "target_final_extract_plato"
-                ),
-            }
-
-            for field in (
-                "target_original_extract_plato",
-                "target_abv_percent",
-                "assumed_brewhouse_efficiency_percent",
-            ):
-                fields[field] = RecipeService._decimal(
-                    data, field, minimum=0, maximum=100
-                )
-
-            for field in ("target_bitterness_ibu", "target_color_ebc"):
-                fields[field] = RecipeService._decimal(
-                    data, field, minimum=0
-                )
-
-            ingredients = RecipeService._ingredients(data["ingredients"])
-            steps = RecipeService._steps(data["steps"], ingredients)
-
+            previous = editor_payload(recipe, version)
+            payload = draft_payload(data, previous)
         except ValueError as error:
             return {"error": str(error)}, 400
 
         try:
-            version.steps.clear()
-            version.ingredients.clear()
-            db.session.flush()
-
-            recipe.name = name
-
-            if version_name:
-                version.name = version_name
-
-            for field, value in fields.items():
-                setattr(version, field, value)
-
-            version.ingredients.extend(ingredients.values())
-            version.steps.extend(steps)
-
+            if payload.get("version_name") != previous.get("version_name"):
+                version.name = version_name(payload, payload["name"]).replace("\x00", "")[:200]
+            payload["version_name"] = version.name
+            project(version, payload)
             from .rag import queue
             queue(version)
             db.session.commit()
-
-        except IntegrityError:
-            db.session.rollback()
-
-            duplicate = db.session.scalar(
-                db.select(Recipe).where(
-                    Recipe.name == name,
-                    Recipe.id != recipe_id,
-                )
-            )
-
-            if duplicate is not None:
-                return {
-                    "error": {
-                        "code": "RECIPE_NAME_EXISTS",
-                        "field": "name",
-                        "message": (
-                            f'Ein Rezept mit dem Namen "{name}" existiert bereits.'
-                        ),
-                    }
-                }, 409
-
-            return {
-                "error": "Die Rezeptdaten verletzen eine Datenbankregel."
-            }, 400
-
         except SQLAlchemyError:
             db.session.rollback()
             raise
@@ -131,7 +60,7 @@ class RecipeService:
             "message": "Rezept aktualisiert",
             "recipe_id": recipe.id,
             "version_id": version.id,
-            "name": recipe.name,
+            "name": payload["name"],
             "version_name": version.name,
         }, 200
 
@@ -174,11 +103,6 @@ class RecipeService:
     def _steps(items, ingredients):
         steps = []
         positions = set()
-        used_amounts = {
-            position: Decimal("0")
-            for position in ingredients
-        }
-
         for item in items:
             if not isinstance(item, dict):
                 raise ValueError("Jeder Schritt muss ein JSON-Objekt sein.")
@@ -192,11 +116,6 @@ class RecipeService:
             duration = RecipeService._decimal(
                 item, "duration_minutes", minimum=0
             )
-
-            if completion_type == "duration" and duration is None:
-                raise ValueError(
-                    "Ein zeitgesteuerter Schritt benötigt eine Dauer."
-                )
 
             step = RecipeStep(
                 position=position,
@@ -244,24 +163,6 @@ class RecipeService:
                 after = RecipeService._decimal(
                     addition, "addition_after_minutes", minimum=0
                 )
-
-                if (
-                    after is not None
-                    and duration is not None
-                    and after > duration
-                ):
-                    raise ValueError(
-                        "Eine Zugabe liegt nach dem Ende ihres Schrittes."
-                    )
-
-                used_amounts[ingredient_position] += amount
-
-                if used_amounts[ingredient_position] > ingredient.amount:
-                    raise ValueError(
-                        f"Die Zugaben für {ingredient.name} "
-                        "überschreiten die Gesamtmenge."
-                    )
-
                 step.additions.append(
                     IngredientAddition(
                         position=addition_position,

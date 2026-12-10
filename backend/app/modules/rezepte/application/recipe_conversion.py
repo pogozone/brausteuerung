@@ -6,6 +6,8 @@ from flask import current_app
 from jsonschema import Draft4Validator
 
 from .brauknecht_client import BrauknechtClient
+from .boil_timing import TIMING_RULES, reconcile_boil_timing
+from .recipe_draft import draft_payload
 from ..api.system_messages import configured_messages
 from backend.app.core.tracing import span, traced_action
 
@@ -32,14 +34,23 @@ class RecipeConversion:
         with span("recipe_conversion.schema.load"):
             with schema_path.open(encoding="utf-8") as file:
                 schema = yaml.safe_load(file)
+            for definition in schema["definitions"].values():
+                definition.pop("required", None)
             Draft4Validator.check_schema(schema)
 
         with span("recipe_conversion.prompt.build"):
             messages = [
                 *configured_messages("conversion", role_id),
+                {"role": "system", "content": (
+                    "Die Ausgabe ist ein speicherbarer Rezeptentwurf. Nur ein nicht leerer "
+                    "Rezeptname ist erforderlich. Gib vorhandene Angaben auch dann aus, wenn "
+                    "Zutaten, Mengen oder Brauschritte fehlen. Lass unbekannte Angaben weg."
+                )},
                 {"role": "assistant", "content": summary},
                 {"role": "user", "content": (
-                    "Wandle das vorstehende Rezept in dieses Schema um:\n"
+                    "Wandle das vorstehende Rezept in einen Entwurf um. Nur der Rezeptname "
+                    "ist erforderlich. Gib auch unvollständige Schritte und Zutaten aus.\n"
+                    + TIMING_RULES + "\n"
                     + json.dumps(schema, ensure_ascii=False)
                 )},
             ]
@@ -66,27 +77,13 @@ class RecipeConversion:
                     else "Die Rezeptangaben sind unvollständig."
                 )
 
-            errors = list(Draft4Validator(schema).iter_errors(recipe))
+            try:
+                recipe = draft_payload(recipe)
+            except ValueError as exc:
+                raise ConversionError(str(exc)) from exc
 
-            if errors:
-                paths = sorted({
-                    ".".join(map(str, error.absolute_path)) or "Rezept"
-                    for error in errors
-                })
-
-                raise ConversionError(
-                    "Die KI-Antwort entspricht nicht dem Rezeptschema. "
-                    "Betroffene Felder: " + ", ".join(paths)
-                )
-
-            if not isinstance(recipe.get("steps"), list) or not recipe["steps"]:
-                raise ConversionError(
-                    "Die KI hat keine Brauschritte geliefert. "
-                    "Bitte den Rezeptstand mit den Brauschritten zusammenfassen "
-                    "und erneut umwandeln."
-                )
-
-            self._check_positions(recipe)
+            if recipe.get("steps") and Draft4Validator(schema).is_valid(recipe):
+                reconcile_boil_timing(recipe, summary)
         return recipe
 
     @staticmethod
@@ -158,36 +155,3 @@ class RecipeConversion:
             )
 
         return "".join(fragments)
-
-    @staticmethod
-    def _check_positions(recipe: dict) -> None:
-        def positions(items, label):
-            values = [item["position"] for item in items]
-
-            if len(values) != len(set(values)):
-                raise ConversionError(
-                    f"Doppelte Positionen in {label}."
-                )
-
-            return set(values)
-
-        ingredients = recipe.get("ingredients", [])
-        steps = recipe.get("steps", [])
-
-        ingredient_positions = positions(ingredients, "Zutaten")
-        positions(steps, "Brauschritten")
-
-        for step in steps:
-            additions = step.get("additions", [])
-
-            positions(
-                additions,
-                f"Zugaben von Schritt {step['position']}",
-            )
-
-            for addition in additions:
-                if addition["ingredient_position"] not in ingredient_positions:
-                    raise ConversionError(
-                        f"Schritt {step['position']} verweist "
-                        "auf eine nicht vorhandene Zutat."
-                    )

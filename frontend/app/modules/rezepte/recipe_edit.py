@@ -38,6 +38,12 @@ class RecipeEditView(MethodView):
             versions,
             key=lambda item: item["version_number"],
         )
+        if "draft" in version:
+            return {
+                "recipe_id": recipe["id"],
+                "version_number": version["version_number"],
+                "recipe": version["draft"],
+            }
 
         schema_path = (
             Path(current_app.config["SHARED_DIR"])

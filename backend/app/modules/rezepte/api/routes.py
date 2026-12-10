@@ -1,14 +1,16 @@
-from decimal import Decimal, InvalidOperation
-from datetime import date, datetime
+
+from uuid import uuid4
 
 from flask import Blueprint, request
-from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from sqlalchemy.exc import SQLAlchemyError
 
 from backend.app.modules.rezepte.application.rezept_service import RecipeService
+from ..application.recipe_draft import draft_payload, project, version_name
+from ..application.tools.recipe_tools import fields, version_fields
+from ..application.tools.recipe_validation import validate_recipe
 from backend.database import db
 from backend.app.modules.rezepte.infrastructure.persistence.models import (
     Recipe,
-    RecipeIngredient,
     RecipeVersion,
 )
 from .rag import rag_api
@@ -47,14 +49,14 @@ def list_recipes():
         "recipes": [
             {
                 "id": recipe.id,
-                "name": recipe.name,
+                "name": recipe.display_name,
                 "created_at": (
                     recipe.created_at.isoformat()
                     if recipe.created_at is not None
                     else None
                 ),
             }
-            for recipe in recipes
+            for recipe in sorted(recipes, key=lambda item: item.display_name.casefold())
         ]
     }
 
@@ -65,100 +67,52 @@ def detail(recipe_id):
     if recipe is None:
         return {"error": "Rezept nicht gefunden."}, 404
 
-    def fields(obj):
-        result = {}
-
-        for column in obj.__table__.columns:
-            value = getattr(obj, column.name)
-
-            if isinstance(value, Decimal):
-                value = str(value)
-            elif isinstance(value, (datetime, date)):
-                value = value.isoformat()
-
-            result[column.name] = value
-
-        return result
-
     data = fields(recipe)
-    data["versions"] = []
-
-    for version in recipe.versions:
-        version_data = fields(version)
-        version_data["ingredients"] = [
-            fields(ingredient)
-            for ingredient in version.ingredients
-        ]
-        version_data["steps"] = []
-
-        for step in version.steps:
-            step_data = fields(step)
-            step_data["additions"] = [
-                fields(addition)
-                for addition in step.additions
-            ]
-            version_data["steps"].append(step_data)
-
-        data["versions"].append(version_data)
-
+    data["name"] = recipe.display_name
+    data["versions"] = [version_fields(version) for version in recipe.versions]
     return data
 
-@rezepte_api.route("/add", methods=["POST"])
+
+@rezepte_api.post("/add")
 def add_recipe():
-    """Legt ein Rezept mit Zutaten, Brauschritten und Zugaben gemeinsam an."""
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        return {"error": "Ein JSON-Objekt wird erwartet."}, 400
-    if not isinstance(data.get("ingredients"), list) or not isinstance(data.get("steps"), list):
-        return {"error": "Zutaten und Brauschritte müssen Listen sein."}, 400
-
     try:
-        name = RecipeService._text(data, "name", required=True, limit=200)
-        version_name = RecipeService._text(data, "version_name", limit=200) or name
-        version = RecipeVersion(
-            version_number=1,
-            name=version_name,
-            status="draft",
-            description=RecipeService._text(data, "description"),
-            beer_style=RecipeService._text(data, "beer_style", limit=100),
-            author_name=RecipeService._text(data, "author_name", limit=200),
-            change_note=RecipeService._text(data, "change_note"),
-            mash_water_l=RecipeService._decimal(data, "mash_water_l", positive=True),
-            sparge_water_l=RecipeService._decimal(data, "sparge_water_l", minimum=0),
-            target_final_extract_plato=RecipeService._decimal(data, "target_final_extract_plato"),
-            target_original_extract_plato=RecipeService._decimal(data, "target_original_extract_plato", minimum=0, maximum=100),
-            target_abv_percent=RecipeService._decimal(data, "target_abv_percent", minimum=0, maximum=100),
-            target_bitterness_ibu=RecipeService._decimal(data, "target_bitterness_ibu", minimum=0),
-            target_color_ebc=RecipeService._decimal(data, "target_color_ebc", minimum=0),
-            assumed_brewhouse_efficiency_percent=RecipeService._decimal(data, "assumed_brewhouse_efficiency_percent", minimum=0, maximum=100),
-        )
-        ingredients = RecipeService._ingredients(data["ingredients"])
-        steps = RecipeService._steps(data["steps"], ingredients)
-    except ValueError as exc:
-        return {"error": str(exc)}, 400
+        payload = draft_payload(request.get_json(silent=True))
+    except ValueError as error:
+        return {"error": str(error)}, 400
 
-    recipe = Recipe(name=name)
+    # Der bisherige eindeutige SQL-Schlüssel bleibt für Altbestände erhalten.
+    # Der sichtbare Name des Entwurfs wird vollständig im JSON gespeichert.
+    recipe = Recipe(name=f"recipe-{uuid4()}")
+    name = version_name(payload, payload["name"])
+    payload["version_name"] = name
+    version = RecipeVersion(version_number=1, name=name.replace("\x00", "")[:200], status="draft")
     recipe.versions.append(version)
-    version.ingredients.extend(ingredients.values())
-    version.steps.extend(steps)
     try:
+        project(version, payload)
         db.session.add(recipe)
-        from ..application.rag import queue
         db.session.flush()
+        from ..application.rag import queue
         queue(version)
         db.session.commit()
-    except IntegrityError:
-        db.session.rollback()
-        if db.session.scalar(db.select(Recipe).where(Recipe.name == name)):
-            return {"error": {"code": "RECIPE_NAME_EXISTS", "field": "name",
-                              "message": f'Ein Rezept mit dem Namen "{name}" existiert bereits.'}}, 409
-        return {"error": "Die Rezeptdaten verletzen eine Datenbankregel."}, 400
     except SQLAlchemyError:
         db.session.rollback()
         raise
 
     return {"message": "Rezept angelegt", "recipe_id": recipe.id,
-            "version_id": version.id, "name": version.name}, 201
+            "version_id": version.id, "name": payload["name"],
+            "version_name": name, "batch_volume_l": payload.get("batch_volume_l")}, 201
+
+
+@rezepte_api.post("/<int:recipe_id>/check")
+def check_recipe(recipe_id):
+    recipe = db.session.get(Recipe, recipe_id)
+    if recipe is None:
+        return {"error": "Rezept nicht gefunden."}, 404
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return {"error": "Ein JSON-Objekt wird erwartet."}, 400
+    return validate_recipe(payload)
+
 
 @rezepte_api.route("/update/<int:recipe_id>", methods=["POST"])
 def update_recipe(recipe_id):
@@ -196,7 +150,7 @@ tests
 def preview_adaptation(recipe_id):
     """Berechnet einen Entwurf ohne das Originalrezept zu verändern."""
     from backend.app.modules.hardware.infrastructure.persistence.models import BrewingSystem
-    from backend.app.modules.rezepte.application.adaptation import adapt
+    from backend.app.modules.rezepte.application.adaptation import adapt, require_adaptable
     payload = request.get_json(silent=True) or {}
     version = db.session.get(RecipeVersion, payload.get('version_id')) if isinstance(payload.get('version_id'), int) else None
     system = db.session.get(BrewingSystem, payload.get('system_id')) if isinstance(payload.get('system_id'), int) else None
@@ -206,12 +160,18 @@ def preview_adaptation(recipe_id):
         profile = {}
     else:
         profile = {column.name: getattr(system.equipment_profile, column.name) for column in system.equipment_profile.__table__.columns if column.name != 'system_id'}
+    try:
+        require_adaptable(version)
+    except ValueError as exc:
+        return {"error": str(exc)}, 400
     source = {'id': version.id, 'mash_water_l': version.mash_water_l, 'sparge_water_l': version.sparge_water_l, 'target_original_extract_plato': version.target_original_extract_plato, 'target_bitterness_ibu': version.target_bitterness_ibu,
               'ingredients': [{'id': item.id, 'name': item.name, 'ingredient_type': item.ingredient_type, 'amount': item.amount, 'unit': item.unit} for item in version.ingredients],
               'steps': [{'name': step.name, 'step_type': step.step_type, 'temperature_c': str(step.temperature_c) if step.temperature_c is not None else None,
                          'duration_minutes': str(step.duration_minutes) if step.duration_minutes is not None else None,
                          'instructions': step.instructions,
-                         'additions': [{'recipe_ingredient_id': addition.recipe_ingredient_id, 'amount': addition.amount} for addition in step.additions]} for step in version.steps]}
+                         'additions': [{'recipe_ingredient_id': addition.recipe_ingredient_id, 'amount': addition.amount,
+                                        'addition_after_minutes': str(addition.addition_after_minutes) if addition.addition_after_minutes is not None else None}
+                                       for addition in step.additions]} for step in version.steps]}
     try:
         result = adapt(source, profile, payload.get('mash_water_l'), payload.get('sparge_water_l'))
     except ValueError as exc:
@@ -226,13 +186,14 @@ def save_adaptation(recipe_id):
     """Speichert den vom Nutzer bearbeiteten Anpassungsentwurf."""
     from backend.app.modules.hardware.infrastructure.persistence.models import BrewingSystem
     from backend.app.modules.rezepte.infrastructure.persistence.adaptation_model import RecipeAdaptation
-    from backend.app.modules.rezepte.application.adaptation import number
+    from backend.app.modules.rezepte.application.adaptation import number, require_adaptable
     data = request.get_json(silent=True) or {}
     version = db.session.get(RecipeVersion, data.get('source_version_id')) if isinstance(data.get('source_version_id'), int) else None
     system = db.session.get(BrewingSystem, data.get('system_id')) if isinstance(data.get('system_id'), int) else None
     if version is None or version.recipe_id != recipe_id or system is None:
         return {'error': 'Rezeptversion oder Brauanlage nicht gefunden.'}, 404
     try:
+        require_adaptable(version)
         number(data.get('mash_water_l'), 'Hauptguss', True)
         number(data.get('sparge_water_l'), 'Nachguss', True, allow_zero=True)
         if not isinstance(data.get('ingredients'), list) or not isinstance(data.get('steps'), list):

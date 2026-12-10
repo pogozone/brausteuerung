@@ -3,10 +3,12 @@ import json
 from pathlib import Path
 
 from flask import Flask
+from sqlalchemy import inspect
 
 from backend.database import db
 from .core.ai_logging import configure_ai_logging
 from .modules.rezepte.api.routes import rezepte_api
+from .modules.rezepte.infrastructure.persistence.migrations.draft_storage import migrate
 from .modules.hardware.api.routes import hardware_api
 from .modules.glossary.routes import api as glossary_api
 from .modules.auswertungen.routes import blueprint as auswertungen_api
@@ -36,6 +38,17 @@ def create_app() -> Flask:
     app.config["SQLALCHEMY_DATABASE_URI"] = database_uri
     app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"json_serializer": lambda value: json.dumps(value, ensure_ascii=False)}
     db.init_app(app)
+
+    with app.app_context():
+        engine = db.engine
+        database = engine.url.database
+        if (
+            engine.dialect.name == "sqlite"
+            and database
+            and Path(database).is_file()
+            and inspect(engine).has_table("recipe_versions")
+        ):
+            migrate(engine)
 
     app.register_blueprint(rezepte_api)
     app.register_blueprint(hardware_api)

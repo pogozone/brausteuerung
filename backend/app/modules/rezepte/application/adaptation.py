@@ -4,7 +4,9 @@ from decimal import Decimal, InvalidOperation
 
 def number(value, label, required=False, allow_zero=False):
     """Prüft einen endlichen Planwert ohne verdeckte Standardannahmen."""
-    if value in (None, "") and not required:
+    if value in (None, ""):
+        if required:
+            raise ValueError(f"{label} fehlt.")
         return None
     try:
         result = Decimal(str(value))
@@ -13,6 +15,28 @@ def number(value, label, required=False, allow_zero=False):
     if not result.is_finite() or result < 0 or (result == 0 and not allow_zero):
         raise ValueError(f"{label} muss {'mindestens null' if allow_zero else 'größer als null'} sein.")
     return result
+
+
+def require_adaptable(version):
+    """Prüft die Daten, die bei der Anlagenanpassung weiterverwendet werden."""
+    from .tools.recipe_tools import editor_payload
+    from .tools.recipe_validation import validate_recipe
+
+    data = editor_payload(version.recipe, version)
+    number(data.get("mash_water_l"), "Hauptguss im Ausgangsrezept", True)
+    number(data.get("sparge_water_l"), "Nachguss im Ausgangsrezept", True, allow_zero=True)
+    if not data.get("ingredients"):
+        raise ValueError("Für die Anlagenanpassung fehlt mindestens eine Zutat mit Menge und Einheit.")
+    findings = validate_recipe(data)
+    required_prefixes = ("root.ingredients.", "root.steps.")
+    relevant_warnings = [item for item in findings["warnings"] if item["code"] == "REQUIRED"]
+    for issue in (*findings["errors"], *relevant_warnings):
+        if issue["path"].startswith(required_prefixes) or issue["path"] in {
+            "root.mash_water_l", "root.sparge_water_l",
+        }:
+            raise ValueError(issue["message"])
+    if version.draft and version.draft.projection_error:
+        raise ValueError(f"Anlagenanpassung benötigt auswertbare Rezeptdaten. {version.draft.projection_error}")
 
 
 def shown(value):

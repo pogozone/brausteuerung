@@ -42,6 +42,11 @@ class Recipe(db.Model):
         back_populates="recipe", order_by="RecipeVersion.version_number"
     )
 
+    @property
+    def display_name(self):
+        latest = self.versions[-1] if self.versions else None
+        return latest.draft.payload["name"] if latest and latest.draft else self.name
+
     def __repr__(self) -> str:
         return f"<Recipe {self.id}: {self.name}>"
 
@@ -91,9 +96,24 @@ class RecipeVersion(db.Model):
         cascade="all, delete-orphan",
         order_by="RecipeIngredient.position",
     )
+    draft: Mapped["RecipeDraft | None"] = relationship(
+        cascade="all, delete-orphan", back_populates="version"
+    )
 
     def __repr__(self) -> str:
         return f"<RecipeVersion {self.name} v{self.version_number} recipe={self.recipe_id}>"
+
+
+class RecipeDraft(db.Model):
+    """Originale Formulardaten einer Version, unabhängig von deren relationaler Abbildung."""
+
+    __tablename__ = "recipe_drafts"
+    version_id: Mapped[int] = mapped_column(
+        ForeignKey("recipe_versions.id", ondelete="CASCADE"), primary_key=True
+    )
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+    projection_error: Mapped[str | None] = mapped_column(Text)
+    version: Mapped["RecipeVersion"] = relationship(back_populates="draft")
 
 
 class RecipeStep(db.Model):

@@ -5,8 +5,10 @@ async function initRecipeEditor() {
     const fields = component.querySelector("[data-editor-fields]");
     const mode = component.querySelector("[data-editor-mode]");
     const status = component.querySelector("[data-editor-status]");
+    const newButton = component.querySelector("[data-editor-new]");
     const saveButton = component.querySelector("[data-editor-save]");
     const versionButton = component.querySelector("[data-editor-save-version]");
+    const checkButton = component.querySelector("[data-editor-check]");
     const previewButton = component.querySelector("[data-editor-preview]");
     const output = component.querySelector("[data-editor-output]");
     const loader = document.querySelector("[data-recipe-load]");
@@ -16,6 +18,9 @@ async function initRecipeEditor() {
     let ready = false;
     let saveBlocked = false;
     let saving = false;
+    let checking = false;
+    let original = {};
+    let baseline = {};
 
     function showMessage(title, message, isError = false) {
         status.textContent = `${title}: ${message}`;
@@ -26,8 +31,11 @@ async function initRecipeEditor() {
     function updateControls() {
         const blocked = !ready || saving || saveBlocked;
 
+        newButton.disabled = !ready || saving || checking;
         saveButton.disabled = blocked;
         versionButton.disabled = blocked || recipeId === null;
+        checkButton.hidden = recipeId === null;
+        checkButton.disabled = blocked || checking;
         previewButton.disabled = !ready || saving;
 
         mode.textContent = recipeId === null
@@ -94,7 +102,6 @@ async function initRecipeEditor() {
             target_abv_percent: 4,
             target_bitterness_ibu: 4,
             target_color_ebc: 4,
-            assumed_brewhouse_efficiency_percent: 4,
             ingredients: 12,
             steps: 12,
         });
@@ -130,6 +137,11 @@ async function initRecipeEditor() {
             addition_after_minutes: 3,
             notes: 12,
         });
+        if (definitions.addition?.properties?.ingredient_position) {
+            definitions.addition.properties.ingredient_position.title = "Zutat";
+            definitions.addition.properties.ingredient_position.description =
+                "Zutat aus der Zutatenliste auswählen.";
+        }
 
         for (const array of [
             schema.properties?.ingredients,
@@ -177,192 +189,173 @@ async function initRecipeEditor() {
         return template.replace(/\/0\/?$/, `/${recipeId}/`);
     }
 
-    function configurePositions(editor) {
-        let changing = false;
-
-        function listName(row) {
-            const match = /^root\.(ingredients|steps)\.\d+$/.exec(
-                row?.path || ""
-            );
-
-            return match?.[1];
+    function savedDraft(data, response) {
+        const draft = {...data};
+        delete draft.base_version_number;
+        if (typeof response.version_name === "string" && response.version_name.trim()) {
+            draft.version_name = response.version_name;
         }
+        return draft;
+    }
 
-        function renumber(name) {
-            const array = editor.getEditor(`root.${name}`);
-            if (!array) return;
-
-            const positions = new Map(array.rows.map((row, index) => [
-                editor.getEditor(`${row.path}.position`).getValue(),
-                index + 1,
-            ]));
-
-            // Zugaben bleiben bei derselben Zutat.
-            if (name === "ingredients") {
-                const steps = editor.getEditor("root.steps");
-
-                for (const step of steps?.rows || []) {
-                    const additions = editor.getEditor(
-                        `${step.path}.additions`
-                    );
-
-                    for (const addition of additions?.rows || []) {
-                        const field = editor.getEditor(
-                            `${addition.path}.ingredient_position`
-                        );
-                        const replacement = positions.get(field.getValue());
-
-                        if (replacement !== undefined) {
-                            field.setValue(replacement);
-                        }
-                    }
+    function draftSchema(schema) {
+        for (const definition of [schema, ...Object.values(schema.definitions)]) {
+            delete definition.required;
+            definition.defaultProperties = Object.keys(definition.properties);
+            for (const [name, property] of Object.entries(definition.properties)) {
+                if (property.enum) {
+                    const suggestions = document.createElement("datalist");
+                    suggestions.id = `recipe-options-${name}`;
+                    property.enum.forEach((value, index) => {
+                        const option = document.createElement("option");
+                        option.value = value;
+                        option.label = property.options?.enum_titles?.[index] || value;
+                        suggestions.append(option);
+                    });
+                    component.append(suggestions);
+                    property.options = {
+                        ...property.options,
+                        inputAttributes: {...property.options?.inputAttributes, list: suggestions.id},
+                    };
+                    delete property.enum;
+                    delete property.options?.enum_titles;
+                }
+                if (property.type === "integer") property.type = "string";
+                for (const key of ["default", "minLength", "maxLength", "minimum", "pattern", "not"]) {
+                    delete property[key];
                 }
             }
-
-            array.rows.forEach((row, index) => {
-                editor.getEditor(`${row.path}.position`).setValue(index + 1);
-            });
         }
+        schema.required = ["name"];
+        return schema;
+    }
 
-        // Move up / Move down
-        editor.on("moveRow", (row) => {
-            const name = listName(row);
-            if (!name || changing) return;
+    function useDraft(editor, recipe, schema) {
+        original = structuredClone(recipe);
+        editor.setValue(withEditableFields(recipe, schema));
+        baseline = structuredClone(editor.getValue());
+    }
 
-            changing = true;
-
-            try {
-                renumber(name);
-            } finally {
-                changing = false;
+    function withEditableFields(recipe, schema) {
+        // JSON Editor otherwise drops absent optional properties on setValue().
+        // Only the editor gets placeholders; collectDraft restores unchanged originals.
+        function fill(value, definition) {
+            if (definition.$ref) {
+                const name = definition.$ref.split("/").at(-1);
+                return fill(value, schema.definitions[name]);
             }
-        });
+            if (definition.type === "array") {
+                return (Array.isArray(value) ? value : []).map(item => fill(item, definition.items));
+            }
+            if (definition.type === "object" && definition.properties) {
+                const result = value && typeof value === "object" && !Array.isArray(value)
+                    ? {...value} : {};
+                for (const [key, property] of Object.entries(definition.properties)) {
+                    result[key] = fill(result[key], property);
+                }
+                return result;
+            }
+            return value === undefined || value === null ? "" : value;
+        }
+        return fill(recipe, schema);
+    }
 
-        // Neue Zeile: Position erst nach vollständigem Aufbau vergeben.
-        editor.on("addRow", (row) => {
-            const name = listName(row);
-            if (!name || changing) return;
-
-            queueMicrotask(() => {
-                if (changing) return;
-
-                const array = editor.getEditor(`root.${name}`);
-                if (!array) return;
-
-                const fields = array.rows.map((item) =>
-                    editor.getEditor(`${item.path}.position`)
-                );
-
+    function collectDraft(editor) {
+        function restore(value, initial, source) {
+            if (JSON.stringify(value) === JSON.stringify(initial)) return source;
+            if (Array.isArray(value)) {
+                const before = Array.isArray(initial) ? initial : [];
+                const rows = Array.isArray(source) ? source : [];
                 const used = new Set();
-                let next = Math.max(
-                    0,
-                    ...fields.map((field) => field.getValue())
-                        .filter(Number.isSafeInteger)
-                ) + 1;
-
-                changing = true;
-
-                try {
-                    for (const field of fields) {
-                        let value = field.getValue();
-
-                        if (
-                            !Number.isSafeInteger(value) ||
-                            value < 1 ||
-                            used.has(value)
-                        ) {
-                            value = next++;
-                            field.setValue(value);
-                        }
-
-                        used.add(value);
-                    }
-                } finally {
-                    changing = false;
+                return value.map((row, index) => {
+                    const same = candidate => !used.has(candidate) &&
+                        JSON.stringify(before[candidate]) === JSON.stringify(row);
+                    const matchingIndex = same(index) ? index : before.findIndex((_, candidate) => same(candidate));
+                    const previousIndex = matchingIndex >= 0 ? matchingIndex : index;
+                    if (used.has(previousIndex)) return row;
+                    used.add(previousIndex);
+                    return restore(row, before[previousIndex], rows[previousIndex]) ?? row;
+                });
+            }
+            if (value && typeof value === "object") {
+                const result = {...source};
+                for (const [key, item] of Object.entries(value)) {
+                    const preserved = restore(item, initial?.[key], source?.[key]);
+                    if (preserved === undefined) delete result[key];
+                    else result[key] = preserved;
                 }
-            });
+                return result;
+            }
+            return value;
+        }
+
+        return restore(editor.getValue(), baseline, original);
+    }
+
+    function configurePositions(editor) {
+        editor.on("addRow", (row) => {
+            const field = row.editors?.position;
+            if (!field) return;
+            const positions = (row.parent?.rows || []).map(item => Number(item.editors?.position?.getValue()));
+            const max = Math.max(0, ...positions.filter(Number.isSafeInteger));
+            if (max < Number.MAX_SAFE_INTEGER) field.setValue(String(max + 1));
         });
+    }
 
-        // Manuelle Eingabe vor dem internen change-Handler abfangen.
-        component.addEventListener("change", (event) => {
-            if (changing) return;
-
-            for (const name of ["ingredients", "steps"]) {
-                const array = editor.getEditor(`root.${name}`);
-                if (!array) continue;
-
-                const index = array.rows.findIndex((row) =>
-                    editor.getEditor(`${row.path}.position`)?.input
-                    === event.target
-                );
-
-                if (index < 0) continue;
-
-                event.preventDefault();
-                event.stopImmediatePropagation();
-
-                const field = editor.getEditor(
-                    `${array.rows[index].path}.position`
-                );
-                const oldPosition = field.getValue();
-                const target = Number(event.target.value) - 1;
-
-                if (
-                    !Number.isInteger(target) ||
-                    target < 0 ||
-                    target >= array.rows.length
-                ) {
-                    event.target.value = String(oldPosition);
-
-                    showMessage(
-                        "Ungültige Position",
-                        `Bitte eine Zahl zwischen 1 und ${array.rows.length} eingeben.`,
-                        true
-                    );
-                    return;
-                }
-
-                changing = true;
-
-                try {
-                    const items = array.rows.map((row) => ({
-                        ...structuredClone(row.getValue()),
-                        position: editor.getEditor(
-                            `${row.path}.position`
-                        ).getValue(),
-                    }));
-
-                    const [moved] = items.splice(index, 1);
-                    items.splice(target, 0, moved);
-
-                    array.setValue(items);
-                    renumber(name);
-                } finally {
-                    changing = false;
-                }
-
-                return;
-            }
-        }, true);
-
-        component.addEventListener("keydown", (event) => {
-            if (event.key !== "Enter") return;
-
-            for (const name of ["ingredients", "steps"]) {
-                const array = editor.getEditor(`root.${name}`);
-
-                const isPosition = array?.rows.some((row) =>
-                    editor.getEditor(`${row.path}.position`)?.input
-                    === event.target
-                );
-
-                if (isPosition) {
-                    event.preventDefault();
-                    event.target.blur();
-                    return;
+    function configureIngredientSelectors(editor) {
+        // The persisted value is still ingredient_position; only its editor control changes.
+        function refresh() {
+            const ingredients = (editor.getValue().ingredients || [])
+                .filter(item => item && item.position !== undefined && item.position !== null &&
+                    String(item.position).trim() !== "")
+                .map(item => ({
+                    value: String(item.position),
+                    label: `${item.name?.trim() || "Unbenannte Zutat"}` +
+                        `${item.unit ? ` (${item.unit})` : ""}`,
+                }));
+            for (const step of editor.getEditor("root.steps")?.rows || []) {
+                for (const row of step.editors?.additions?.rows || []) {
+                    const field = row.editors?.ingredient_position;
+                    if (!field?.input || !field.container) continue;
+                    let select = field.ingredientSelect;
+                    if (!select || !select.isConnected) {
+                        select = document.createElement("select");
+                        select.className = field.input.className;
+                        select.id = `${field.input.id || field.path.replace(/[^a-z0-9_-]/gi, "-")}-select`;
+                        const label = [...field.container.querySelectorAll("label")]
+                            .find(item => item.htmlFor === field.input.id);
+                        if (label) label.htmlFor = select.id;
+                        else select.setAttribute("aria-label", "Zutat auswählen");
+                        field.input.insertAdjacentElement("afterend", select);
+                        field.input.style.display = "none";
+                        field.input.setAttribute("aria-hidden", "true");
+                        field.input.tabIndex = -1;
+                        field.ingredientSelect = select;
+                        select.addEventListener("change", () => field.setValue(select.value));
+                    }
+                    const value = String(field.getValue() ?? "");
+                    const options = [{value: "", label: "Bitte Zutat wählen"}, ...ingredients];
+                    if (value && !ingredients.some(item => item.value === value)) {
+                        options.push({value, label: `Nicht mehr vorhandene Zutat (Position ${value})`});
+                    }
+                    const signature = JSON.stringify(options);
+                    if (select.dataset.options !== signature) {
+                        select.replaceChildren(...options.map(item => {
+                            const option = document.createElement("option");
+                            option.value = item.value;
+                            option.textContent = item.label;
+                            return option;
+                        }));
+                        select.dataset.options = signature;
+                    }
+                    select.value = value;
+                    select.disabled = field.input.disabled;
                 }
             }
-        }, true);
+        }
+        editor.on("change", () => queueMicrotask(refresh));
+        editor.on("addRow", () => queueMicrotask(refresh));
+        refresh();
     }
 
     try {
@@ -378,7 +371,7 @@ async function initRecipeEditor() {
             throw new Error("Das Formularschema konnte nicht geladen werden.");
         }
 
-        const schema = configureLayout(await schemaResponse.json());
+        const schema = configureLayout(draftSchema(await schemaResponse.json()));
 
         registerTheme();
 
@@ -398,6 +391,7 @@ async function initRecipeEditor() {
         editor.on("ready", async () => {
             component.editor = editor;
             configurePositions(editor);
+            configureIngredientSelectors(editor);
 
             component.importRecipe = (recipe) => {
                 if (!ready || saving || saveBlocked) {
@@ -414,17 +408,10 @@ async function initRecipeEditor() {
                     throw new Error("Die Rezeptdaten sind ungültig.");
                 }
 
-                if (!Array.isArray(recipe.steps) || !recipe.steps.length) {
-                    throw new Error("Das Rezept enthält keine Brauschritte.");
-                }
-
-                editor.setValue(recipe);
-                const importedSteps = editor.getValue().steps || [];
-                if (importedSteps.length !== recipe.steps.length) {
-                    editor.getEditor("root.steps")?.setValue(recipe.steps);
-                }
-                if ((editor.getValue().steps || []).length !== recipe.steps.length) {
-                    throw new Error("Die Brauschritte konnten nicht in das Formular übernommen werden.");
+                useDraft(editor, recipe, schema);
+                if ((editor.getValue().steps || []).length !== (recipe.steps || []).length) {
+                    editor.getEditor("root.steps")?.setValue(withEditableFields(recipe, schema).steps);
+                    baseline = structuredClone(editor.getValue());
                 }
 
                 recipeId = null;
@@ -443,6 +430,7 @@ async function initRecipeEditor() {
             };
 
             if (!loader) {
+                baseline = structuredClone(editor.getValue());
                 ready = true;
                 updateControls();
 
@@ -477,7 +465,7 @@ async function initRecipeEditor() {
                     throw new Error("Die Rezept-ID ist ungültig.");
                 }
 
-                editor.setValue(result.recipe);
+                useDraft(editor, result.recipe, schema);
 
                 recipeId = id;
                 versionNumber = Number(result.version_number) || null;
@@ -499,15 +487,42 @@ async function initRecipeEditor() {
         });
 
         previewButton.addEventListener("click", () => {
-            output.textContent = JSON.stringify(editor.getValue(), null, 2);
+            output.textContent = JSON.stringify(collectDraft(editor), null, 2);
             output.hidden = false;
+        });
+
+        checkButton.addEventListener("click", async () => {
+            if (recipeId === null || saving || checking) return;
+            const checkedRecipeId = recipeId;
+            const body = JSON.stringify(collectDraft(editor));
+            checking = true;
+            updateControls();
+            try {
+                const response = await fetch(recipeUrl(component.dataset.checkUrl), {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body,
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(errorMessage(result, "Rezeptprüfung fehlgeschlagen."));
+                if (recipeId !== checkedRecipeId || body !== JSON.stringify(collectDraft(editor))) {
+                    showMessage("Rezept geändert", "Bitte die aktuellen Eingaben erneut prüfen.");
+                    return;
+                }
+                component.showPlausibility(result);
+            } catch (error) {
+                component.showSaveError?.(error.message, null, "Rezeptprüfung fehlgeschlagen");
+            } finally {
+                checking = false;
+                updateControls();
+            }
         });
 
         async function save(asNewVersion) {
             if (!ready || saving || saveBlocked) return;
             if (asNewVersion && recipeId === null) return;
 
-            const data = editor.getValue();
+            const data = {...collectDraft(editor)};
 
             if (typeof data.name !== "string" || !data.name.trim()) {
                 showMessage(
@@ -517,8 +532,6 @@ async function initRecipeEditor() {
                 );
                 return;
             }
-
-            data.name = data.name.trim();
 
             const creating = recipeId === null;
             const createsRecord = creating || asNewVersion;
@@ -618,19 +631,7 @@ async function initRecipeEditor() {
                 recipeId = id;
                 component.dataset.recipeId = String(id);
 
-                const current = editor.getValue();
-
-                if (typeof result.name === "string") {
-                    current.name = result.name;
-                }
-
-                if (typeof result.version_name === "string") {
-                    current.version_name = result.version_name;
-                } else if (creating && typeof result.name === "string") {
-                    current.version_name = result.name;
-                }
-
-                editor.setValue(current);
+                useDraft(editor, savedDraft(data, result), schema);
                 output.hidden = true;
 
                 showMessage(
@@ -674,6 +675,25 @@ async function initRecipeEditor() {
                 updateControls();
             }
         }
+
+        newButton.addEventListener("click", () => {
+            if (!ready || saving || checking) return;
+            if (JSON.stringify(editor.getValue()) !== JSON.stringify(baseline)
+                && !window.confirm("Ungespeicherte Änderungen verwerfen und ein neues Rezept beginnen?")) {
+                return;
+            }
+
+            window.FormErrors?.clear();
+            useDraft(editor, {name: ""}, schema);
+            recipeId = null;
+            versionNumber = null;
+            saveBlocked = false;
+            delete component.dataset.recipeId;
+            output.textContent = "";
+            output.hidden = true;
+            updateControls();
+            showMessage("Neues Rezept", "Formular geleert. Jetzt einen Namen eingeben und das Rezept anlegen.");
+        });
 
         saveButton.addEventListener("click", () => save(false));
         versionButton.addEventListener("click", () => save(true));

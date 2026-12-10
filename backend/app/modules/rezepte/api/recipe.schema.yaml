@@ -1,330 +1,36 @@
 $schema: https://json-schema.org/draft/2020-12/schema
-
-title: Rezeptentwurf
+title: Speicherdaten eines Rezeptentwurfs
 description: >
-  Rezept mit einer Version, unabhängiger Zutatenliste und geordneten
-  Prozessschritten. Zugaben verbinden Zutatenpositionen mit Schritten.
-
+  Das Speichern akzeptiert unvollständige und widersprüchliche Angaben.
+  Feldformate und fachliche Beziehungen werden über Rezept prüfen bewertet.
 type: object
-additionalProperties: false
-
-required:
-  - name
-
+required: [name]
 properties:
   name:
-    $ref: "#/$defs/name"
-    description: Name des Rezeptes.
-
-  version_name:
-    $ref: "#/$defs/name"
-    description: >
-      Eigenständiger Name der ersten Rezeptversion.
-      Wenn nicht angegeben, übernimmt die Anwendung den Rezeptnamen.
-
-  description:
-    $ref: "#/$defs/optionalText"
-
-  beer_style:
-    type: [string, "null"]
-    maxLength: 100
-
-  author_name:
-    type: [string, "null"]
-    maxLength: 200
-
-  change_note:
-    $ref: "#/$defs/optionalText"
-    description: Erläuterung zu dieser Rezeptversion.
-
-  mash_water_l:
-    description: Geplanter Hauptguss in Litern.
-    anyOf:
-      - $ref: "#/$defs/positiveDecimal3"
-      - type: "null"
-
-  sparge_water_l:
-    description: Geplanter Nachguss in Litern, null Liter erlaubt.
-    anyOf:
-      - type: string
-        pattern: '^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$'
-      - type: "null"
-
-  target_original_extract_plato:
-    description: Zielstammwürze in Grad Plato.
-    anyOf:
-      - $ref: "#/$defs/percentage"
-      - type: "null"
-
-  target_final_extract_plato:
-    description: Angestrebter scheinbarer Restextrakt in Grad Plato.
-    anyOf:
-      - $ref: "#/$defs/signedDecimal2"
-      - type: "null"
-
-  target_abv_percent:
-    description: Angestrebter Alkoholgehalt in Volumenprozent.
-    anyOf:
-      - $ref: "#/$defs/percentage"
-      - type: "null"
-
-  target_bitterness_ibu:
-    description: Angestrebte Bittere in IBU.
-    anyOf:
-      - $ref: "#/$defs/bitterness"
-      - type: "null"
-
-  target_color_ebc:
-    description: Angestrebte Farbe in EBC.
-    anyOf:
-      - $ref: "#/$defs/color"
-      - type: "null"
-
-  assumed_brewhouse_efficiency_percent:
-    description: Für die Berechnung angenommene Sudhausausbeute in Prozent.
-    anyOf:
-      - $ref: "#/$defs/percentage"
-      - type: "null"
-
-  ingredients:
-    type: array
-    description: >
-      Zutatenliste dieser Rezeptversion. Die Position bezeichnet einen
-      Eintrag in dieser Liste und keinen Zugabezeitpunkt.
-    items:
-      $ref: "#/$defs/ingredient"
-
-  steps:
-    type: array
-    description: >
-      Prozessschritte dieser Rezeptversion, geordnet nach position.
-      Schritte können unabhängig von Zutaten angelegt werden.
-    items:
-      $ref: "#/$defs/step"
-
-$defs:
-  name:
     type: string
-    minLength: 1
-    maxLength: 200
     pattern: '\S'
-    description: Darf nicht ausschließlich aus Leerzeichen bestehen.
-
-  optionalText:
-    type: [string, "null"]
-
-  position:
-    type: integer
-    minimum: 1
-
-  # Dezimalwerte werden entsprechend unserem API-Vertrag als Text übertragen.
-  # Beispiele: "20", "3.8", "0.2". Keine Kommas oder Tausendertrenner.
-
-  positiveDecimal3:
-    type: string
-    pattern: '^(0|[1-9][0-9]{0,6})(\.[0-9]{1,3})?$'
-    not:
-      pattern: '^0(\.0+)?$'
-    description: Positive Dezimalzahl passend zu NUMERIC(10,3).
-
-  positiveDecimal4:
-    type: string
-    pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,4})?$'
-    not:
-      pattern: '^0(\.0+)?$'
-    description: Positive Dezimalzahl passend zu NUMERIC(12,4).
-
-  nonnegativeDecimal2:
-    type: string
-    pattern: '^(0|[1-9][0-9]{0,7})(\.[0-9]{1,2})?$'
-    description: Nichtnegative Dezimalzahl passend zu NUMERIC(10,2).
-
-  signedDecimal2:
-    type: string
-    pattern: '^-?(0|[1-9][0-9]{0,2})(\.[0-9]{1,2})?$'
-    description: Dezimalzahl passend zu NUMERIC(5,2).
-
-  temperature:
-    type: string
-    pattern: '^-?(0|[1-9][0-9]{0,3})(\.[0-9]{1,2})?$'
-    description: Temperatur in Grad Celsius, passend zu NUMERIC(6,2).
-
-  percentage:
-    type: string
-    pattern: '^((0|[1-9][0-9]?)(\.[0-9]{1,2})?|100(\.0{1,2})?)$'
-    description: Wert zwischen 0 und 100 mit höchstens zwei Nachkommastellen.
-
-  bitterness:
-    type: string
-    pattern: '^(0|[1-9][0-9]{0,3})(\.[0-9]{1,2})?$'
-
-  color:
-    type: string
-    pattern: '^(0|[1-9][0-9]{0,4})(\.[0-9]{1,2})?$'
-
-  ingredient:
-    type: object
-    additionalProperties: false
-
-    required:
-      - position
-      - ingredient_type
-      - name
-      - amount
-      - unit
-
-    properties:
-      position:
-        $ref: "#/$defs/position"
-
-      ingredient_type:
-        type: string
-        enum:
-          - malt
-          - hop
-          - yeast
-          - water
-          - sugar
-          - honey
-          - spice
-          - other
-        description: >
-          Kategorie der Zutat. Kräuter und Gewürze können unter spice,
-          beliebige weitere Zusätze unter other geführt werden.
-
-      name:
-        $ref: "#/$defs/name"
-
-      amount:
-        $ref: "#/$defs/positiveDecimal4"
-        description: Geplante Gesamtmenge dieser Zutatenposition.
-
-      unit:
-        type: string
-        enum:
-          - kg
-          - g
-          - l
-          - ml
-          - piece
-
-      alpha_acid_percent:
-        description: Optionaler Alphasäuregehalt bei Hopfen.
-        anyOf:
-          - $ref: "#/$defs/percentage"
-          - type: "null"
-
-      notes:
-        $ref: "#/$defs/optionalText"
-
-  step:
-    type: object
-    additionalProperties: false
-
-    required:
-      - position
-      - name
-      - step_type
-
-    properties:
-      position:
-        $ref: "#/$defs/position"
-        description: Reihenfolge des Schrittes innerhalb der Version.
-
-      name:
-        $ref: "#/$defs/name"
-
-      step_type:
-        type: string
-        minLength: 1
-        maxLength: 30
-        pattern: '\S'
-        description: >
-          Fachliche Kategorie, beispielsweise preparation, mash,
-          decoction, lautering, boil, whirlpool, cooling, fermentation,
-          maturation oder packaging. Weitere Kategorien sind erlaubt.
-
-      temperature_c:
-        anyOf:
-          - $ref: "#/$defs/temperature"
-          - type: "null"
-
-      duration_minutes:
-        description: Optionale Dauer in Minuten.
-        anyOf:
-          - $ref: "#/$defs/nonnegativeDecimal2"
-          - type: "null"
-
-      completion_type:
-        type: string
-        enum:
-          - manual
-          - duration
-          - measurement
-        default: manual
-        description: >
-          Abschluss durch Bestätigung, Zeitablauf oder Messbedingung.
-
-      completion_note:
-        $ref: "#/$defs/optionalText"
-        description: Erläuterung der Abschlussbedingung.
-
-      instructions:
-        $ref: "#/$defs/optionalText"
-
-      additions:
-        type: array
-        description: Zutatenzugaben innerhalb dieses Schrittes.
-        items:
-          $ref: "#/$defs/addition"
-
-    allOf:
-      - if:
-          required:
-            - completion_type
-          properties:
-            completion_type:
-              const: duration
-        then:
-          required:
-            - duration_minutes
-          properties:
-            duration_minutes:
-              $ref: "#/$defs/nonnegativeDecimal2"
-
-  addition:
-    type: object
-    additionalProperties: false
-
-    required:
-      - position
-      - ingredient_position
-      - amount
-
-    properties:
-      position:
-        $ref: "#/$defs/position"
-        description: Reihenfolge der Zugabe innerhalb des Schrittes.
-
-      ingredient_position:
-        $ref: "#/$defs/position"
-        description: >
-          Referenz auf position eines Eintrags der Zutatenliste.
-          Keine Datenbank-ID.
-
-      amount:
-        $ref: "#/$defs/positiveDecimal4"
-        description: >
-          Teilmenge der Zutat. Die Einheit wird aus der referenzierten
-          Zutatenposition übernommen.
-
-      addition_after_minutes:
-        description: >
-          Optionaler Zeitpunkt in Minuten ab Beginn des Schrittes.
-          0 bedeutet Zugabe zu Beginn.
-        anyOf:
-          - $ref: "#/$defs/nonnegativeDecimal2"
-          - type: "null"
-
-      notes:
-        $ref: "#/$defs/optionalText"
+  version_name:
+    description: Optionaler Name der Version.
+  ingredients:
+    type: [array, "null"]
+    items:
+      type: object
+      properties:
+        position: {description: Position in der Zutatenliste.}
+        amount: {description: Gesamtmenge in der Einheit der Zutat.}
+  steps:
+    type: [array, "null"]
+    items:
+      type: object
+      properties:
+        duration_minutes:
+          description: Dauer dieses Schritts in Minuten.
+        additions:
+          type: [array, "null"]
+          items:
+            type: object
+            properties:
+              ingredient_position:
+                description: Position der zugehörigen Zutat.
+              addition_after_minutes:
+                description: Zeitpunkt in Minuten ab Beginn dieses Schritts.

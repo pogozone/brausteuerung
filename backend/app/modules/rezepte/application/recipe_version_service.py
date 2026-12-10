@@ -3,7 +3,8 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.database import db
 from ..infrastructure.persistence.models import Recipe, RecipeVersion
-from .rezept_service import RecipeService
+from .recipe_draft import draft_payload, project, version_name
+from .tools.recipe_tools import editor_payload
 
 
 class RecipeVersionService:
@@ -12,12 +13,6 @@ class RecipeVersionService:
         if not isinstance(data, dict):
             return {"error": "Ein JSON-Objekt wird erwartet."}, 400
 
-        if not isinstance(data.get("ingredients"), list):
-            return {"error": "Die Zutatenliste fehlt oder ist ungültig."}, 400
-
-        if not isinstance(data.get("steps"), list):
-            return {"error": "Die Schrittliste fehlt oder ist ungültig."}, 400
-
         base_number = data.get("base_version_number")
 
         if (
@@ -25,47 +20,6 @@ class RecipeVersionService:
             and (type(base_number) is not int or base_number < 1)
         ):
             return {"error": "Die Ausgangsversion ist ungültig."}, 400
-
-        try:
-            version_name = RecipeService._text(
-                data, "version_name", limit=200
-            )
-
-            fields = {
-                "description": RecipeService._text(data, "description"),
-                "beer_style": RecipeService._text(
-                    data, "beer_style", limit=100
-                ),
-                "author_name": RecipeService._text(
-                    data, "author_name", limit=200
-                ),
-                "change_note": RecipeService._text(data, "change_note"),
-                "mash_water_l": RecipeService._decimal(data, "mash_water_l", positive=True),
-                "sparge_water_l": RecipeService._decimal(data, "sparge_water_l", minimum=0),
-                "target_final_extract_plato": RecipeService._decimal(
-                    data, "target_final_extract_plato"
-                ),
-            }
-
-            for field in (
-                "target_original_extract_plato",
-                "target_abv_percent",
-                "assumed_brewhouse_efficiency_percent",
-            ):
-                fields[field] = RecipeService._decimal(
-                    data, field, minimum=0, maximum=100
-                )
-
-            for field in ("target_bitterness_ibu", "target_color_ebc"):
-                fields[field] = RecipeService._decimal(
-                    data, field, minimum=0
-                )
-
-            ingredients = RecipeService._ingredients(data["ingredients"])
-            steps = RecipeService._steps(data["steps"], ingredients)
-
-        except ValueError as error:
-            return {"error": str(error)}, 400
 
         try:
             recipe = db.session.scalar(
@@ -103,30 +57,27 @@ class RecipeVersionService:
                 )
             )
 
-            automatic_name = (
-                not version_name
-                or version_name == source.name.strip()
-            )
+            try:
+                payload = draft_payload(data, editor_payload(recipe, source))
+            except ValueError as error:
+                db.session.rollback()
+                return {"error": str(error)}, 400
 
+            number = (last_number or 0) + 1
+            base_name = recipe.display_name
+            requested = payload.get("version_name")
+            if not isinstance(requested, str) or not requested.strip() or requested == version_name(
+                source.draft.payload if source.draft else {}, source.name
+            ):
+                requested = f"{base_name}.{number}"
+            payload["version_name"] = requested
             version = RecipeVersion(
-                recipe=recipe,
-                version_number=(last_number or 0) + 1,
-                name=recipe.name if automatic_name else version_name,
-                status="draft",
-                **fields,
+                recipe=recipe, version_number=number,
+                name=requested.replace("\x00", "")[:200], status="draft",
             )
-
+            project(version, payload)
             db.session.add(version)
-
-            # Die Datenbank-ID wird für den automatischen Namen benötigt.
             db.session.flush()
-
-            if automatic_name:
-                suffix = f".{version.version_number}"
-                version.name = recipe.name[:200 - len(suffix)] + suffix
-
-            version.ingredients.extend(ingredients.values())
-            version.steps.extend(steps)
 
             from .rag import queue
             queue(version)
@@ -137,8 +88,8 @@ class RecipeVersionService:
                 "recipe_id": recipe.id,
                 "version_id": version.id,
                 "version_number": version.version_number,
-                "version_name": version.name,
-                "name": recipe.name,
+                "version_name": requested,
+                "name": payload["name"],
             }, 201
 
         except IntegrityError:

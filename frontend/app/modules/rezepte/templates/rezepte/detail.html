@@ -106,9 +106,7 @@
                 ('Scheinbarer Restextrakt', version.target_final_extract_plato, '°P'),
                 ('Alkoholgehalt', version.target_abv_percent, '% vol'),
                 ('Bittere', version.target_bitterness_ibu, 'IBU'),
-                ('Farbe', version.target_color_ebc, 'EBC'),
-                ('Angenommene Sudhausausbeute',
-                 version.assumed_brewhouse_efficiency_percent, '%')
+                ('Farbe', version.target_color_ebc, 'EBC')
             ] %}
 
             {% set target_state = namespace(found=false) %}
@@ -161,7 +159,7 @@
                 </h3>
 
                 <ul class="space-y-3">
-                    {% for ingredient in group.list | sort(attribute='position') %}
+                    {% for ingredient in group.list %}
                     <li class="rounded-lg bg-slate-50 p-3">
                         <div class="flex items-start justify-between gap-4">
                             <span class="min-w-0 break-words font-medium">
@@ -216,7 +214,7 @@
         } %}
 
         <ol class="space-y-4">
-            {% for step in version.steps | sort(attribute='position') %}
+            {% for step in version.steps %}
             <li class="rounded-xl border border-slate-200 bg-white p-5">
                 <div class="flex items-start gap-3">
                     <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 font-semibold text-emerald-800">
@@ -245,7 +243,7 @@
 
                     {% if step.duration_minutes is not none %}
                     <div>
-                        <dt class="text-slate-500">Dauer</dt>
+                        <dt class="text-slate-500">Schrittdauer</dt>
                         <dd class="font-semibold">
                             {{ number(step.duration_minutes) }} min
                         </dd>
@@ -279,19 +277,24 @@
                     <h4 class="mb-3 text-sm font-semibold">Zugaben</h4>
 
                     <ul class="space-y-3">
-                        {% for addition in step.additions | sort(attribute='position') %}
-                        {% set match = namespace(ingredient=none) %}
+                        {% for addition in step.additions %}
+                        {% set match = namespace(ingredient=none, count=0) %}
 
                         {% for ingredient in version.ingredients %}
-                            {% if ingredient.id == addition.recipe_ingredient_id %}
+                            {% if (version.draft is defined and addition.ingredient_position is defined
+                                   and addition.ingredient_position is not none and addition.ingredient_position != ''
+                                   and ingredient.position is defined
+                                   and ingredient.position | string == addition.ingredient_position | string)
+                                  or (version.draft is not defined and ingredient.id == addition.recipe_ingredient_id) %}
                                 {% set match.ingredient = ingredient %}
+                                {% set match.count = match.count + 1 %}
                             {% endif %}
                         {% endfor %}
 
                         <li class="text-sm">
                             <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                 <span class="font-medium">
-                                    {% if match.ingredient %}
+                                    {% if match.count == 1 %}
                                         {{ match.ingredient.name }}
                                     {% else %}
                                         Nicht zugeordnete Zutat
@@ -300,7 +303,7 @@
 
                                 <span>
                                     {{ number(addition.amount) }}
-                                    {% if match.ingredient %}
+                                    {% if match.count == 1 %}
                                         {{ 'Stück' if match.ingredient.unit == 'piece'
                                            else match.ingredient.unit }}
                                     {% endif %}
