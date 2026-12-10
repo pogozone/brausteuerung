@@ -131,9 +131,12 @@ def post_ai(url, *, provider, module, operation, event=None, **kwargs):
         response = requests.post(url, **kwargs)
         response.raise_for_status()
         if kwargs.get("stream"):
+            attempt_span = current_span()
+            if attempt_span:
+                attempt_span.defer_finish()
             return TrackedResponse(
                 response, recorder, event, current_trace(), current_span_id(),
-                current_span(),
+                attempt_span,
             )
         try:
             data = response.json()

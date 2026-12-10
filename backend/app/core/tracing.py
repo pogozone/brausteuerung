@@ -10,6 +10,12 @@ from uuid import uuid4
 from sqlalchemy.orm import Session
 
 from backend.database import db
+from .langfuse_tracing import (
+    finish_observation,
+    get_langfuse_client,
+    start_child_observation,
+    start_root_observation,
+)
 
 logger = logging.getLogger("backend.tracing")
 _active = ContextVar("ai_trace_span", default=None)
@@ -87,6 +93,7 @@ class TraceSpan:
         self._clock = monotonic()
         self._token = None
         self._finished = False
+        self._deferred = False
         self.trace._write_span(
             span_id=self.span_id,
             trace_id=trace.trace_id,
@@ -97,6 +104,7 @@ class TraceSpan:
             attributes=self.attributes,
             status="pending",
         )
+        self.trace._start_langfuse_span(self)
 
     def __enter__(self):
         self._token = _active.set((self.trace, self.span_id, self))
@@ -106,7 +114,8 @@ class TraceSpan:
         status = "success"
         if error_type:
             status = "aborted" if error_type.__name__ == "GeneratorExit" else "failed"
-        self.finish(status, error_type.__name__ if status == "failed" else None)
+        if not self._deferred:
+            self.finish(status, error_type.__name__ if status == "failed" else None)
         self.close_context()
         return False
 
@@ -119,21 +128,26 @@ class TraceSpan:
         if self._finished:
             return
         self._finished = True
-        self.trace._finish_span(
-            self.span_id,
-            status,
-            round((monotonic() - self._clock) * 1000),
-            error_type,
+        duration_ms = round((monotonic() - self._clock) * 1000)
+        self.trace._finish_span(self.span_id, status, duration_ms, error_type)
+        self.trace._finish_langfuse_span(
+            self.span_id, status, error_type, duration_ms
         )
+
+    def defer_finish(self):
+        """Keep streaming generation open until its response body is finalized."""
+        self._deferred = True
 
     def revise(self, status, error_type=None):
         """Finalize a streaming model attempt after its response body completes."""
-        self._finished = True
-        self.trace._finish_span(
-            self.span_id,
-            status,
-            round((monotonic() - self._clock) * 1000),
-            error_type,
+        self._deferred = False
+        if not self._finished:
+            self.finish(status, error_type)
+            return
+        duration_ms = round((monotonic() - self._clock) * 1000)
+        self.trace._finish_span(self.span_id, status, duration_ms, error_type)
+        self.trace._finish_langfuse_span(
+            self.span_id, status, error_type, duration_ms
         )
 
 
@@ -147,6 +161,8 @@ class Trace:
         self.started_at = _now()
         self._clock = monotonic()
         self._finished = False
+        self._langfuse_client = None
+        self._langfuse_observations = {}
         self.root_span_id = uuid4().hex
         self._sequence = 0
         self._sequence_lock = Lock()
@@ -169,6 +185,7 @@ class Trace:
             attributes=self.attributes,
             status="pending",
         )
+        self._start_langfuse_trace()
 
     @staticmethod
     def _trace_model():
@@ -204,6 +221,95 @@ class Trace:
             "error_type": error_type,
         }, synchronize_session=False))
 
+    def _start_langfuse_trace(self):
+        try:
+            self._langfuse_client = get_langfuse_client()
+            if self._langfuse_client:
+                root = start_root_observation(
+                    self._langfuse_client,
+                    self.trace_id,
+                    self.feature,
+                    self.attributes,
+                )
+                self._langfuse_observations[self.root_span_id] = root
+        except Exception:
+            logger.exception(
+                "Langfuse-Trace konnte nicht gestartet werden: trace_id=%s",
+                self.trace_id,
+            )
+
+    def _start_langfuse_span(self, span):
+        parent = self._langfuse_observations.get(span.parent_span_id)
+        if parent is None:
+            return
+        try:
+            observation = start_child_observation(
+                parent,
+                self.trace_id,
+                span.span_id,
+                span.name,
+                span.attributes,
+            )
+            self._langfuse_observations[span.span_id] = observation
+        except Exception:
+            logger.exception(
+                "Langfuse-Span konnte nicht gestartet werden: trace_id=%s name=%s",
+                self.trace_id,
+                span.name,
+            )
+
+    def _usage_for_langfuse_span(self, span_id):
+        try:
+            from backend.app.modules.auswertungen.models import AIUsage
+
+            with Session(db.engine) as session:
+                trace_span = session.get(self._span_model(), span_id)
+                if not trace_span or not trace_span.call_id:
+                    return None
+                usage = session.query(AIUsage).filter_by(
+                    call_id=trace_span.call_id
+                ).one_or_none()
+                if not usage:
+                    return {"call_id": trace_span.call_id}
+                return {
+                    "call_id": usage.call_id,
+                    "request_id": usage.request_id,
+                    "prompt_version": usage.prompt_version,
+                    "cost_source": usage.cost_source,
+                    "input_tokens": usage.input_tokens,
+                    "output_tokens": usage.output_tokens,
+                    "total_tokens": usage.total_tokens,
+                    "cost_original": str(usage.cost_original)
+                    if usage.cost_original is not None else None,
+                    "currency": usage.currency,
+                }
+        except Exception:
+            logger.exception(
+                "KI-Verbrauch konnte nicht für Langfuse geladen werden: span_id=%s",
+                span_id,
+            )
+            return None
+
+    def _finish_langfuse_span(self, span_id, status, error_type, duration_ms):
+        observation = self._langfuse_observations.get(span_id)
+        if observation is None:
+            return
+        usage = self._usage_for_langfuse_span(span_id)
+        try:
+            finish_observation(
+                observation,
+                status=status,
+                error_type=error_type,
+                duration_ms=duration_ms,
+                usage=usage,
+            )
+        except Exception:
+            logger.exception(
+                "Langfuse-Span konnte nicht abgeschlossen werden: trace_id=%s span_id=%s",
+                self.trace_id,
+                span_id,
+            )
+
     def span(self, name, attributes=None, parent_span_id=None):
         return TraceSpan(self, name, attributes, parent_span_id)
 
@@ -236,6 +342,9 @@ class Trace:
             "error_type": error_type,
         }, synchronize_session=False))
         self._finish_span(self.root_span_id, status, duration_ms, error_type)
+        self._finish_langfuse_span(
+            self.root_span_id, status, error_type, duration_ms
+        )
 
 
 @contextmanager

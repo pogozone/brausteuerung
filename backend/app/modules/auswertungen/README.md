@@ -62,7 +62,9 @@ Dateien mit ihren relativen Pfaden in das Projektverzeichnis entpacken.
 7. Navigation **Statistik → KI-Monitoring**, URL
    `http://127.0.0.1:5000/auswertungen/monitoring/`.
 
-Es sind keine zusätzlichen Python-Pakete erforderlich.
+Für Statistik und Monitoring sind keine weiteren Python-Pakete erforderlich.
+Der optionale Langfuse-Export verwendet das in `requirements.txt` und
+`pyproject.toml` aufgeführte SDK.
 
 ## Erfasste Daten
 
@@ -201,6 +203,31 @@ Grenzwerte und vorhandene Statistikdaten sind daher nicht rollenbasiert
 abgeschirmt; die Warnungszustellung ist nur auf Browser-Sitzungsebene begrenzt.
 Die Session-Kennung ist keine Authentifizierung und darf nicht als solche
 verwendet werden.
+
+## Langfuse-Tracing
+
+Optional kann die bestehende, dauerhafte Trace-/Span-Hierarchie zusätzlich an
+Langfuse gesendet werden. Installiert ist der aktuelle Python-SDK-Major v5;
+die Integration wird erst aktiviert, wenn `LANGFUSE_PUBLIC_KEY` und
+`LANGFUSE_SECRET_KEY` gesetzt sind. `LANGFUSE_BASE_URL` kann für andere
+Langfuse-Regionen oder Self-hosting angepasst werden. Die App startet ohne
+Langfuse-Schlüssel unverändert und benötigt keine Migration.
+
+Jeder vorhandene lokale Trace wird mit derselben 32-stelligen `trace_id` als
+Langfuse-Trace übertragen. Lokale Spans werden mit ihrer bestehenden
+Verschachtelung und Reihenfolge exportiert; Modellversuche erscheinen als
+`generation`-, Embedding-Aufrufe als `embedding`- und Qdrant-/Retrieval-Schritte
+als `retriever`-Beobachtungen. Vorhandene Token- und USD-Kostendaten kommen aus
+`ai_usage`, verknüpft über die bestehende `call_id`; es wird keine zweite
+Nutzungsquelle eingeführt.
+
+Die Übertragung nutzt den asynchronen SDK-Exporter und beeinflusst den
+KI-Aufruf nicht. SDK-Fehler werden protokolliert, aber nicht an Nutzer
+weitergegeben. Bei Prozessende werden gepufferte Ereignisse best-effort
+geflusht. Es werden nur die bereits freigegebenen Span-Metadaten übertragen;
+Nutzereingaben, Prompts, Rezepttexte und Antworten werden weder als Input noch
+als Output an Langfuse gesendet. Fehlende Token- oder Kostendaten bleiben
+unbekannt; Kosten werden nur für bekannte USD-Beträge explizit übermittelt.
 
 ## API
 
