@@ -6,6 +6,7 @@ import requests
 from backend.app.modules.rezepte.application.brauknecht_client import BrauknechtClient
 from backend.app.modules.rezepte.application.brauknecht_controller import BrauknechtController, sse
 from backend.app.modules.rezepte.application.recipe_conversion import RecipeConversion, ConversionError
+from backend.app.modules.rezepte.application.sampling import DEFAULTS, save, settings
 
 
 class Stream:
@@ -105,3 +106,78 @@ def test_conversion_stream_errors(app,monkeypatch,chunks):
     monkeypatch.setattr(BrauknechtClient,"open_stream",lambda *args,**kwargs:stream)
     with pytest.raises(ConversionError):RecipeConversion._collect_response([])
     assert stream.closed
+
+
+def test_sampling_profiles_load_defaults_and_save_independently(app):
+    assert settings() == {
+        "chat": {"temperature": "0.7", "top_p": "1.0"},
+        "conversion": {"temperature": "0.2", "top_p": "1.0"},
+    }
+
+    saved = save({
+        "chat": {"temperature": "0.4", "top_p": "0.8"},
+        "conversion": {"temperature": "0.3", "top_p": "0.6"},
+    })
+    assert saved == {
+        "chat": {"temperature": "0.4", "top_p": "0.8"},
+        "conversion": {"temperature": "0.3", "top_p": "0.6"},
+    }
+    assert DEFAULTS == {"chat": ("0.7", "1.0"), "conversion": ("0.2", "1.0")}
+    assert settings() == saved
+
+
+def test_sampling_accepts_one_as_one_decimal_and_normalizes_storage(app):
+    saved = save({
+        "chat": {"temperature": "1", "top_p": "1.0"},
+        "conversion": {"temperature": "0.10", "top_p": "1"},
+    })
+    assert saved["chat"] == {"temperature": "1.0", "top_p": "1.0"}
+    assert saved["conversion"] == {"temperature": "0.1", "top_p": "1.0"}
+
+
+@pytest.mark.parametrize("invalid_profile", [
+    {"chat": {"temperature": "1.1", "top_p": "1.0"},
+     "conversion": {"temperature": "0.2", "top_p": "1.0"}},
+    {"chat": {"temperature": "0.7", "top_p": "1.0"},
+     "conversion": {"temperature": "0.2", "top_p": "1.05"}},
+])
+def test_sampling_save_rejects_values_outside_existing_range(app, invalid_profile):
+    with pytest.raises(ValueError) as caught:
+        save(invalid_profile)
+    assert getattr(caught.value, "fields", [])
+    assert "1.1" in str(caught.value) or "1.05" in str(caught.value)
+
+
+def test_chat_and_conversion_sampling_are_passed_to_request_payload(app, monkeypatch):
+    from requests import Response
+
+    save({
+        "chat": {"temperature": "0.4", "top_p": "0.8"},
+        "conversion": {"temperature": "0.3", "top_p": "0.6"},
+    })
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.setenv("AI_MODEL", "test-model")
+    monkeypatch.setenv("OPEN_ROUTER_API_KEY", "test-key")
+    monkeypatch.setenv(
+        "AI_OPENROUTER_CHAT_URL",
+        "https://openrouter.test/api/v1/chat/completions",
+    )
+
+    calls = []
+
+    def fake_request_ai(*args, **kwargs):
+        calls.append(kwargs["payload"])
+        response = Response()
+        response.status_code = 200
+        return response
+
+    from backend.app.modules.rezepte.application import brauknecht_client
+    monkeypatch.setattr(brauknecht_client, "request_ai", fake_request_ai)
+    client = BrauknechtClient()
+    client.open_stream([{"role": "user", "content": "Pils"}], operation="chat")
+    client.open_stream([{"role": "user", "content": "Pils"}], operation="conversion")
+
+    assert calls[0]["temperature"] == 0.4
+    assert calls[0]["top_p"] == 0.8
+    assert calls[1]["temperature"] == 0.3
+    assert calls[1]["top_p"] == 0.6

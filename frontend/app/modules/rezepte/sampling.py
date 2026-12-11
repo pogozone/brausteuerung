@@ -32,11 +32,15 @@ class SamplingView(MethodView):
             response = requests.put(self.api_url(), json=profiles, timeout=10)
             if response.ok:
                 return redirect(url_for("rezepte.sampling", saved=1), code=303)
-            error = response.json().get("error", "Speichern fehlgeschlagen.")
+            result = response.json()
+            error = result.get("error", "Speichern fehlgeschlagen.")
+            error_fields = result.get("fields", [])
         except (requests.RequestException, ValueError, TypeError):
             error = "Sampling-Einstellungen konnten nicht gespeichert werden."
+            error_fields = []
         return render_template("rezepte/sampling.html", profiles=profiles,
-                               options=[f"{i / 10:.1f}" for i in range(11)], error=error), 400
+                               options=[f"{i / 10:.1f}" for i in range(11)],
+                               error=error, error_fields=error_fields), 400
 
 
 class SamplingValuesView(MethodView):

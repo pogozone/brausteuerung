@@ -10,6 +10,25 @@ from backend.app.modules.rezepte.application.tools.recipe_tools import get_recip
 BASE="/api/v1/rezepte"
 
 
+def test_sampling_api_normalizes_valid_values_and_reports_invalid_value(client):
+    url = BASE + "/admin/sampling"
+    response = client.put(url, json={
+        "chat": {"temperature": "1", "top_p": "1.0"},
+        "conversion": {"temperature": "0.10", "top_p": "0.8"},
+    })
+    assert response.status_code == 200
+    assert response.json["profiles"]["chat"]["temperature"] == "1.0"
+    assert response.json["profiles"]["conversion"]["temperature"] == "0.1"
+
+    invalid = client.put(url, json={
+        "chat": {"temperature": "1.05", "top_p": "0.8"},
+        "conversion": {"temperature": "0.2", "top_p": "1"},
+    })
+    assert invalid.status_code == 400
+    assert "chat_temperature=1.05" in invalid.json["error"]
+    assert invalid.json["fields"] == ["chat_temperature"]
+
+
 def test_list_detail_update_versions(client,saved_recipe,recipe_data):
     recipe_id=saved_recipe.id
     assert client.get(BASE).json["recipes"][0]["id"]==recipe_id
@@ -147,8 +166,6 @@ def test_archive_endpoint_must_mark_recipe(client,saved_recipe):
     assert db.session.get(Recipe,saved_recipe.id).archived is True
 
 
-@pytest.mark.known_bug
-@pytest.mark.xfail(strict=True, reason="BUG-R03: Standardrolle wird an altem Modulpfad statt unter shared gesucht")
 def test_default_role_without_database_role(client):
     result=client.get(BASE+"/role-system/active")
     assert result.status_code==200 and result.json["role"]=="system"

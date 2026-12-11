@@ -1,6 +1,8 @@
 """Echte Frontendseiten und Backendrouten über einen transportierten Testclient."""
 import pytest
 from uuid import uuid4
+from pathlib import Path
+import subprocess
 from backend.database import db
 
 
@@ -79,3 +81,87 @@ def test_editor_rejects_missing_versions(front,monkeypatch,response_factory):
 @pytest.mark.xfail(strict=True, reason="BUG-F01: Template rezepte/archive.html fehlt")
 def test_archive_page_exists(front):
     assert front.test_client().get("/rezepte/1/archivieren/").status_code==200
+
+
+def test_sampling_sliders_load_and_save_independent_profiles(front, http_backend):
+    client = front.test_client()
+    page = client.get("/rezepte/admin/sampling/")
+    assert page.status_code == 200
+    assert 'type="range"' in page.text
+    assert 'id="chat_temperature"' in page.text
+    assert 'id="chat_top_p"' in page.text
+    assert 'id="conversion_temperature"' in page.text
+    assert 'id="conversion_top_p"' in page.text
+    assert 'value="0.7"' in page.text
+    assert 'value="0.2"' in page.text
+    assert 'step="0.1"' in page.text
+
+    response = client.post("/rezepte/admin/sampling/", data={
+        "chat_temperature": "0.4",
+        "chat_top_p": "0.8",
+        "conversion_temperature": "0.3",
+        "conversion_top_p": "0.6",
+    })
+    assert response.status_code == 303
+
+    page = client.get("/rezepte/admin/sampling/")
+    assert 'id="chat_temperature"'.encode() in page.data
+    assert 'value="0.4"' in page.text
+    assert 'value="0.8"' in page.text
+    assert 'value="0.3"' in page.text
+    assert 'value="0.6"' in page.text
+    assert 'data-sampling-output="chat_temperature"' in page.text
+    assert 'data-sampling-output="conversion_top_p"' in page.text
+
+def test_sampling_invalid_value_reports_field_and_entered_value(front, http_backend):
+    response = front.test_client().post("/rezepte/admin/sampling/", data={
+        "chat_temperature": "1.05",
+        "chat_top_p": "1",
+        "conversion_temperature": "0.2",
+        "conversion_top_p": "1.0",
+    })
+    assert response.status_code == 400
+    assert "chat_temperature=1.05" in response.text
+    assert 'data-fields="chat_temperature"' in response.text
+    assert 'value="1.05"' in response.text
+
+
+def test_sampling_sliders_update_output_immediately():
+    script_path = (
+        Path(__file__).resolve().parents[2]
+        / "static"
+        / "js"
+        / "sampling.js"
+    )
+    node_script = r"""
+const fs = require("fs");
+const vm = require("vm");
+const source = fs.readFileSync(process.argv[1], "utf8");
+const range = {
+    id: "chat_temperature",
+    value: "0.7",
+    listeners: {},
+    addEventListener(name, callback) { this.listeners[name] = callback; },
+};
+const output = {textContent: ""};
+const document = {
+    readyState: "complete",
+    querySelector(selector) {
+        return selector.includes("chat_temperature") ? output : null;
+    },
+    querySelectorAll() { return [range]; },
+    addEventListener() {},
+};
+const window = {};
+vm.runInNewContext(source, {document, window});
+window.SamplingSliders.initialize(document);
+range.value = "0.4";
+range.listeners.input();
+if (output.textContent !== "0.4") throw new Error("Live-Anzeige wurde nicht aktualisiert");
+"""
+    result = subprocess.run(
+        ["node", "-e", node_script, str(script_path)],
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
