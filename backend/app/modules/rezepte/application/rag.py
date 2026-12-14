@@ -309,7 +309,7 @@ def hardware_document(system):
     if profile:
         values = {
             key: str(getattr(profile, key))
-            for key in ("efficiency_percent", "max_mash_l", "max_kettle_l",
+            for key in ("efficiency_percent", "max_mash_l", "max_kettle_l", "max_brewing_water_l",
                         "boiloff_l_per_hour", "trub_loss_l", "mash_loss_l")
             if getattr(profile, key) is not None
         }
@@ -372,7 +372,7 @@ def hardware_inventory_context():
         if profile:
             values = {
                 key: str(getattr(profile, key))
-                for key in ("efficiency_percent", "max_mash_l", "max_kettle_l",
+                for key in ("efficiency_percent", "max_mash_l", "max_kettle_l", "max_brewing_water_l",
                             "boiloff_l_per_hour", "trub_loss_l", "mash_loss_l")
                 if getattr(profile, key) is not None
             }

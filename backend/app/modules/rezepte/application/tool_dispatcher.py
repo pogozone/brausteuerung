@@ -4,10 +4,22 @@ from jsonschema import Draft202012Validator
 
 from .tools.recipe_tools import get_recipe
 from .tools.recipe_validation import validate_recipe
+from .tools.brewing_water import find_suitable_brewing_systems
 
 
 class ToolDispatcher:
     REGISTRY = {
+        "find_suitable_brewing_systems": {
+            "handler": find_suitable_brewing_systems,
+            "definition": {"type": "function", "function": {
+                "name": "find_suitable_brewing_systems",
+                "description": "Prüft passende Brauanlagen anhand von Hauptguss plus Nachguss. Verwende ausschließlich eindeutige Mengen aus dem maßgeblichen Rezepttext; frage bei fehlenden oder widersprüchlichen Mengen nach. Empfiehl nur Anlagen aus dem Tool-Ergebnis. Die Prüfung des Maische- und Kochvolumens bleibt zusätzlich erforderlich.",
+                "parameters": {"type": "object", "properties": {
+                    "mash_water_l": {"type": "number", "exclusiveMinimum": 0, "description": "Hauptguss in Litern"},
+                    "sparge_water_l": {"type": "number", "minimum": 0, "description": "Nachguss in Litern"},
+                }, "required": ["mash_water_l", "sparge_water_l"], "additionalProperties": False},
+            }},
+        },
         "get_recipe": {
             "handler": get_recipe,
             "definition": {
@@ -84,10 +96,10 @@ class ToolDispatcher:
     }
 
     @classmethod
-    def definitions(cls):
+    def definitions(cls, selected=None):
         return [
             tool["definition"]
-            for tool in cls.REGISTRY.values()
+            for name, tool in cls.REGISTRY.items() if selected is None or name in selected
         ]
 
     @classmethod

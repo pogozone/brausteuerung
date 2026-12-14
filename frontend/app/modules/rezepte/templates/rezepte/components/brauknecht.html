@@ -14,6 +14,13 @@
         </select>
     </label>
 
+    <fieldset data-tools-selection class="rounded-lg border border-slate-200 p-3 text-sm">
+        <legend class="font-medium">Verfügbare Tools auswählen</legend>
+        <label class="block"><input type="checkbox" value="get_recipe" data-tool-select checked> Gespeichertes Rezept laden</label>
+        <label class="block"><input type="checkbox" value="validate_recipe" data-tool-select checked> Rezept validieren</label>
+        <label class="block"><input type="checkbox" value="find_suitable_brewing_systems" data-tool-select checked> Brauanlagen nach Brauwassermenge prüfen</label>
+    </fieldset>
+
     <label class="flex flex-wrap items-center gap-3 text-sm">
         <span class="font-medium">Role System</span>
         <select data-role-system aria-label="Role System auswählen"
@@ -26,7 +33,7 @@
     <div data-rag-matches class="text-sm text-slate-600" aria-live="polite"></div>
 
     <p class="text-xs text-slate-500">
-        Der Chatmodus gilt für das gesamte Gespräch; zum Wechseln bitte archivieren.
+        Chatmodus und Tool-Auswahl gelten für die nächste Anfrage.
         Das Role System kannst du jederzeit für die nächste Anfrage ändern.
     </p>
 

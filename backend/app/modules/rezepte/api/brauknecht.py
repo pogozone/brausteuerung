@@ -15,6 +15,8 @@ from ..application.brauknecht_controller import (
 from .system_messages import SystemMessage, configured_messages
 from backend.database import db
 from ..application.rag import hardware_inventory_context, search, search_hardware
+from ..application.tool_dispatcher import ToolDispatcher
+from ..application.hardware_recommendation import is_hardware_recommendation
 from backend.app.core.tracing import Trace, span
 
 
@@ -32,6 +34,13 @@ def brauknecht():
 
     if not isinstance(tools_enabled, bool):
         return {"error": "tools_enabled muss true oder false sein."}, 400
+    selected_tools = data.get("selected_tools")
+    if selected_tools is not None and (
+        not isinstance(selected_tools, list)
+        or any(not isinstance(name, str) or name not in ToolDispatcher.REGISTRY for name in selected_tools)
+        or len(selected_tools) != len(set(selected_tools))
+    ):
+        return {"error": "selected_tools enthält ungültige oder doppelte Tools."}, 400
 
     messages = data.get("messages")
 
@@ -67,6 +76,12 @@ def brauknecht():
     if validated_messages[-1]["role"] != "user":
         return {"error": "Die letzte Nachricht muss von user stammen."}, 400
 
+    last_user_text = validated_messages[-1]["content"].casefold()
+    water_recommendation = (tools_enabled and
+        (selected_tools is None or "find_suitable_brewing_systems" in selected_tools) and
+        (is_hardware_recommendation(validated_messages) or
+         ("hauptguss" in last_user_text and "nachguss" in last_user_text)))
+
     operation = data.get("operation", "chat")
     if operation not in ("chat", "summary"):
         return {"error": "Ungültige Aufrufart."}, 400
@@ -98,7 +113,7 @@ def brauknecht():
                     )).all())
                 if "retrieved_recipes" in sources:
                     hits = search(search_context)
-                if "retrieved_hardware" in sources:
+                if "retrieved_hardware" in sources and not water_recommendation:
                     hardware_hits = search_hardware(search_context)
             with span("rag.context.build", {
                 "hit_count": len(hits) + len(hardware_hits),
@@ -112,7 +127,7 @@ def brauknecht():
                     f"[Brauanlage {hit['name']}]\n{hit['text']}"
                     for hit in hardware_hits
                 )
-                if operation == "chat" and rag_enabled:
+                if operation == "chat" and rag_enabled and not water_recommendation:
                     inventory_context = hardware_inventory_context()
                     hardware_context = "\n\n".join(
                         part for part in (inventory_context, hardware_context) if part
@@ -143,6 +158,7 @@ def brauknecht():
                     transmitted_messages,
                     tools_enabled=tools_enabled,
                     operation=operation,
+                    selected_tools=selected_tools,
                 )
     except Exception as exc:
         trace.finish("failed", type(exc).__name__)

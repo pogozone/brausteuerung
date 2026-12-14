@@ -49,6 +49,7 @@ def test_trace_list_and_detail_use_statistics_navigation(front, http_backend):
     detail = client.get(f"/auswertungen/traces/{trace_id}")
     assert detail.status_code == 200
     assert "chat.response.process" in detail.text and "message_count" in detail.text
+    assert "Was bedeuten Trace, Span, Generation und Event?" in detail.text
 
 
 def test_dashboard_usage_records_have_trace_links(front, http_backend):

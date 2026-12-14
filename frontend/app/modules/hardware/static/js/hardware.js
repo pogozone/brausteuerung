@@ -6,7 +6,7 @@ let sourceCandidates = [], selectedDraftKey = null, selection = null, dragStart 
 let sourceImage = new Image();
 let pickerTarget = 'draft', pendingComponentImage = null;
 const fields = ['name', 'manufacturer', 'model', 'description', 'specifications', 'sources'];
-const profileFields = ['efficiency_percent', 'max_mash_l', 'max_kettle_l', 'boiloff_l_per_hour', 'trub_loss_l', 'mash_loss_l'];
+const profileFields = ['efficiency_percent', 'max_mash_l', 'max_kettle_l', 'max_brewing_water_l', 'boiloff_l_per_hour', 'trub_loss_l', 'mash_loss_l'];
 const addressFields = ['name', 'street', 'postal_code', 'city', 'country', 'phone', 'email'];
 const notice = text => { const node = $('message'); node.textContent = text; node.setAttribute('role', 'status'); node.classList.remove('text-red-700'); };
 
@@ -47,6 +47,7 @@ async function api(path, method = 'GET', data) {
       /Quellen|sources|URL/i.test(message) ? 'sources' :
       /max_mash_l/i.test(message) ? 'profile-max_mash_l' :
       /max_kettle_l/i.test(message) ? 'profile-max_kettle_l' :
+      /max_brewing_water_l/i.test(message) ? 'profile-max_brewing_water_l' :
       /Name/i.test(message) ? 'name' : null;
     throw FormErrors.field(message, field ? [field] : []);
   }

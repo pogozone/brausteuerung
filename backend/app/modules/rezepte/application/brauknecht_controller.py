@@ -21,11 +21,11 @@ class BrauknechtController:
     MAX_TOOL_ROUNDS = 4
     MAX_TOOL_CALLS = 8
 
-    def __init__(self, messages, tools_enabled=False, operation="chat"):
+    def __init__(self, messages, tools_enabled=False, operation="chat", selected_tools=None):
         self.messages = deepcopy(messages)
         self.operation = operation
         self.tools = (
-            ToolDispatcher.definitions()
+            ToolDispatcher.definitions(selected_tools)
             if tools_enabled
             else None
         )
@@ -159,6 +159,10 @@ class BrauknechtController:
 
                 for call in tool_calls:
                     function = call["function"]
+                    if function["name"] not in {
+                        definition["function"]["name"] for definition in self.tools
+                    }:
+                        raise RuntimeError("Das Modell hat ein nicht ausgewähltes Tool aufgerufen.")
                     tool_count += 1
 
                     yield sse({

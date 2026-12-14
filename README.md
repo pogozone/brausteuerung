@@ -1,5 +1,23 @@
 # Brausteuerung
 
+## Brauwassergrenze und Chat-Tools
+
+Im Anlagenprofil kann `max_brewing_water_l` als maximale Summe aus Hauptguss
+und Nachguss hinterlegt werden. Bestehende Anlagen behalten ohne Eintrag `NULL`;
+ihre Eignung ist anhand dieser Grenze nicht prüfbar. Die Rezeptanpassung weist
+auf fehlende Grenzen hin und lehnt eine Überschreitung ab. Maische- und
+Kochvolumen bleiben eigenständige Prüfungen.
+
+Im Rezept-Chat lässt sich jedes Tool über Checkboxen auswählen. Das
+Brauwasser-Tool erwartet Hauptguss und Nachguss als eindeutige Literangaben und
+liefert ausschließlich Anlagen mit hinterlegter, nicht überschrittener Grenze.
+Für allgemeine Hardwarefragen bleibt der Bestandskontext verfügbar.
+
+Die Bedingung `Hauptguss + Nachguss <= max_brewing_water_l` ist ausschließlich
+eine obere Grenze: Eine Anlage mit 2.000 l wird für 80 l Brauwasser dadurch
+**nicht ausgeschlossen**. Dafür wäre zusätzlich eine minimale Sudgröße oder
+ein zulässiger Betriebsbereich nötig.
+
 Projektgerüst für eine modulare Brauereiverwaltung.
 
 - Backend: Python/Flask, REST-API und JSON.

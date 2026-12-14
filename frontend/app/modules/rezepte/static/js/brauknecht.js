@@ -13,6 +13,7 @@
     const discardDialog = find("discard-dialog");
     const summarize = find("summarize");
     const mode = find("tools-mode");
+    const toolChecks = [...component.querySelectorAll("[data-tool-select]")];
     const roleSystem = find("role-system");
     const ragEnabled = find("rag-enabled");
     const ragMatches = find("rag-matches");
@@ -26,6 +27,7 @@
         return {
             conversationId: crypto.randomUUID(),
             toolsEnabled,
+            selectedTools: toolChecks.filter(item => item.checked).map(item => item.value),
             roleId: null,
             history: [],
             lastRequest: null,
@@ -56,6 +58,7 @@
         }
 
         state.toolsEnabled = state.toolsEnabled === true;
+        state.selectedTools = Array.isArray(state.selectedTools) ? state.selectedTools : toolChecks.map(item => item.value);
         state.roleId = Number.isInteger(state.roleId) ? state.roleId : null;
         state.lastTools = state.lastTools || [];
         state.runs = state.runs || [];
@@ -74,7 +77,11 @@
         input.disabled = busy;
 
         mode.value = String(state.toolsEnabled);
-        mode.disabled = busy || Boolean(state.history.length || state.partial);
+        mode.disabled = busy;
+        toolChecks.forEach(item => {
+            item.checked = state.selectedTools.includes(item.value);
+            item.disabled = busy;
+        });
         roleSystem.value = state.roleId === null
             ? (activeRoleId === null ? "" : String(activeRoleId))
             : String(state.roleId);
@@ -323,6 +330,20 @@
         updateControls();
     });
 
+    toolChecks.forEach(item => item.addEventListener("change", () => {
+        const previous = [...state.selectedTools];
+        const previousMode = state.toolsEnabled;
+        state.selectedTools = toolChecks.filter(check => check.checked).map(check => check.value);
+        if (state.selectedTools.length && !state.toolsEnabled) state.toolsEnabled = true;
+        try { persist(); }
+        catch {
+            state.selectedTools = previous;
+            state.toolsEnabled = previousMode;
+            showError("Die Tool-Auswahl konnte nicht gespeichert werden.");
+        }
+        updateControls();
+    }));
+
     input.addEventListener("input", () => {
         state.draft = input.value;
 
@@ -403,6 +424,7 @@
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
                     tools_enabled: state.toolsEnabled,
+                    selected_tools: state.selectedTools,
                     operation,
                     role_id: state.roleId,
                     rag_enabled: ragEnabled.checked,
@@ -587,7 +609,9 @@
             const toolsEnabled = state.toolsEnabled;
 
             localStorage.removeItem(storageKey);
+            const selectedTools = state.selectedTools;
             state = newChat(toolsEnabled);
+            state.selectedTools = selectedTools;
             input.value = "";
 
             renderMessages();

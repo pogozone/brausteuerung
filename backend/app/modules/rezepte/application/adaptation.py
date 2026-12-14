@@ -50,6 +50,10 @@ def adapt(version, profile, mash_water, sparge_water):
     original_sparge = number(version.get("sparge_water_l"), "Nachguss im Ausgangsrezept", True, allow_zero=True)
     mash = number(mash_water, "Geplanter Hauptguss", True)
     sparge = number(sparge_water, "Geplanter Nachguss", True, allow_zero=True)
+    from .tools.brewing_water import check_system_water
+    water_check = check_system_water(mash, sparge, profile.get("max_brewing_water_l"))
+    if water_check == "ausgeschlossen":
+        raise ValueError("Hauptguss und Nachguss überschreiten die maximale Menge Brauwasser der Anlage.")
     if profile.get("max_mash_l") in (None, ""):
         raise ValueError("Für die Umrechnung fehlt das maximale Maischevolumen der Brauanlage. Bitte in der Hardware ergänzen.")
     if profile.get("max_kettle_l") in (None, ""):
@@ -58,6 +62,8 @@ def adapt(version, profile, mash_water, sparge_water):
     max_kettle = number(profile["max_kettle_l"], "Maximales Kochvolumen", True)
     factor = (mash + sparge) / (original_mash + original_sparge)
     warnings = ["Mengen nach Gesamtwasser skaliert: Stammwürze und IBU sind Ziele, keine berechneten Zusagen."]
+    if water_check == "nicht prüfbar":
+        warnings.append("Brauwassergrenze nicht prüfbar: maximale Menge Brauwasser der Anlage ist nicht hinterlegt.")
     if mash >= max_mash:
         warnings.append("Hauptguss erreicht oder übersteigt bereits ohne Schüttung das maximale Maischevolumen.")
     else:
@@ -87,6 +93,7 @@ def adapt(version, profile, mash_water, sparge_water):
     return {
         "source_version_id": version["id"], "mash_water_l": shown(mash),
         "sparge_water_l": shown(sparge), "water_factor": shown(factor),
+        "brauwasser_gesamt_l": shown(mash + sparge), "water_check": water_check,
         "target_original_extract_plato": str(version.get("target_original_extract_plato")) if version.get("target_original_extract_plato") is not None else None,
         "target_bitterness_ibu": str(version.get("target_bitterness_ibu")) if version.get("target_bitterness_ibu") is not None else None,
         "ingredients": ingredients, "steps": steps, "warnings": warnings,

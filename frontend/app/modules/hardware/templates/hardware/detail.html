@@ -14,6 +14,7 @@
       {% if system.address.email %}<div>Mail: <a class="text-emerald-700 underline" href="mailto:{{ system.address.email }}">{{ system.address.email }}</a></div>{% endif %}
     </address>{% endif %}
     <h2 class="font-semibold">Technische Spezifikationen</h2><pre class="overflow-auto whitespace-pre-wrap">{{ system.specifications|tojson(indent=2) }}</pre>
+    <p>Maximale Menge Brauwasser: {% if system.equipment_profile and system.equipment_profile.max_brewing_water_l is not none %}{{ system.equipment_profile.max_brewing_water_l }} l{% else %}Nicht hinterlegt{% endif %}</p>
     <h2 class="font-semibold">Quellen</h2><ul>{% for source in system.sources %}<li><a class="text-emerald-700 underline" href="{{ source }}" rel="noopener noreferrer">{{ source }}</a></li>{% endfor %}</ul>
   </section>
   <h2 class="text-xl font-semibold">Dokumente</h2>

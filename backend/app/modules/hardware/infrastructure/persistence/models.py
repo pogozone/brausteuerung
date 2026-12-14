@@ -98,6 +98,7 @@ class EquipmentProfile(db.Model):
     efficiency_percent = db.Column(db.Numeric(5, 2))
     max_mash_l = db.Column(db.Numeric(10, 3))
     max_kettle_l = db.Column(db.Numeric(10, 3))
+    max_brewing_water_l = db.Column(db.Numeric(10, 3))
     boiloff_l_per_hour = db.Column(db.Numeric(10, 3))
     trub_loss_l = db.Column(db.Numeric(10, 3))
     mash_loss_l = db.Column(db.Numeric(10, 3))

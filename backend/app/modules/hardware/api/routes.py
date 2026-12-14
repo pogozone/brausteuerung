@@ -20,7 +20,7 @@ from ..application.unicode_text import readable
 
 hardware_api = Blueprint("hardware_api", __name__, url_prefix="/api/v1/hardware")
 FIELDS = ("name", "manufacturer", "model", "description", "specifications", "sources")
-PROFILE_FIELDS = ("efficiency_percent", "max_mash_l", "max_kettle_l", "boiloff_l_per_hour", "trub_loss_l", "mash_loss_l")
+PROFILE_FIELDS = ("efficiency_percent", "max_mash_l", "max_kettle_l", "max_brewing_water_l", "boiloff_l_per_hour", "trub_loss_l", "mash_loss_l")
 ADDRESS_FIELDS = {"name": 200, "street": 200, "postal_code": 30, "city": 200, "country": 100, "phone": 100, "email": 254}
 
 
@@ -81,7 +81,7 @@ def validate(data, component=False):
                 raise ValueError(f"Ungültiger Wert für {key}.") from exc
             if not number.is_finite() or number < 0 or (key == "efficiency_percent" and not 0 < number <= 100):
                 raise ValueError(f"Ungültiger Wert für {key}.")
-            if key in ("max_mash_l", "max_kettle_l") and number <= 0:
+            if key in ("max_mash_l", "max_kettle_l", "max_brewing_water_l") and number <= 0:
                 raise ValueError(f"{key} muss größer als null sein.")
             values["equipment_profile"][key] = number
     return readable(values)
