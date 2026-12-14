@@ -390,6 +390,10 @@ async function initRecipeEditor() {
 
         editor.on("ready", async () => {
             component.editor = editor;
+            component.hasUnsavedChanges = () => ready && (
+                recipeId !== null ||
+                JSON.stringify(collectDraft(editor)) !== JSON.stringify(original)
+            );
             configurePositions(editor);
             configureIngredientSelectors(editor);
 

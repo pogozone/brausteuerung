@@ -1,5 +1,6 @@
 """Chat-Streaming und Umwandlung durch Frontend und Backend zusammen prüfen."""
 import pytest
+from uuid import uuid4
 from backend.app.modules.rezepte.application.brauknecht_client import BrauknechtClient
 from backend.app.modules.rezepte.application.recipe_conversion import RecipeConversion
 
@@ -10,6 +11,12 @@ class Stream:
         yield b'data: {"choices":[{"delta":{"content":"Hallo Brauer"},"finish_reason":"stop"}]}'
         yield b'data: [DONE]'
     def close(self):pass
+
+
+def test_editor_event_reaches_backend(front, http_backend):
+    result = front.test_client().post("/rezepte/brauknecht/recipe/editor-event/",
+        json={"workflow_id": str(uuid4()), "outcome": "accepted"})
+    assert result.status_code == 200 and result.json["logged"] is True
 
 
 def test_stream_through_both_apps(front,http_backend,role,monkeypatch):

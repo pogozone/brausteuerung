@@ -4,12 +4,19 @@ from pathlib import Path
 import yaml
 from flask import current_app
 from jsonschema import Draft4Validator
+from contextvars import ContextVar
 
 from .brauknecht_client import BrauknechtClient
 from .boil_timing import TIMING_RULES, reconcile_boil_timing
 from .recipe_draft import draft_payload
 from ..api.system_messages import configured_messages
+from ..api.role_system import selected_role
 from backend.app.core.tracing import span, traced_action
+from .context_usage import estimate_context
+from .style_catalog import styles, canonical_style, explicit_style, labelled_style, description_for
+
+
+conversion_request_log = ContextVar("conversion_request_log", default=None)
 
 
 class ConversionError(Exception):
@@ -17,11 +24,11 @@ class ConversionError(Exception):
 
 
 class RecipeConversion:
-    def convert(self, summary: str, role_id=None) -> dict:
+    def convert(self, summary: str, role_id=None, role_enabled=True) -> dict:
         with traced_action("recipe_conversion", {"input_chars": len(summary)}):
-            return self._convert(summary, role_id)
+            return self._convert(summary, role_id, role_enabled)
 
-    def _convert(self, summary: str, role_id=None) -> dict:
+    def _convert(self, summary: str, role_id=None, role_enabled=True) -> dict:
         shared_dir = Path(current_app.config["SHARED_DIR"])
 
         schema_path = (
@@ -37,19 +44,29 @@ class RecipeConversion:
             for definition in schema["definitions"].values():
                 definition.pop("required", None)
             Draft4Validator.check_schema(schema)
+            catalog = styles()
 
         with span("recipe_conversion.prompt.build"):
             messages = [
-                *configured_messages("conversion", role_id),
+                *([selected_role(role_id)] if role_enabled else []),
+                *configured_messages("conversion", role_id, role_enabled=False),
                 {"role": "system", "content": (
-                    "Die Ausgabe ist ein speicherbarer Rezeptentwurf. Nur ein nicht leerer "
-                    "Rezeptname ist erforderlich. Gib vorhandene Angaben auch dann aus, wenn "
-                    "Zutaten, Mengen oder Brauschritte fehlen. Lass unbekannte Angaben weg."
+                    "Erstelle einen speicherbaren Rezeptentwurf mit name und description. "
+                    "description beschreibt das konkrete Bier in 2–4 Sätzen: belegte Zutaten, "
+                    "beabsichtigter Charakter und bekannte Zielwerte; erfinde keine Aromen oder Messwerte. "
+                    "Ordne beer_style wenn möglich einem der folgenden BJCP-2021-Stile "
+                    "(Beer Style Compendium) zu und übernimm exakt Code und Stilname. "
+                    "Respektiere einen ausdrücklich vereinbarten Bierstil. "
+                    "Bei Unsicherheit lass beer_style weg. Stilbereiche sind keine Rezeptzielwerte. "
+                    "Bekannte Zutaten und Schritte bleiben erhalten, auch wenn Angaben fehlen.\n"
+                    + "Zulässige Stile: " + "; ".join(
+                        f"{item['code']} {item['name']}" for item in catalog)
                 )},
                 {"role": "assistant", "content": summary},
                 {"role": "user", "content": (
-                    "Wandle das vorstehende Rezept in einen Entwurf um. Nur der Rezeptname "
-                    "ist erforderlich. Gib auch unvollständige Schritte und Zutaten aus.\n"
+                    "Wandle das vorstehende Rezept in einen Entwurf mit description um. "
+                    "Trage beer_style nur bei eindeutiger Zuordnung ein. "
+                    "Gib auch unvollständige Schritte und Zutaten aus.\n"
                     + TIMING_RULES + "\n"
                     + json.dumps(schema, ensure_ascii=False)
                 )},
@@ -82,8 +99,30 @@ class RecipeConversion:
             except ValueError as exc:
                 raise ConversionError(str(exc)) from exc
 
-            if recipe.get("steps") and Draft4Validator(schema).is_valid(recipe):
+            # The user's explicit, recognized style wins over a model suggestion.
+            stated = explicit_style(summary, catalog)
+            raw_stated = labelled_style(summary)
+            chosen = stated or raw_stated or canonical_style(recipe.get("beer_style"), catalog)
+            if chosen:
+                recipe["beer_style"] = chosen
+            else:
+                recipe.pop("beer_style", None)
+            try:
+                recipe["description"] = description_for(recipe, summary)
+            except ValueError as exc:
+                raise ConversionError(str(exc)) from exc
+
+            validator = Draft4Validator(schema)
+            errors = sorted(validator.iter_errors(recipe), key=lambda error: list(map(str, error.path)))
+            if errors:
+                detail = "; ".join(f"{'.'.join(map(str, error.path)) or 'Rezept'}: {error.message}"
+                                   for error in errors[:5])
+                raise ConversionError("Rezept-Schema verletzt: " + detail)
+            if recipe.get("steps"):
                 reconcile_boil_timing(recipe, summary)
+                errors = list(validator.iter_errors(recipe))
+                if errors:
+                    raise ConversionError("Rezept-Schema nach Prüfung verletzt: " + errors[0].message)
         return recipe
 
     @staticmethod
@@ -95,7 +134,11 @@ class RecipeConversion:
 
     @staticmethod
     def _collect_stream(messages: list[dict]) -> str:
-        response = BrauknechtClient().open_stream(messages, operation="recipe_conversion")
+        client = BrauknechtClient()
+        response = client.open_stream(messages, operation="recipe_conversion")
+        log = conversion_request_log.get()
+        if log is not None and hasattr(client, "last_payload"):
+            log.append({"payload": client.last_payload, "context": estimate_context(client.last_payload)})
         fragments = []
         completed = False
 
@@ -121,6 +164,9 @@ class RecipeConversion:
                     raise ConversionError(
                         "Die Antwort des KI-Anbieters ist ungültig."
                     )
+
+                if log is not None and chunk.get("usage"):
+                    log[-1]["usage"] = chunk["usage"]
 
                 if chunk.get("error"):
                     raise ConversionError(

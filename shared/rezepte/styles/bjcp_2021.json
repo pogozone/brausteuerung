@@ -1,0 +1,518 @@
+{
+  "source": "BJCP 2021 style names as indexed by beerstyle.org; used by Beer Style Compendium (Android)",
+  "source_url": "https://www.bjcp.org/bjcp-style-guidelines/",
+  "styles": [
+    {
+      "code": "1A",
+      "name": "American Light Lager"
+    },
+    {
+      "code": "1B",
+      "name": "American Lager"
+    },
+    {
+      "code": "1C",
+      "name": "Cream Ale"
+    },
+    {
+      "code": "1D",
+      "name": "American Wheat Beer"
+    },
+    {
+      "code": "2A",
+      "name": "International Pale Lager"
+    },
+    {
+      "code": "2B",
+      "name": "International Amber Lager"
+    },
+    {
+      "code": "2C",
+      "name": "International Dark Lager"
+    },
+    {
+      "code": "3A",
+      "name": "Czech Pale Lager"
+    },
+    {
+      "code": "3B",
+      "name": "Czech Premium Pale Lager"
+    },
+    {
+      "code": "3C",
+      "name": "Czech Amber Lager"
+    },
+    {
+      "code": "3D",
+      "name": "Czech Dark Lager"
+    },
+    {
+      "code": "4A",
+      "name": "Munich Helles"
+    },
+    {
+      "code": "4B",
+      "name": "Festbier"
+    },
+    {
+      "code": "4C",
+      "name": "Helles Bock"
+    },
+    {
+      "code": "5A",
+      "name": "German Leichtbier"
+    },
+    {
+      "code": "5B",
+      "name": "Kölsch"
+    },
+    {
+      "code": "5C",
+      "name": "German Helles Exportbier"
+    },
+    {
+      "code": "5D",
+      "name": "German Pils"
+    },
+    {
+      "code": "6A",
+      "name": "Märzen"
+    },
+    {
+      "code": "11B",
+      "name": "Best Bitter"
+    },
+    {
+      "code": "11C",
+      "name": "Strong Bitter"
+    },
+    {
+      "code": "12A",
+      "name": "British Golden Ale"
+    },
+    {
+      "code": "12B",
+      "name": "Australian Sparkling Ale"
+    },
+    {
+      "code": "12C",
+      "name": "English IPA"
+    },
+    {
+      "code": "13A",
+      "name": "Dark Mild"
+    },
+    {
+      "code": "13B",
+      "name": "British Brown Ale"
+    },
+    {
+      "code": "13C",
+      "name": "English Porter"
+    },
+    {
+      "code": "14A",
+      "name": "Scottish Light"
+    },
+    {
+      "code": "14B",
+      "name": "Scottish Heavy"
+    },
+    {
+      "code": "14C",
+      "name": "Scottish Export"
+    },
+    {
+      "code": "15A",
+      "name": "Irish Red Ale"
+    },
+    {
+      "code": "15B",
+      "name": "Irish Stout"
+    },
+    {
+      "code": "15C",
+      "name": "Irish Extra Stout"
+    },
+    {
+      "code": "16A",
+      "name": "Sweet Stout"
+    },
+    {
+      "code": "16B",
+      "name": "Oatmeal Stout"
+    },
+    {
+      "code": "16C",
+      "name": "Tropical Stout"
+    },
+    {
+      "code": "16D",
+      "name": "Foreign Extra Stout"
+    },
+    {
+      "code": "17A",
+      "name": "British Strong Ale"
+    },
+    {
+      "code": "17B",
+      "name": "Old Ale"
+    },
+    {
+      "code": "17C",
+      "name": "Wee Heavy"
+    },
+    {
+      "code": "17D",
+      "name": "English Barleywine"
+    },
+    {
+      "code": "18A",
+      "name": "Blonde Ale"
+    },
+    {
+      "code": "18B",
+      "name": "American Pale Ale"
+    },
+    {
+      "code": "19A",
+      "name": "American Amber Ale"
+    },
+    {
+      "code": "19B",
+      "name": "California Common"
+    },
+    {
+      "code": "19C",
+      "name": "American Brown Ale"
+    },
+    {
+      "code": "20A",
+      "name": "American Porter"
+    },
+    {
+      "code": "20B",
+      "name": "American Stout"
+    },
+    {
+      "code": "20C",
+      "name": "Imperial Stout"
+    },
+    {
+      "code": "21A",
+      "name": "American IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: Belgian IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: Black IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: Brown IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: Brut IPA"
+    },
+    {
+      "code": "22D",
+      "name": "Wheatwine"
+    },
+    {
+      "code": "23A",
+      "name": "Berliner Weisse"
+    },
+    {
+      "code": "23B",
+      "name": "Flanders Red Ale"
+    },
+    {
+      "code": "23C",
+      "name": "Oud Bruin"
+    },
+    {
+      "code": "23D",
+      "name": "Lambic"
+    },
+    {
+      "code": "23E",
+      "name": "Gueuze"
+    },
+    {
+      "code": "23F",
+      "name": "Fruit Lambic"
+    },
+    {
+      "code": "23G",
+      "name": "Gose"
+    },
+    {
+      "code": "24A",
+      "name": "Witbier"
+    },
+    {
+      "code": "24B",
+      "name": "Belgian Pale Ale"
+    },
+    {
+      "code": "24C",
+      "name": "Bière de Garde"
+    },
+    {
+      "code": "25A",
+      "name": "Belgian Blond Ale"
+    },
+    {
+      "code": "25B",
+      "name": "Saison"
+    },
+    {
+      "code": "25C",
+      "name": "Belgian Golden Strong Ale"
+    },
+    {
+      "code": "26A",
+      "name": "Belgian Single"
+    },
+    {
+      "code": "26B",
+      "name": "Belgian Dubbel"
+    },
+    {
+      "code": "26C",
+      "name": "Belgian Tripel"
+    },
+    {
+      "code": "26D",
+      "name": "Belgian Dark Strong Ale"
+    },
+    {
+      "code": "28A",
+      "name": "Brett Beer"
+    },
+    {
+      "code": "28B",
+      "name": "Mixed-Fermentation Sour Beer"
+    },
+    {
+      "code": "28C",
+      "name": "Wild Specialty Beer"
+    },
+    {
+      "code": "28D",
+      "name": "Straight Sour Beer"
+    },
+    {
+      "code": "29A",
+      "name": "Fruit Beer"
+    },
+    {
+      "code": "33B",
+      "name": "Specialty Wood-Aged Beer"
+    },
+    {
+      "code": "34A",
+      "name": "Commercial Specialty Beer"
+    },
+    {
+      "code": "34B",
+      "name": "Mixed-Style Beer"
+    },
+    {
+      "code": "34C",
+      "name": "Experimental Beer"
+    },
+    {
+      "code": "6B",
+      "name": "Rauchbier"
+    },
+    {
+      "code": "6C",
+      "name": "Dunkles Bock"
+    },
+    {
+      "code": "7A",
+      "name": "Vienna Lager"
+    },
+    {
+      "code": "7B",
+      "name": "Altbier"
+    },
+    {
+      "code": "8A",
+      "name": "Munich Dunkel"
+    },
+    {
+      "code": "8B",
+      "name": "Schwarzbier"
+    },
+    {
+      "code": "9A",
+      "name": "Doppelbock"
+    },
+    {
+      "code": "9B",
+      "name": "Eisbock"
+    },
+    {
+      "code": "9C",
+      "name": "Baltic Porter"
+    },
+    {
+      "code": "10A",
+      "name": "Weissbier"
+    },
+    {
+      "code": "10B",
+      "name": "Dunkles Weissbier"
+    },
+    {
+      "code": "10C",
+      "name": "Weizenbock"
+    },
+    {
+      "code": "11A",
+      "name": "Ordinary Bitter"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: Red IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: Rye IPA"
+    },
+    {
+      "code": "21B",
+      "name": "Specialty IPA: White IPA"
+    },
+    {
+      "code": "21C",
+      "name": "Hazy IPA"
+    },
+    {
+      "code": "22A",
+      "name": "Double IPA"
+    },
+    {
+      "code": "22B",
+      "name": "American Strong Ale"
+    },
+    {
+      "code": "22C",
+      "name": "American Barleywine"
+    },
+    {
+      "code": "29B",
+      "name": "Fruit and Spice Beer"
+    },
+    {
+      "code": "29C",
+      "name": "Specialty Fruit Beer"
+    },
+    {
+      "code": "29D",
+      "name": "Grape Ale"
+    },
+    {
+      "code": "30A",
+      "name": "Spice, Herb, or Vegetable Beer"
+    },
+    {
+      "code": "30B",
+      "name": "Autumn Seasonal Beer"
+    },
+    {
+      "code": "30C",
+      "name": "Winter Seasonal Beer"
+    },
+    {
+      "code": "30D",
+      "name": "Specialty Spice Beer"
+    },
+    {
+      "code": "31A",
+      "name": "Alternative Grain Beer"
+    },
+    {
+      "code": "31B",
+      "name": "Alternative Sugar Beer"
+    },
+    {
+      "code": "32A",
+      "name": "Classic Style Smoked Beer"
+    },
+    {
+      "code": "32B",
+      "name": "Specialty Smoked Beer"
+    },
+    {
+      "code": "33A",
+      "name": "Wood-Aged Beer"
+    },
+    {
+      "code": "X1",
+      "name": "Dorada Pampeana"
+    },
+    {
+      "code": "X2",
+      "name": "IPA Argenta"
+    },
+    {
+      "code": "X3",
+      "name": "Italian Grape Ale"
+    },
+    {
+      "code": "X4",
+      "name": "Catharina Sour"
+    },
+    {
+      "code": "X5",
+      "name": "New Zealand Pilsner"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Kellerbier"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Kentucky Common"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Lichtenhainer"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: London Brown Ale"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Piwo Grodziskie"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Pre-Prohibition Lager"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Pre-Prohibition Porter"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Roggenbier"
+    },
+    {
+      "code": "27",
+      "name": "Historical Beer: Sahti"
+    }
+  ]
+}

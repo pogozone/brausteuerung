@@ -4,7 +4,7 @@ from .role_system import RoleSystemView
 from .sampling import SamplingView, SamplingValuesView
 from .system_messages import SystemMessagesView
 from .brauknecht import BrauknechtView, ChatArchiveView, ChatRolesView, RecipeCandidatesView
-from .recipe_conversion import RecipeConversionView
+from .recipe_conversion import RecipeConversionView, RecipeEditorEventView
 from .recipe_edit import RecipeEditView
 from .chat_list import ChatListView, ChatDetailView
 from .recipe_versions import RecipeVersionsView
@@ -56,6 +56,8 @@ blueprint.add_url_rule(
     "/brauknecht/recipe/",
     view_func=RecipeConversionView.as_view("recipe_conversion"),
 )
+blueprint.add_url_rule("/brauknecht/recipe/editor-event/",
+                       view_func=RecipeEditorEventView.as_view("recipe_editor_event"))
 
 blueprint.add_url_rule(
     "/develop/load/<int:recipe_id>/",

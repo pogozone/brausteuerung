@@ -54,7 +54,8 @@ def convert(front, http_backend, monkeypatch):
         def open_stream(self, messages, *, operation):
             assert operation == "recipe_conversion"
             assert messages[-3]["role"] == "system"
-            assert "Nur ein nicht leerer Rezeptname" in messages[-3]["content"]
+            assert "description" in messages[-3]["content"]
+            assert "BJCP-2021" in messages[-3]["content"]
             assert messages[-2]["content"] == summary
             assert "75 im 90-Minuten-Schritt" in messages[-1]["content"]
             return Stream()

@@ -1,4 +1,5 @@
 import os
+from uuid import UUID
 import requests
 from flask import (
     Blueprint,
@@ -13,6 +14,7 @@ from ..application.brauknecht_controller import (
     sse,
 )
 from .system_messages import SystemMessage, configured_messages
+from .role_system import selected_role
 from backend.database import db
 from ..application.rag import search
 from ..application.tool_dispatcher import ToolDispatcher
@@ -99,6 +101,12 @@ def brauknecht():
     operation = data.get("operation", "chat")
     if operation not in ("chat", "summary"):
         return {"error": "Ungültige Aufrufart."}, 400
+    workflow_id = data.get("workflow_id")
+    if workflow_id is not None:
+        try:
+            workflow_id = str(UUID(workflow_id))
+        except (ValueError, TypeError, AttributeError):
+            return {"error": "Ungültige Vorgangskennung."}, 400
     rag_enabled = data.get("rag_enabled", False)
     if type(rag_enabled) is not bool:
         return {"error": "rag_enabled muss true oder false sein."}, 400
@@ -120,6 +128,7 @@ def brauknecht():
         selected_tools = []
     trace = Trace(f"recipe_{operation}", {
         "operation": operation,
+        "workflow_id": workflow_id,
         "message_count": len(validated_messages),
         "input_chars": sum(len(message["content"]) for message in validated_messages),
     })
@@ -141,8 +150,10 @@ def brauknecht():
                 for hit in allowed.values()
             )
             transmitted_messages = [
+                *([selected_role(data.get("role_id"))]
+                  if operation == "summary" and role_enabled else []),
                 *configured_messages(operation, data.get("role_id"), recipe_context,
-                                     role_enabled=role_enabled),
+                                     role_enabled=role_enabled and operation != "summary"),
                 *validated_messages,
             ]
     except ValueError as exc:
@@ -236,7 +247,7 @@ def brauknecht():
                         "matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits],
                         "selected_versions": selected_versions,
                     }, event="rag")
-                    yield sse({"payload": controller.client.last_payload,
+                    yield sse({"workflow_id": workflow_id, "payload": controller.client.last_payload,
                                "context": estimate_context(controller.client.last_payload)}, event="request")
                     for chunk in controller.generate(upstream):
                         if b"data: [DONE]" in chunk:

@@ -21,7 +21,11 @@ def test_recipe_candidates_endpoint_is_registered_and_develop_page_renders(front
     assert page.status_code == 200
     assert 'data-recipes-url="/rezepte/brauknecht/recipes/"' in page.text
     assert 'data-tools-enabled' in page.text
+    assert 'data-convert' in page.text
+    assert 'data-event-url="/rezepte/brauknecht/recipe/editor-event/"' in page.text
     assert 'data-summarize' not in page.text
+    assert 'data-view="split"' in page.text
+    assert 'data-editor-save' in page.text
 
 
 def test_detail_editor_and_versions(front,http_backend,saved_recipe,recipe_data):

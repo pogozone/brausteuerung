@@ -20,7 +20,9 @@ class RecipeConversionView(MethodView):
         try:
             response = requests.post(
                 url,
-                json={"summary": summary.strip(), "conversation_id": data.get("conversation_id"), "role_id": data.get("role_id")},
+                json={"summary": summary.strip(), "conversation_id": data.get("conversation_id"),
+                      "role_id": data.get("role_id"), "role_enabled": data.get("role_enabled", True),
+                      "workflow_id": data.get("workflow_id")},
                 headers=monitoring_headers(),
                 timeout=(10, 180),
             )
@@ -35,3 +37,19 @@ class RecipeConversionView(MethodView):
             return {"error": "Das Backend hat keine gültige JSON-Antwort geliefert."}, 502
 
         return result, response.status_code
+
+
+class RecipeEditorEventView(MethodView):
+    def post(self):
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            return {"error": "Ungültiges Ereignis."}, 400
+        try:
+            response = requests.post(
+                current_app.config["BACKEND_API_URL"].rstrip("/")
+                + "/rezepte/brauknecht/recipe/editor-event",
+                json=data, headers=monitoring_headers(), timeout=(10, 15),
+            )
+            return response.json(), response.status_code
+        except (requests.RequestException, ValueError):
+            return {"error": "Übernahmeprotokoll nicht erreichbar."}, 502

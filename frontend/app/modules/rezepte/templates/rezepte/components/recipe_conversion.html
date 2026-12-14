@@ -1,5 +1,6 @@
 <div data-recipe-conversion
      data-url="{{ url_for('rezepte.recipe_conversion') }}"
+     data-event-url="{{ url_for('rezepte.recipe_editor_event') }}"
      class="flex flex-col items-end gap-2">
 
     <button data-convert
@@ -9,23 +10,11 @@
     </button>
 
     <p class="text-sm text-slate-500">
-        Verwendet die letzte abgeschlossene KI-Antwort.
+        Fasst den Chat zusammen und überträgt den geprüften Entwurf in den Editor. Speichern erfolgt manuell.
     </p>
 
     <p data-conversion-status
        role="status"
        class="text-sm text-slate-600"></p>
 
-    <dialog data-conversion-modal
-            class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl p-6 shadow-xl backdrop:bg-black/50">
-
-        <h3 data-conversion-title class="mb-3 text-lg font-semibold"></h3>
-        <p data-conversion-message class="whitespace-pre-wrap text-slate-700"></p>
-
-        <form method="dialog" class="mt-5 flex justify-end">
-            <button class="rounded-lg bg-slate-800 px-4 py-2 text-white">
-                Schließen
-            </button>
-        </form>
-    </dialog>
 </div>
