@@ -3,7 +3,7 @@ from flask import Blueprint
 from .role_system import RoleSystemView
 from .sampling import SamplingView, SamplingValuesView
 from .system_messages import SystemMessagesView
-from .brauknecht import BrauknechtView, ChatArchiveView, ChatRolesView
+from .brauknecht import BrauknechtView, ChatArchiveView, ChatRolesView, RecipeCandidatesView
 from .recipe_conversion import RecipeConversionView
 from .recipe_edit import RecipeEditView
 from .chat_list import ChatListView, ChatDetailView
@@ -40,6 +40,7 @@ blueprint.add_url_rule(
     "/brauknecht/roles/",
     view_func=ChatRolesView.as_view("chat_roles"),
 )
+blueprint.add_url_rule("/brauknecht/recipes/", view_func=RecipeCandidatesView.as_view("recipe_candidates"))
 
 blueprint.add_url_rule(
     "/brauknecht/",

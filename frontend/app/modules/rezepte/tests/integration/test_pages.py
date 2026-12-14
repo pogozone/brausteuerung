@@ -13,6 +13,17 @@ def test_pages(front,http_backend,path):
     assert response.status_code in (200,302)
 
 
+def test_recipe_candidates_endpoint_is_registered_and_develop_page_renders(front, http_backend, monkeypatch):
+    from flask import url_for
+    with front.test_request_context():
+        assert url_for("rezepte.recipe_candidates") == "/rezepte/brauknecht/recipes/"
+    page = front.test_client().get("/rezepte/develop/")
+    assert page.status_code == 200
+    assert 'data-recipes-url="/rezepte/brauknecht/recipes/"' in page.text
+    assert 'data-tools-enabled' in page.text
+    assert 'data-summarize' not in page.text
+
+
 def test_detail_editor_and_versions(front,http_backend,saved_recipe,recipe_data):
     client=front.test_client();identifier=saved_recipe.id
     assert client.get(f"/rezepte/{identifier}/").status_code==200

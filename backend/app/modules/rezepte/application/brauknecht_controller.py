@@ -9,6 +9,7 @@ from backend.database import db
 from backend.app.core.tracing import fail_current_span, span
 from .brauknecht_client import BrauknechtClient
 from .tool_dispatcher import ToolDispatcher
+from .context_usage import estimate_context
 
 
 def sse(data, event=None):
@@ -21,9 +22,10 @@ class BrauknechtController:
     MAX_TOOL_ROUNDS = 4
     MAX_TOOL_CALLS = 8
 
-    def __init__(self, messages, tools_enabled=False, operation="chat", selected_tools=None):
+    def __init__(self, messages, tools_enabled=False, operation="chat", selected_tools=None, allowed_recipes=None):
         self.messages = deepcopy(messages)
         self.operation = operation
+        self.allowed_recipes = allowed_recipes
         self.tools = (
             ToolDispatcher.definitions(selected_tools)
             if tools_enabled
@@ -69,6 +71,14 @@ class BrauknechtController:
                             )
 
                         choices = chunk.get("choices") or []
+                        if chunk.get("usage"):
+                            usage = chunk["usage"]
+                            context = estimate_context(self.client.last_payload)
+                            reported = usage.get("prompt_tokens") if isinstance(usage, dict) else None
+                            yield sse({"provider": usage, "context_window_tokens": context["context_window_tokens"],
+                                       "context_usage_percent": round(reported * 100 / context["context_window_tokens"], 1)
+                                       if isinstance(reported, int) and context["context_window_tokens"] else None,
+                                       "source": "provider"}, event="usage")
                         if not choices:
                             continue
 
@@ -174,6 +184,7 @@ class BrauknechtController:
                     result = ToolDispatcher.execute(
                         function["name"],
                         function["arguments"],
+                        allowed_recipes=self.allowed_recipes,
                     )
 
                     self.messages.append({
@@ -190,6 +201,8 @@ class BrauknechtController:
 
                 # Mit den Tool-Ergebnissen erneut das Modell aufrufen.
                 upstream = self.open_stream()
+                yield sse({"payload": self.client.last_payload,
+                           "context": estimate_context(self.client.last_payload)}, event="request")
 
         except SQLAlchemyError:
             fail_current_span("SQLAlchemyError")

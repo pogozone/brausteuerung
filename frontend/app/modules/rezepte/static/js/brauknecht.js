@@ -11,9 +11,11 @@
     const archive = find("archive");
     const discard = find("discard");
     const discardDialog = find("discard-dialog");
-    const summarize = find("summarize");
-    const mode = find("tools-mode");
+    const toolsEnabled = find("tools-enabled");
+    const roleEnabled = find("role-enabled");
+    const refreshRecipes = find("refresh-recipes");
     const toolChecks = [...component.querySelectorAll("[data-tool-select]")];
+    const recipeToolNames = toolChecks.map(item => item.value);
     const roleSystem = find("role-system");
     const ragEnabled = find("rag-enabled");
     const ragMatches = find("rag-matches");
@@ -23,11 +25,15 @@
     const toolEvents = find("tool-events");
     const toolsEmpty = find("tools-empty");
 
-    function newChat(toolsEnabled = false) {
+    function newChat(toolsActive = true) {
         return {
             conversationId: crypto.randomUUID(),
-            toolsEnabled,
-            selectedTools: toolChecks.filter(item => item.checked).map(item => item.value),
+            toolsEnabled: toolsActive,
+            selectedTools: [...recipeToolNames],
+            roleEnabled: true,
+            ragEnabled: true,
+            selectedVersions: [],
+            candidates: [],
             roleId: null,
             history: [],
             lastRequest: null,
@@ -58,8 +64,14 @@
         }
 
         state.toolsEnabled = state.toolsEnabled === true;
-        state.selectedTools = Array.isArray(state.selectedTools) ? state.selectedTools : toolChecks.map(item => item.value);
+        state.selectedTools = Array.isArray(state.selectedTools)
+            ? state.selectedTools.filter(name => recipeToolNames.includes(name))
+            : [...recipeToolNames];
         state.roleId = Number.isInteger(state.roleId) ? state.roleId : null;
+        state.roleEnabled = state.roleEnabled !== false;
+        state.ragEnabled = state.ragEnabled !== false;
+        state.selectedVersions = Array.isArray(state.selectedVersions) ? state.selectedVersions : [];
+        state.candidates = Array.isArray(state.candidates) ? state.candidates : [];
         state.lastTools = state.lastTools || [];
         state.runs = state.runs || [];
     } catch {
@@ -76,20 +88,21 @@
         send.disabled = busy || !rolesReady;
         input.disabled = busy;
 
-        mode.value = String(state.toolsEnabled);
-        mode.disabled = busy;
+        roleEnabled.checked = state.roleEnabled;
+        roleEnabled.disabled = busy;
+        ragEnabled.checked = state.ragEnabled;
+        ragEnabled.disabled = busy;
+        refreshRecipes.disabled = busy || !state.ragEnabled;
+        toolsEnabled.checked = state.toolsEnabled;
+        toolsEnabled.disabled = busy || !state.ragEnabled;
         toolChecks.forEach(item => {
             item.checked = state.selectedTools.includes(item.value);
-            item.disabled = busy;
+            item.disabled = busy || !state.ragEnabled || !state.toolsEnabled;
         });
         roleSystem.value = state.roleId === null
             ? (activeRoleId === null ? "" : String(activeRoleId))
             : String(state.roleId);
-        roleSystem.disabled = busy || !rolesReady;
-
-        summarize.disabled = (
-            busy || !state.history.length || Boolean(state.partial)
-        );
+        roleSystem.disabled = busy || !rolesReady || !state.roleEnabled;
 
         discard.disabled = busy || !(
             state.history.length || state.partial || state.draft || state.runs.length
@@ -189,7 +202,7 @@
         ) || fallback;
     }
 
-    async function readStream(response, onRequest, onText, onTool, onRag) {
+    async function readStream(response, onRequest, onText, onTool, onRag, onUsage) {
         if (!response.body) {
             throw new Error("Der Antwortstream ist nicht verfügbar.");
         }
@@ -214,6 +227,8 @@
 
             if (name === "rag") {
                 onRag(chunk);
+            } else if (name === "usage") {
+                onUsage(chunk);
             } else if (name === "request") {
                 onRequest(chunk);
             } else if (name === "tool") {
@@ -316,33 +331,75 @@
         }
     });
 
-    mode.addEventListener("change", () => {
-        const previous = state.toolsEnabled;
-        state.toolsEnabled = mode.value === "true";
+    toolsEnabled.addEventListener("change", () => {
+        state.toolsEnabled = toolsEnabled.checked;
+        persist(); updateControls();
+    });
+    toolChecks.forEach(item => item.addEventListener("change", () => {
+        state.selectedTools = toolChecks.filter(check => check.checked).map(check => check.value);
+        persist(); updateControls();
+    }));
 
-        try {
-            persist();
-        } catch {
-            state.toolsEnabled = previous;
-            showError("Der Chatmodus konnte nicht gespeichert werden.");
-        }
-
-        updateControls();
+    roleEnabled.addEventListener("change", () => {
+        state.roleEnabled = roleEnabled.checked;
+        persist(); updateControls();
+    });
+    ragEnabled.addEventListener("change", () => {
+        state.ragEnabled = ragEnabled.checked;
+        if (!state.ragEnabled) state.selectedVersions = [];
+        persist(); renderCandidates(); updateControls();
     });
 
-    toolChecks.forEach(item => item.addEventListener("change", () => {
-        const previous = [...state.selectedTools];
-        const previousMode = state.toolsEnabled;
-        state.selectedTools = toolChecks.filter(check => check.checked).map(check => check.value);
-        if (state.selectedTools.length && !state.toolsEnabled) state.toolsEnabled = true;
-        try { persist(); }
-        catch {
-            state.selectedTools = previous;
-            state.toolsEnabled = previousMode;
-            showError("Die Tool-Auswahl konnte nicht gespeichert werden.");
+    function renderCandidates() {
+        ragMatches.replaceChildren();
+        if (!state.ragEnabled) {
+            ragMatches.textContent = "Rezept-RAG ausgeschaltet.";
+            return;
         }
-        updateControls();
-    }));
+        if (!state.candidates.length) {
+            ragMatches.textContent = "Keine Treffer geladen. Aktualisiere die Liste vor dem Senden.";
+            return;
+        }
+        for (const hit of state.candidates) {
+            const label = document.createElement("label");
+            label.className = "flex cursor-pointer items-center gap-3 py-1";
+            const check = document.createElement("input");
+            check.type = "checkbox";
+            check.className = "recipe-switch";
+            check.checked = state.selectedVersions.includes(hit.version_id);
+            check.disabled = busy;
+            check.addEventListener("change", () => {
+                state.selectedVersions = state.candidates.filter(item =>
+                    ragMatches.querySelector(`[data-version-id="${item.version_id}"]`)?.checked
+                ).map(item => item.version_id);
+                persist();
+            });
+            check.dataset.versionId = hit.version_id;
+            const link = document.createElement("a");
+            link.href = `/rezepte/${hit.recipe_id}/`;
+            link.className = "ml-2 underline";
+            link.textContent = `${hit.name} · Version ${hit.version}`;
+            label.append(check, link);
+            ragMatches.append(label);
+        }
+    }
+
+    refreshRecipes.addEventListener("click", async () => {
+        try {
+            const response = await fetch(component.dataset.recipesUrl, {
+                method: "POST", headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({messages: [...state.history,
+                    {role: "user", content: input.value.trim() || "Braurezept"}]})
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(responseError(result, "Rezeptsuche fehlgeschlagen."));
+            state.candidates = result.matches;
+            state.selectedVersions = state.selectedVersions.filter(id =>
+                state.candidates.some(hit => hit.version_id === id));
+            persist(); renderCandidates();
+        } catch (exception) { showError(exception.message); }
+    });
+    renderCandidates();
 
     input.addEventListener("input", () => {
         state.draft = input.value;
@@ -354,46 +411,10 @@
         }
     });
 
-    let nextOperation = "chat";
-
-    summarize.addEventListener("click", () => {
-        if (summarize.disabled) return;
-
-        if (input.value.trim()) {
-            showError("Bitte sende deine Eingabe zuerst ab oder leere das Feld.");
-            return;
-        }
-
-        input.value = [
-            "Fasse den zuletzt vereinbarten Rezeptstand vollständig zusammen.",
-            "Berücksichtige spätere Korrekturen und lasse verworfene Varianten weg.",
-            "Erfinde keine fehlenden Angaben. Kennzeichne offene Fragen.",
-            "Enthalte Rezeptname, Bierstil, bekannte Mengen und Zielwerte,",
-            "alle Zutaten mit Mengen und Einheiten sowie sämtliche Brauschritte",
-            "mit Temperaturen, Dauer und Zutatenzugaben, Gärung und Reifung.",
-            "Die Zusammenfassung muss ohne den bisherigen Verlauf verständlich sein.",
-            "Nenne geplanten Hauptguss und Nachguss, wenn sie im Gespräch vorkamen.",
-            "Wenn sie ausdrücklich ausgelassen wurden, lasse sie weg.",
-            "Eine gemessene Ausschlagmenge ist kein Pflichtwert des Rezepts.",
-            "Antworte als lesbares Rezept, noch nicht als JSON.",
-        ].join("\n");
-
-        state.draft = input.value;
-
-        try {
-            persist();
-            nextOperation = "summary";
-            form.requestSubmit();
-        } catch {
-            showError("Die Anfrage konnte nicht gespeichert werden.");
-        }
-    });
-
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        const operation = nextOperation;
-        nextOperation = "chat";
+        const operation = "chat";
         const content = input.value.trim();
         if (!content || busy) return;
 
@@ -423,11 +444,13 @@
                 },
                 body: JSON.stringify({
                     conversation_id: state.conversationId,
-                    tools_enabled: state.toolsEnabled,
-                    selected_tools: state.selectedTools,
+                    tools_enabled: state.ragEnabled && state.toolsEnabled,
+                    selected_tools: state.ragEnabled && state.toolsEnabled ? state.selectedTools : [],
+                    selected_recipe_versions: state.ragEnabled ? state.selectedVersions : [],
+                    role_enabled: state.roleEnabled,
                     operation,
                     role_id: state.roleId,
-                    rag_enabled: ragEnabled.checked,
+                    rag_enabled: state.ragEnabled,
                     messages: [
                         ...state.history,
                         { role: "user", content },
@@ -447,12 +470,8 @@
                 response,
                 (requestPayload) => {
                     RecipeAiConsole?.add(operation === "summary" ? "Zusammenfassung" : "Chat",
-                        JSON.stringify({
-                            ...requestPayload,
-                            role_system: requestPayload.messages?.[0]?.role === "system"
-                                ? requestPayload.messages[0].content : null,
-                        }, null, 2));
-                    const requestMessages = requestPayload.messages;
+                        JSON.stringify(requestPayload, null, 2));
+                    const requestMessages = requestPayload.payload?.messages;
                     if (!Array.isArray(requestMessages)) {
                         throw new Error("Die übertragenen Nachrichten sind ungültig.");
                     }
@@ -476,29 +495,10 @@
                         : "Tool-Ergebnis empfangen. Brauknecht antwortet …";
                 },
                 (result) => {
-                    const matches = result.matches || [];
-                    const hardwareMatches = result.hardware_matches || [];
-                    if (!matches.length && !hardwareMatches.length) {
-                        ragMatches.append(document.createTextNode("Keine passenden Rezepte oder Brauanlagen gefunden."));
-                    }
-                    if (matches.length) ragMatches.append(document.createTextNode("Ähnliche Rezepte: "));
-                    matches.forEach((hit, index) => {
-                        if (index) ragMatches.append(document.createTextNode(", "));
-                        const link = document.createElement("a");
-                        link.href = `/rezepte/${hit.recipe_id}/`;
-                        link.className = "underline text-emerald-700";
-                        link.textContent = `${hit.name} (Version ${hit.version}, Trefferwert ${hit.score})`;
-                        ragMatches.append(link);
-                    });
-                    if (hardwareMatches.length) {
-                        if (matches.length) ragMatches.append(document.createTextNode(" · "));
-                        ragMatches.append(document.createTextNode("Passende Brauanlagen: "));
-                        hardwareMatches.forEach((hit, index) => {
-                            if (index) ragMatches.append(document.createTextNode(", "));
-                            ragMatches.append(document.createTextNode(`${hit.name} (Trefferwert ${hit.score})`));
-                        });
-                    }
-                }
+                    state.candidates = result.matches || [];
+                    renderCandidates();
+                },
+                (usage) => RecipeAiConsole?.add("Tokenverbrauch (Anbieter)", JSON.stringify(usage, null, 2))
             );
 
             if (!transmittedMessages || !answer.trim()) {
@@ -552,8 +552,8 @@
             localStorage.removeItem(storageKey);
             state = newChat(state.toolsEnabled);
             input.value = "";
-            nextOperation = "chat";
-            ragMatches.replaceChildren();
+            state.candidates = []; state.selectedVersions = [];
+            renderCandidates();
             error.classList.add("hidden");
             renderMessages();
             renderTools();
@@ -616,6 +616,7 @@
 
             renderMessages();
             renderTools();
+            renderCandidates();
 
             status.textContent =
                 "Chat einschließlich Modus und Tool-Protokoll archiviert.";

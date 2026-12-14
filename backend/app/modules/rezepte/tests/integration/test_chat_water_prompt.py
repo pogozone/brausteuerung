@@ -23,7 +23,7 @@ def test_system_messages_follow_admin_settings(monkeypatch):
         ):
             assert client.post("/api/v1/rezepte/admin/system-messages", json=item).status_code == 201
         assert [message["content"] for message in configured_messages("chat")] == ["Braumeister", "Hauptguss und Nachguss vorschlagen"]
-        assert configured_messages("chat", hardware_context="[Brauanlage Test]\n10 l Kessel")[-1]["content"] == "Anlagenkontext\n\n[Brauanlage Test]\n10 l Kessel"
+        assert all("Brauanlage" not in message["content"] for message in configured_messages("chat", hardware_context="[Brauanlage Test]\n10 l Kessel"))
         assert [message["content"] for message in configured_messages("conversion")] == ["Nur JSON"]
         assert configured_messages("summary") == []
         row = db.session.scalar(db.select(SystemMessage).where(SystemMessage.title == "Wasser"))

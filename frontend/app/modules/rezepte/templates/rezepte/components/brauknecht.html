@@ -1,40 +1,37 @@
 <div data-brauknecht
      data-url="{{ url_for('rezepte.brauknecht') }}"
      data-roles-url="{{ url_for('rezepte.chat_roles') }}"
+     data-recipes-url="{{ url_for('rezepte.recipe_candidates') }}"
      data-archive-url="{{ url_for('rezepte.chat_archive') }}"
      class="flex min-h-80 flex-col gap-4">
 
-    <label class="flex flex-wrap items-center gap-3 text-sm">
-        <span class="font-medium">Chatmodus</span>
-
-        <select data-tools-mode
-                class="rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100">
-            <option value="false">Ohne Tools</option>
-            <option value="true">Mit Tools</option>
-        </select>
-    </label>
-
-    <fieldset data-tools-selection class="rounded-lg border border-slate-200 p-3 text-sm">
-        <legend class="font-medium">Verfügbare Tools auswählen</legend>
-        <label class="block"><input type="checkbox" value="get_recipe" data-tool-select checked> Gespeichertes Rezept laden</label>
-        <label class="block"><input type="checkbox" value="validate_recipe" data-tool-select checked> Rezept validieren</label>
-        <label class="block"><input type="checkbox" value="find_suitable_brewing_systems" data-tool-select checked> Brauanlagen nach Brauwassermenge prüfen</label>
+    <fieldset class="overflow-hidden rounded-lg border border-emerald-300 bg-emerald-50/60 text-sm">
+        <legend class="sr-only">Rezept-Tools</legend>
+        <div class="border-b border-emerald-200 bg-emerald-100 px-4 py-3">
+            <label class="flex cursor-pointer items-center gap-3 font-semibold text-emerald-950">
+                <input data-tools-enabled class="recipe-switch" type="checkbox" checked>
+                <span>Tools insgesamt aktivieren</span>
+            </label>
+        </div>
+        <div class="ml-6 space-y-3 border-l-2 border-emerald-300 px-4 py-4" aria-label="Einzelne Rezept-Tools">
+            <label class="flex cursor-pointer items-center gap-3"><input data-tool-select class="recipe-switch" type="checkbox" value="search_recipes" checked> Ausgewählte Rezepte suchen</label>
+            <label class="flex cursor-pointer items-center gap-3"><input data-tool-select class="recipe-switch" type="checkbox" value="get_recipe_details" checked> Details eines ausgewählten Rezepts laden</label>
+            <p class="text-xs text-slate-500">Bei ausgeschaltetem Rezept-RAG stehen die Rezept-Tools nicht zur Verfügung.</p>
+        </div>
     </fieldset>
-
-    <label class="flex flex-wrap items-center gap-3 text-sm">
-        <span class="font-medium">Role System</span>
-        <select data-role-system aria-label="Role System auswählen"
-                class="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100">
+    <label class="flex cursor-pointer items-center gap-3 text-sm"><input data-role-enabled class="recipe-switch" type="checkbox" checked> Systemrolle verwenden</label>
+    <label class="flex flex-wrap items-center gap-3 text-sm"><span>Role System</span>
+        <select data-role-system aria-label="Role System auswählen" class="rounded-lg border p-2">
             <option value="">Aktive Rolle / Standard</option>
         </select>
     </label>
-
-    <label class="text-sm"><input data-rag-enabled type="checkbox" checked> Passende Rezepte und Brauanlagen im Chat heranziehen</label>
-    <div data-rag-matches class="text-sm text-slate-600" aria-live="polite"></div>
-
+    <label class="flex cursor-pointer items-center gap-3 text-sm"><input data-rag-enabled class="recipe-switch" type="checkbox" checked> Rezept-RAG verwenden</label>
+    <button data-refresh-recipes type="button" class="rounded border p-2 text-sm">Rezepttreffer aktualisieren</button>
+    <fieldset class="rounded border p-3"><legend>Rezepte für die nächste Anfrage</legend>
+        <div data-rag-matches class="text-sm text-slate-600" aria-live="polite"></div>
+    </fieldset>
     <p class="text-xs text-slate-500">
-        Chatmodus und Tool-Auswahl gelten für die nächste Anfrage.
-        Das Role System kannst du jederzeit für die nächste Anfrage ändern.
+        Rolle, Tools und Rezeptauswahl gelten ab der nächsten Anfrage.
     </p>
 
     <div data-messages
@@ -58,14 +55,6 @@
        role="alert"
        class="hidden rounded-lg border border-red-300 bg-red-50 p-3 text-red-800"></p>
 
-    <div class="flex justify-end">
-        <button data-summarize
-                type="button"
-                class="rounded-lg border border-emerald-700 px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">
-            Rezept zusammenfassen
-        </button>
-    </div>
-
     <dialog data-discard-dialog class="rounded-xl border border-slate-300 p-6 shadow-xl backdrop:bg-slate-900/50">
         <p class="mb-4">Diesen Chat wirklich schließen, ohne ihn zu archivieren? Der Verlauf geht verloren.</p>
         <div class="flex justify-end gap-3">
@@ -73,8 +62,6 @@
             <button data-discard-confirm type="button" class="cursor-pointer rounded bg-red-700 px-4 py-2 text-white hover:bg-red-800">Chat schließen</button>
         </div>
     </dialog>
-
-    {% include "rezepte/components/recipe_conversion.html" %}
 
     <form data-form class="flex flex-col gap-3">
         <label for="brauknecht-message" class="text-sm font-medium">
@@ -91,13 +78,13 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
             <button data-discard type="button" disabled
                     class="cursor-pointer rounded-lg border border-red-300 px-4 py-2 text-sm text-red-700 transition hover:bg-red-50 hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50">
-                Chat schließen und nicht archivieren
+                Beenden ohne Speichern
             </button>
             <button data-archive
                     type="button"
                     disabled
                     class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50">
-                Chat schließen und archivieren
+                Beenden und speichern
             </button>
 
             <button data-send

@@ -14,13 +14,33 @@ from ..application.brauknecht_controller import (
 )
 from .system_messages import SystemMessage, configured_messages
 from backend.database import db
-from ..application.rag import hardware_inventory_context, search, search_hardware
+from ..application.rag import search
 from ..application.tool_dispatcher import ToolDispatcher
-from ..application.hardware_recommendation import is_hardware_recommendation
 from backend.app.core.tracing import Trace, span
+from ..application.context_usage import estimate_context
 
 
 brauknecht_api = Blueprint("brauknecht_api", __name__)
+
+
+@brauknecht_api.post("/brauknecht/recipes")
+def recipe_candidates():
+    """Returns candidates without putting their contents into the model request."""
+    data = request.get_json(silent=True) or {}
+    messages = data.get("messages")
+    if not isinstance(messages, list) or not messages or any(
+        not isinstance(item, dict) or item.get("role") not in ("user", "assistant")
+        or not isinstance(item.get("content"), str) for item in messages
+    ):
+        return {"error": "Ungültiger Chatverlauf."}, 400
+    try:
+        hits = search("\n".join(
+            f"{item['role']}: {item['content']}" for item in messages[-8:]
+        )[-8000:])
+    except requests.RequestException:
+        return {"error": "Rezeptsuche nicht erreichbar."}, 503
+    return {"matches": [{key: value for key, value in hit.items() if key != "text"}
+                        for hit in hits]}
 
 
 @brauknecht_api.post("/brauknecht", strict_slashes=False)
@@ -76,71 +96,55 @@ def brauknecht():
     if validated_messages[-1]["role"] != "user":
         return {"error": "Die letzte Nachricht muss von user stammen."}, 400
 
-    last_user_text = validated_messages[-1]["content"].casefold()
-    water_recommendation = (tools_enabled and
-        (selected_tools is None or "find_suitable_brewing_systems" in selected_tools) and
-        (is_hardware_recommendation(validated_messages) or
-         ("hauptguss" in last_user_text and "nachguss" in last_user_text)))
-
     operation = data.get("operation", "chat")
     if operation not in ("chat", "summary"):
         return {"error": "Ungültige Aufrufart."}, 400
-    rag_enabled = data.get("rag_enabled", True)
+    rag_enabled = data.get("rag_enabled", False)
     if type(rag_enabled) is not bool:
         return {"error": "rag_enabled muss true oder false sein."}, 400
+    role_enabled = data.get("role_enabled", True)
+    if type(role_enabled) is not bool:
+        return {"error": "role_enabled muss true oder false sein."}, 400
+    selected_versions = data.get("selected_recipe_versions", [])
+    if (not isinstance(selected_versions, list) or
+            any(type(value) is not int or value < 1 for value in selected_versions) or
+            len(set(selected_versions)) != len(selected_versions)):
+        return {"error": "Ungültige Rezeptauswahl."}, 400
+    if not rag_enabled and selected_versions:
+        return {"error": "Bei ausgeschaltetem RAG dürfen keine Rezepte gewählt sein."}, 400
+    if selected_tools is None:
+        selected_tools = list(ToolDispatcher.CHAT_TOOLS) if tools_enabled else []
+    if any(name not in ToolDispatcher.CHAT_TOOLS for name in selected_tools):
+        return {"error": "Dieses Tool gehört nicht zum Rezept-Chat."}, 400
+    if not rag_enabled and any(name in ToolDispatcher.CHAT_TOOLS for name in selected_tools):
+        selected_tools = []
     trace = Trace(f"recipe_{operation}", {
         "operation": operation,
         "message_count": len(validated_messages),
         "input_chars": sum(len(message["content"]) for message in validated_messages),
     })
-    hits, hardware_hits = [], []
-    sources = set()
+    hits = []
     try:
         with trace.activate():
-            with span("chat.input", {
-                "message_count": len(validated_messages),
-                "input_chars": sum(len(message["content"]) for message in validated_messages),
-            }):
-                search_context = "\n".join(
-                    f"{message['role']}: {message['content']}"
-                    for message in validated_messages[-8:]
-                )[-8000:]
-            if operation == "chat" and rag_enabled:
-                with span("rag.sources.load_sql"):
-                    sources = set(db.session.scalars(db.select(SystemMessage.source).where(
-                        SystemMessage.step == "chat", SystemMessage.enabled.is_(True),
-                        SystemMessage.source.in_(("retrieved_recipes", "retrieved_hardware")),
-                    )).all())
-                if "retrieved_recipes" in sources:
-                    hits = search(search_context)
-                if "retrieved_hardware" in sources and not water_recommendation:
-                    hardware_hits = search_hardware(search_context)
-            with span("rag.context.build", {
-                "hit_count": len(hits) + len(hardware_hits),
-                "recipe_ids": [hit["recipe_id"] for hit in hits],
-            }):
-                recipe_context = "\n\n".join(
-                    f"[Rezept {hit['recipe_id']}, Version {hit['version']}]\n{hit['text']}"
-                    for hit in hits
-                )
-                hardware_context = "\n\n".join(
-                    f"[Brauanlage {hit['name']}]\n{hit['text']}"
-                    for hit in hardware_hits
-                )
-                if operation == "chat" and rag_enabled and not water_recommendation:
-                    inventory_context = hardware_inventory_context()
-                    hardware_context = "\n\n".join(
-                        part for part in (inventory_context, hardware_context) if part
-                    )
-            with span("chat.prompt.build", {
-                "prompt_version": os.getenv("AI_PROMPT_VERSION") or "unversioned",
-                "message_count": len(validated_messages),
-                "context_chars": len(recipe_context) + len(hardware_context),
-            }):
-                transmitted_messages = [
-                    *configured_messages(operation, data.get("role_id"), recipe_context, hardware_context),
-                    *validated_messages,
-                ]
+            search_context = "\n".join(
+                f"{message['role']}: {message['content']}"
+                for message in validated_messages[-8:]
+            )[-8000:]
+            if rag_enabled:
+                hits = search(search_context)
+            available = {hit["version_id"]: hit for hit in hits}
+            if any(version_id not in available for version_id in selected_versions):
+                raise ValueError("Die Rezeptauswahl ist veraltet. Treffer bitte aktualisieren.")
+            allowed = {version_id: available[version_id] for version_id in selected_versions}
+            recipe_context = "\n\n".join(
+                f"[Rezept {hit['name']}, Version {hit['version']}, ID {hit['version_id']}]\n{hit['text']}"
+                for hit in allowed.values()
+            )
+            transmitted_messages = [
+                *configured_messages(operation, data.get("role_id"), recipe_context,
+                                     role_enabled=role_enabled),
+                *validated_messages,
+            ]
     except ValueError as exc:
         trace.finish("failed", type(exc).__name__)
         return {"error": str(exc)}, 400
@@ -159,6 +163,7 @@ def brauknecht():
                     tools_enabled=tools_enabled,
                     operation=operation,
                     selected_tools=selected_tools,
+                    allowed_recipes=allowed if rag_enabled else None,
                 )
     except Exception as exc:
         trace.finish("failed", type(exc).__name__)
@@ -229,9 +234,10 @@ def brauknecht():
                 with span("chat.response.stream", {"message_count": len(transmitted_messages)}):
                     yield sse({
                         "matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hits],
-                        "hardware_matches": [{k: v for k, v in hit.items() if k != "text"} for hit in hardware_hits],
+                        "selected_versions": selected_versions,
                     }, event="rag")
-                    yield sse(controller.client.last_payload, event="request")
+                    yield sse({"payload": controller.client.last_payload,
+                               "context": estimate_context(controller.client.last_payload)}, event="request")
                     for chunk in controller.generate(upstream):
                         if b"data: [DONE]" in chunk:
                             status = "success"

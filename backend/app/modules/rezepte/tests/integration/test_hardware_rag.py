@@ -52,18 +52,19 @@ def test_hardware_changes_are_indexed_and_searchable(client, monkeypatch):
     assert matches[0]["score"] == 0.91
 
 
-def test_chat_includes_enabled_hardware_rag_context(client, monkeypatch):
-    """Übergibt Hardwaretreffer nur bei aktiviertem und konfiguriertem Chat-RAG."""
-    db.session.add(SystemMessage(
-        step="chat", position=1, title="Equipment", source="retrieved_hardware",
-        content="Berücksichtige das Equipment.", enabled=True,
-    ))
+def test_hardware_data_is_not_available_in_recipe_chat(client, monkeypatch):
+    """Hardware index remains available to hardware module, not recipe chat."""
+    from backend.app.modules.rezepte.api import brauknecht
+    db.session.add(SystemMessage(step="chat", position=1, title="Equipment",
+                                 source="retrieved_hardware", content="Anlage X", enabled=True))
     db.session.commit()
+    monkeypatch.setattr(brauknecht, "search", lambda query: [])
     captured = {}
 
     class FakeController:
         def __init__(self, messages, **kwargs):
             captured["messages"] = messages
+            captured["tools"] = kwargs.get("selected_tools")
             self.client = SimpleNamespace(last_payload={"messages": messages})
 
         def open_stream(self):
@@ -72,63 +73,12 @@ def test_chat_includes_enabled_hardware_rag_context(client, monkeypatch):
         def generate(self, upstream):
             yield b"data: [DONE]\n\n"
 
-    with patch(
-        "backend.app.modules.rezepte.api.brauknecht.search_hardware",
-        return_value=[{"system_id": 7, "name": "Kellerbrau 30", "score": 0.9,
-                       "text": "Maximaler Kesselinhalt: 30 l"}],
-    ), patch(
-        "backend.app.modules.rezepte.api.brauknecht.BrauknechtController",
-        FakeController,
-    ):
+    with patch("backend.app.modules.rezepte.api.brauknecht.BrauknechtController", FakeController):
         response = client.post("/api/v1/rezepte/brauknecht", json={
-            "messages": [{"role": "user", "content": "Plane ein Rezept für meinen Kessel"}],
-            "rag_enabled": True,
+            "messages": [{"role": "user", "content": "Welche Anlage?"}], "rag_enabled": True,
+            "tools_enabled": True,
         })
-    assert response.status_code == 200
-    assert b"Kellerbrau 30" in response.data
-    assert any(
-        message["role"] == "system" and "Maximaler Kesselinhalt: 30 l" in message["content"]
-        for message in captured["messages"]
-    )
-
-
-def test_chat_includes_full_inventory_without_hardware_system_message(client):
-    """Übergibt den Hardwarebestand auch ohne konfigurierte Hardware-Systemnachricht."""
-    db.session.add(BrewingSystem(
-        name="Kellerbrau 30", manufacturer="Sudwerk", model="KB-30",
-    ))
-    db.session.commit()
-    captured = {}
-
-    class FakeController:
-        def __init__(self, messages, **kwargs):
-            captured["messages"] = messages
-            self.client = SimpleNamespace(last_payload={"messages": messages})
-
-        def open_stream(self):
-            return SimpleNamespace(close=lambda: None)
-
-        def generate(self, upstream):
-            yield b"data: [DONE]\n\n"
-
-    with patch(
-        "backend.app.modules.rezepte.api.brauknecht.BrauknechtController",
-        FakeController,
-    ):
-        response = client.post("/api/v1/rezepte/brauknecht", json={
-            "messages": [
-                {"role": "user", "content": "Ich braue eine Sudmenge von 25 Litern."},
-                {"role": "assistant", "content": "Das könnte zu einer 30-Liter-Anlage passen."},
-                {"role": "user", "content": "Gibt es im Hardware Inventar eine solche Anlage?"},
-            ],
-            "rag_enabled": True,
-        })
-
-    assert response.status_code == 200
-    hardware_prompt = next(
-        message["content"] for message in captured["messages"]
-        if message["role"] == "system" and "Aktueller vollständiger Hardwarebestand" in message["content"]
-    )
-    assert "Kellerbrau 30" in hardware_prompt
-    assert "beginne klar mit Ja" in hardware_prompt
-    assert "keine Hardwareinformationen erhalten" in hardware_prompt
+        assert response.status_code == 200
+        assert b"hardware_matches" not in response.data
+    assert "Anlage X" not in str(captured["messages"])
+    assert "find_suitable_brewing_systems" not in captured["tools"]

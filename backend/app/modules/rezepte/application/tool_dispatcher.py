@@ -8,7 +8,15 @@ from .tools.brewing_water import find_suitable_brewing_systems
 
 
 class ToolDispatcher:
+    CHAT_TOOLS = ("search_recipes", "get_recipe_details")
     REGISTRY = {
+        "search_recipes": {"handler": None, "definition": {"type": "function", "function": {
+            "name": "search_recipes", "description": "Zeigt ausschließlich die vom Nutzer freigegebenen Rezepttreffer mit Herkunft an.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}}},
+        "get_recipe_details": {"handler": None, "definition": {"type": "function", "function": {
+            "name": "get_recipe_details", "description": "Lädt nur eine vom Nutzer freigegebene Rezeptversion mit Zutaten und Schritten.",
+            "parameters": {"type": "object", "properties": {"version_id": {"type": "integer", "minimum": 1}},
+                           "required": ["version_id"], "additionalProperties": False}}}},
         "find_suitable_brewing_systems": {
             "handler": find_suitable_brewing_systems,
             "definition": {"type": "function", "function": {
@@ -103,7 +111,7 @@ class ToolDispatcher:
         ]
 
     @classmethod
-    def execute(cls, name, arguments):
+    def execute(cls, name, arguments, allowed_recipes=None):
         if not isinstance(name, str) or name not in cls.REGISTRY:
             return cls.error(
                 "UNKNOWN_TOOL",
@@ -133,6 +141,17 @@ class ToolDispatcher:
                 f"Die Argumente entsprechen nicht der Definition von {name}.",
             )
 
+        if name in cls.CHAT_TOOLS:
+            if allowed_recipes is None:
+                return cls.error("RAG_DISABLED", "Rezept-RAG ist ausgeschaltet.")
+            if name == "search_recipes":
+                return [{key: value for key, value in hit.items() if key != "text"}
+                        for hit in allowed_recipes.values()]
+            hit = allowed_recipes.get(values["version_id"])
+            if hit is None:
+                return cls.error("RECIPE_NOT_ALLOWED", "Diese Rezeptversion wurde nicht freigegeben.")
+            return {"source": {key: value for key, value in hit.items() if key != "text"},
+                    "recipe": get_recipe(hit["recipe_id"], hit["version"])}
         return tool["handler"](**values)
 
     @staticmethod

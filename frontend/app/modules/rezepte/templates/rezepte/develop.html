@@ -5,6 +5,7 @@
 {% block styles %}
     <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/json_editor.css') }}">
     <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/recipe_validation.css') }}">
+    <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/recipe_switches.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -36,7 +37,7 @@
             ] %}
             <button type="button"
                     data-view="{{ view }}"
-                    aria-pressed="{{ 'true' if view == 'split' else 'false' }}"
+                    aria-pressed="{{ 'true' if view == 'chat' else 'false' }}"
                     class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 aria-pressed:bg-emerald-700 aria-pressed:text-white">
                 {{ label }}
             </button>
@@ -111,7 +112,6 @@
 <script src="{{ url_for('rezepte.static', filename='js/json_editor.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/ai_console.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/brauknecht.js') }}" defer></script>
-<script src="{{ url_for('rezepte.static', filename='js/recipe_conversion.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/recipe_discussion.js') }}" defer></script>
 <script src="{{ url_for('rezepte.static', filename='js/recipe_validation.js') }}" defer></script>
 {% endblock %}

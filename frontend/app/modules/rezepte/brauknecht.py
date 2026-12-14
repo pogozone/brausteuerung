@@ -99,3 +99,16 @@ class ChatRolesView(MethodView):
             return {"roles": response.json()["roles"]}
         except (requests.RequestException, ValueError, KeyError):
             return {"error": "Die Rollen konnten nicht geladen werden."}, 502
+
+
+class RecipeCandidatesView(MethodView):
+    def post(self):
+        data = request.get_json(silent=True)
+        try:
+            response = requests.post(
+                current_app.config["BACKEND_API_URL"].rstrip("/")
+                + "/rezepte/brauknecht/recipes", json=data, timeout=(10, 60),
+            )
+            return response.json(), response.status_code
+        except (requests.RequestException, ValueError):
+            return {"error": "Rezeptsuche nicht erreichbar."}, 502

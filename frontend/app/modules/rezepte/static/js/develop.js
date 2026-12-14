@@ -31,4 +31,4 @@ buttons.forEach((button) => {
     });
 });
 
-setView("split");
+setView("chat");
