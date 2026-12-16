@@ -199,11 +199,13 @@ def adapt_page(recipe_id):
 @blueprint.route('/<int:recipe_id>/adaptations/<path:action>', methods=['GET', 'POST'])
 def adapt_proxy(recipe_id, action):
     """Leitet Vorschau und Speicherung an die Rezept-API weiter."""
-    if action not in ('preview', 'save', 'list'):
+    if action not in ('preview', 'versions', 'list'):
         abort(404)
     path = f"{current_app.config['BACKEND_API_URL'].rstrip('/')}/rezepte/{recipe_id}/adaptations"
     if action == 'preview':
         path += '/preview'
+    elif action == 'versions':
+        path += '/versions'
     try:
         response = requests.post(path, json=request.get_json(silent=True), timeout=30) if action != 'list' else requests.get(path, timeout=10)
         return response.json(), response.status_code

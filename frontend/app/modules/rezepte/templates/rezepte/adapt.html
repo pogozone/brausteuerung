@@ -4,28 +4,30 @@
 <main id="adapt" class="mx-auto max-w-4xl space-y-5" data-recipe-id="{{ recipe.id }}">
   <a href="{{ url_for('rezepte.detail', recipe_id=recipe.id) }}" class="text-emerald-800 underline">Zurück zum Rezept</a>
   <h3 class="text-3xl font-semibold">{{ recipe.name }} an Brauanlage anpassen</h3>
-  <p>Hauptguss und Nachguss sind Planwerte. Zutaten werden nach der geplanten Gesamtwassermenge skaliert. Stammwürze und IBU bleiben Zielvorgaben.</p>
+  <p>Standardmäßig wird die maximale Brauwassermenge ausgeschöpft. Hauptguss und Nachguss folgen dem Verhältnis des Ausgangsrezepts. Ohne Verlustdaten ist das Kochvolumen nicht sicher prüfbar.</p>
   <form id="adapt-form" novalidate class="grid gap-3 rounded bg-white p-5 shadow-sm sm:grid-cols-2">
-    <label>Rezeptversion<select id="version" class="block w-full rounded border p-2" required>{% for version in recipe.versions %}<option value="{{ version.id }}" data-mash="{{ version.mash_water_l or '' }}" data-sparge="{{ version.sparge_water_l if version.sparge_water_l is not none else '' }}" {% if loop.last %}selected{% endif %}>{{ version.name }} (v{{ version.version_number }})</option>{% endfor %}</select></label>
-    <label>Brauanlage<select id="system" class="block w-full rounded border p-2" required><option value="">Bitte auswählen</option>{% for system in systems %}<option value="{{ system.id }}">{{ system.name }}</option>{% endfor %}</select></label>
+    <label>Rezeptversion<select id="version" class="block w-full rounded border p-2" required>{% for version in recipe.versions %}{% set mash = version.draft.mash_water_l if version.draft and version.draft.mash_water_l is defined else version.mash_water_l %}{% set sparge = version.draft.sparge_water_l if version.draft and version.draft.sparge_water_l is defined else version.sparge_water_l %}<option value="{{ version.id }}" data-mash="{{ mash if mash is not none else '' }}" data-sparge="{{ sparge if sparge is not none else '' }}" {% if loop.last %}selected{% endif %}>{{ version.name }} (v{{ version.version_number }})</option>{% endfor %}</select></label>
+    <label>Brauanlage<select id="system" class="block w-full rounded border p-2" required><option value="">Bitte auswählen</option>{% for system in systems %}<option value="{{ system.id }}" data-water="{{ system.equipment_profile.max_brewing_water_l if system.equipment_profile else '' }}">{{ system.name }}</option>{% endfor %}</select></label>
     <p id="source-water" class="text-sm text-slate-600 sm:col-span-2"></p>
-    <label>Geplanter Hauptguss (l)<input id="mash-water" type="number" step="0.001" min="0.001" class="block w-full rounded border p-2" required></label>
-    <label>Geplanter Nachguss (l)<input id="sparge-water" type="number" step="0.001" min="0" class="block w-full rounded border p-2" required></label>
-    <button class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800 sm:col-span-2" type="submit">Anpassung berechnen</button>
+    <p id="system-water" class="text-sm text-slate-600 sm:col-span-2"></p>
+    <label>Hauptguss im Rezept (l)<input id="source-mash" class="block w-full rounded border bg-slate-50 p-2" readonly></label>
+    <label>Nachguss im Rezept (l)<input id="source-sparge" class="block w-full rounded border bg-slate-50 p-2" readonly></label>
+    <label class="sm:col-span-2">Alternative Gesamtwassermenge (l, optional)<input id="water-limit" type="number" step="0.001" min="0.001" class="block w-full rounded border p-2" placeholder="Anlagenmaximum verwenden"></label>
+    <button id="calculate-adaptation" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800 sm:col-span-2" type="button">Anpassung berechnen</button>
   </form>
-  <p id="status" role="status" class="text-emerald-800"></p>
+  <p id="status" role="status" class="text-emerald-800">Bedienung wird geladen. Falls diese Meldung stehen bleibt, bitte die Seite mit Strg+F5 neu laden.</p>
   <section id="result" class="hidden space-y-4 rounded bg-white p-5 shadow-sm">
     <h2 class="text-xl font-semibold">Bearbeitbarer Entwurf</h2>
     <ul id="warnings" class="list-disc pl-6 text-amber-900"></ul>
     <p id="plan-values" class="font-medium"></p>
-    <h3 class="font-semibold">Zutaten</h3>
+    <h3 class="font-semibold">Zutatenliste (ohne Bestandsabgleich)</h3>
     <div id="ingredients" class="grid gap-2"></div>
-    <h3 class="font-semibold">Brauschritte</h3>
+    <h3 class="font-semibold">Maischeplan und Brauschritte</h3>
     <div id="steps" class="grid gap-2"></div>
     <p class="text-sm">Die Zutatenmengen sind proportional zum geplanten Gesamtwasser. Änderungen an Zutaten und Zugaben bitte aufeinander abstimmen.</p>
-    <button id="save-adaptation" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800" type="button">Geprüften Entwurf speichern</button>
+    <button id="save-adaptation" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800" type="button">Als Rezeptversion übernehmen</button>
   </section>
-  <section class="rounded bg-white p-5 shadow-sm"><h2 class="text-xl font-semibold">Gespeicherte Anpassungen</h2><ul id="saved" class="mt-3 space-y-2"></ul></section>
+  <section class="rounded bg-white p-5 shadow-sm"><h2 class="text-xl font-semibold">Frühere Anpassungsentwürfe (nur lesbar)</h2><ul id="saved" class="mt-3 space-y-2"></ul></section>
 </main>
-<script src="{{ url_for('rezepte.static', filename='js/adapt.js') }}" defer></script>
 {% endblock %}
+{% block scripts %}<script src="{{ url_for('rezepte.static', filename='js/adapt.js', v='3-2') }}" defer></script>{% endblock %}

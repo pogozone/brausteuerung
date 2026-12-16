@@ -148,75 +148,40 @@ tests
 
 @rezepte_api.post('/<int:recipe_id>/adaptations/preview')
 def preview_adaptation(recipe_id):
-    """Berechnet einen Entwurf ohne das Originalrezept zu verändern."""
-    from backend.app.modules.hardware.infrastructure.persistence.models import BrewingSystem
-    from backend.app.modules.rezepte.application.adaptation import adapt, require_adaptable
-    payload = request.get_json(silent=True) or {}
-    version = db.session.get(RecipeVersion, payload.get('version_id')) if isinstance(payload.get('version_id'), int) else None
-    system = db.session.get(BrewingSystem, payload.get('system_id')) if isinstance(payload.get('system_id'), int) else None
-    if version is None or version.recipe_id != recipe_id or system is None:
-        return {'error': 'Rezeptversion oder Brauanlage nicht gefunden.'}, 404
-    if system.equipment_profile is None:
-        profile = {}
-    else:
-        profile = {column.name: getattr(system.equipment_profile, column.name) for column in system.equipment_profile.__table__.columns if column.name != 'system_id'}
+    """Berechnet eine Vorschau ohne neue Version."""
+    from flask import current_app
+    from ..application.adaptation_service import preview
+    current_app.logger.info("Anlagenanpassung Vorschau beginnt rezept=%s", recipe_id)
     try:
-        require_adaptable(version)
-    except ValueError as exc:
-        return {"error": str(exc)}, 400
-    source = {'id': version.id, 'mash_water_l': version.mash_water_l, 'sparge_water_l': version.sparge_water_l, 'target_original_extract_plato': version.target_original_extract_plato, 'target_bitterness_ibu': version.target_bitterness_ibu,
-              'ingredients': [{'id': item.id, 'name': item.name, 'ingredient_type': item.ingredient_type, 'amount': item.amount, 'unit': item.unit} for item in version.ingredients],
-              'steps': [{'name': step.name, 'step_type': step.step_type, 'temperature_c': str(step.temperature_c) if step.temperature_c is not None else None,
-                         'duration_minutes': str(step.duration_minutes) if step.duration_minutes is not None else None,
-                         'instructions': step.instructions,
-                         'additions': [{'recipe_ingredient_id': addition.recipe_ingredient_id, 'amount': addition.amount,
-                                        'addition_after_minutes': str(addition.addition_after_minutes) if addition.addition_after_minutes is not None else None}
-                                       for addition in step.additions]} for step in version.steps]}
-    try:
-        result = adapt(source, profile, payload.get('mash_water_l'), payload.get('sparge_water_l'))
-    except ValueError as exc:
+        result = preview(recipe_id, request.get_json(silent=True))
+    except (ValueError, TypeError) as exc:
+        current_app.logger.warning("Anlagenanpassung Vorschau fehlgeschlagen rezept=%s: %s", recipe_id, exc)
+        db.session.rollback()
         return {'error': str(exc)}, 400
-    result['system_id'] = system.id
-    result['system_name'] = system.name
+    current_app.logger.info("Anlagenanpassung Vorschau erfolgreich rezept=%s version=%s anlage=%s", recipe_id, result['version_id'], result['system_id'])
     return result
+
+
+@rezepte_api.post('/<int:recipe_id>/adaptations/versions')
+def create_adapted_version(recipe_id):
+    """Erzeugt genau eine bearbeitbare Version aus einer aktuellen Vorschau."""
+    from flask import current_app
+    from ..application.adaptation_service import create_version
+    current_app.logger.info("Anlagenanpassung Übernahme beginnt rezept=%s", recipe_id)
+    try:
+        result = create_version(recipe_id, request.get_json(silent=True))
+    except (ValueError, TypeError) as exc:
+        db.session.rollback()
+        current_app.logger.warning("Anlagenanpassung Übernahme fehlgeschlagen rezept=%s: %s", recipe_id, exc)
+        return {'error': str(exc)}, 400
+    current_app.logger.info("Anlagenanpassung Übernahme erfolgreich rezept=%s version=%s anlage=%s", recipe_id, result['version_id'], request.json.get('system_id'))
+    return result, 201
 
 
 @rezepte_api.post('/<int:recipe_id>/adaptations')
 def save_adaptation(recipe_id):
-    """Speichert den vom Nutzer bearbeiteten Anpassungsentwurf."""
-    from backend.app.modules.hardware.infrastructure.persistence.models import BrewingSystem
-    from backend.app.modules.rezepte.infrastructure.persistence.adaptation_model import RecipeAdaptation
-    from backend.app.modules.rezepte.application.adaptation import number, require_adaptable
-    data = request.get_json(silent=True) or {}
-    version = db.session.get(RecipeVersion, data.get('source_version_id')) if isinstance(data.get('source_version_id'), int) else None
-    system = db.session.get(BrewingSystem, data.get('system_id')) if isinstance(data.get('system_id'), int) else None
-    if version is None or version.recipe_id != recipe_id or system is None:
-        return {'error': 'Rezeptversion oder Brauanlage nicht gefunden.'}, 404
-    try:
-        require_adaptable(version)
-        number(data.get('mash_water_l'), 'Hauptguss', True)
-        number(data.get('sparge_water_l'), 'Nachguss', True, allow_zero=True)
-        if not isinstance(data.get('ingredients'), list) or not isinstance(data.get('steps'), list):
-            raise ValueError('Zutaten oder Schritte fehlen.')
-        if {item.get('id') for item in data['ingredients']} != {item.id for item in version.ingredients}:
-            raise ValueError('Zutatenliste stimmt nicht mit der Rezeptversion überein.')
-        for item in data['ingredients']:
-            number(item.get('amount'), 'Zutatenmenge', True)
-        if len(data['steps']) != len(version.steps):
-            raise ValueError('Brauschritte stimmen nicht mit der Rezeptversion überein.')
-        expected = {(step.name, addition.recipe_ingredient_id) for step in version.steps for addition in step.additions}
-        actual = {(step.get('name'), addition.get('recipe_ingredient_id')) for step in data['steps'] for addition in step.get('additions', [])}
-        if expected != actual:
-            raise ValueError('Zugaben stimmen nicht mit der Rezeptversion überein.')
-        for step in data['steps']:
-            for addition in step.get('additions', []):
-                number(addition.get('amount'), 'Zugabemenge', True)
-    except (ValueError, TypeError) as exc:
-        return {'error': str(exc)}, 400
-    record = RecipeAdaptation(recipe_version_id=version.id, system_id=system.id, data=data)
-    db.session.add(record)
-    db.session.commit()
-    return {'id': record.id, 'message': 'Anpassungsentwurf gespeichert.'}, 201
+    """Alte Anpassungsentwürfe bleiben lesbar; neue werden als Version gespeichert."""
+    return {'error': 'Neue Anpassungen bitte als Rezeptversion übernehmen.'}, 410
 
 
 @rezepte_api.get('/<int:recipe_id>/adaptations')

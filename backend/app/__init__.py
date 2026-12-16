@@ -9,6 +9,7 @@ from backend.database import db
 from .core.ai_logging import configure_ai_logging
 from .modules.rezepte.api.routes import rezepte_api
 from .modules.rezepte.infrastructure.persistence.migrations.draft_storage import migrate
+from .modules.rezepte.infrastructure.persistence.migrations.optimization import migrate as migrate_optimization
 from .modules.hardware.infrastructure.persistence.migrations.brewing_water import migrate as migrate_brewing_water
 from .modules.hardware.api.routes import hardware_api
 from .modules.glossary.routes import api as glossary_api
@@ -43,6 +44,8 @@ def create_app() -> Flask:
     with app.app_context():
         engine = db.engine
         migrate_brewing_water(engine)
+        if inspect(engine).has_table("recipe_versions"):
+            migrate_optimization(engine)
         database = engine.url.database
         if (
             engine.dialect.name == "sqlite"

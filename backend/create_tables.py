@@ -12,6 +12,7 @@ from backend.database import db
 from sqlalchemy import inspect, text
 from backend.app.modules.rezepte.api.system_messages import SystemMessage
 from backend.app.modules.rezepte.infrastructure.persistence.migrations.draft_storage import migrate
+from backend.app.modules.rezepte.infrastructure.persistence.migrations.optimization import migrate as migrate_optimization
 
 
 def main():
@@ -23,6 +24,7 @@ def main():
         if inspect(db.engine).has_table("recipe_versions"):
             migrate(db.engine)
         db.create_all()
+        migrate_optimization(db.engine)
         from backend.update_ai_dashboard import COLUMNS
         usage_columns = {column["name"] for column in inspect(db.engine).get_columns("ai_usage")}
         for name, column_type in COLUMNS.items():

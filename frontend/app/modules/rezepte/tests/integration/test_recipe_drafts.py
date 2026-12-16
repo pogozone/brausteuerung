@@ -156,16 +156,16 @@ def test_existing_version_and_adaptation_after_migration(client, saved_recipe, r
     assert "draft" not in legacy
     assert legacy["steps"][0]["additions"][0]["amount"] == "5.0000"
     system = client.post("/api/v1/hardware/systems", json={
-        "name": "Testkessel", "equipment_profile": {"max_mash_l": "45", "max_kettle_l": "60"},
+        "name": "Testkessel", "equipment_profile": {"max_mash_l": "45", "max_kettle_l": "60", "max_brewing_water_l": "36"},
     })
     assert system.status_code == 201
     settings = {
         "version_id": version_id, "system_id": system.json["id"],
-        "mash_water_l": "24", "sparge_water_l": "12",
+        "water_limit_l": "36",
     }
     result = client.post(base + "/adaptations/preview", json=settings)
     assert result.status_code == 200, result.json
-    assert result.json["ingredients"][0]["amount"] == "6.000"
+    assert result.json["ingredients"][0]["amount"] == "6.0000"
 
     recipe_data["ingredients"][0].pop("amount")
     assert client.post(f"/api/v1/rezepte/update/{recipe_id}", json=recipe_data).status_code == 200

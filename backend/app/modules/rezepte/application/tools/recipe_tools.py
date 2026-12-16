@@ -56,6 +56,24 @@ def editor_payload(recipe, version):
 
 def version_fields(version):
     data = fields(version)
+    from ...infrastructure.persistence.adaptation_model import RecipeOptimization
+    optimization = db.session.get(RecipeOptimization, version.id) if version.id is not None else None
+    data["optimization"] = None
+    if optimization:
+        def same(value, expected):
+            try:
+                return value is not None and Decimal(str(value)) == expected
+            except Exception:
+                return False
+        current = editor_payload(version.recipe, version)
+        valid = same(current.get("mash_water_l"), optimization.mash_water_l) and same(current.get("sparge_water_l"), optimization.sparge_water_l)
+        data["optimization"] = {
+            "source_version_id": optimization.source_version_id,
+            "system_id": optimization.system_id,
+            "system_name": optimization.system.name,
+            "water_limit_l": str(optimization.water_limit_l),
+            "valid": valid,
+        }
     data["ingredients"] = [fields(item) for item in version.ingredients]
     data["steps"] = [
         {**fields(step), "additions": [fields(item) for item in step.additions]}

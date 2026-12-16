@@ -1,4 +1,4 @@
-"""Skaliert einen Rezeptentwurf anhand geplanter Haupt- und Nachgüsse."""
+"""Berechnet eine Anlagenanpassung ohne unbelegte Verlustannahmen."""
 from decimal import Decimal, InvalidOperation
 
 
@@ -44,34 +44,38 @@ def shown(value):
     return str(value.quantize(Decimal("0.001")))
 
 
-def adapt(version, profile, mash_water, sparge_water):
-    """Skaliert Zutaten nach geplantem Gesamtwasser und prüft sichere Grenzen."""
+def scaled_amount(value, factor):
+    """Hält die vier Stellen der Zutaten- und Zugabenspalten ein."""
+    amount = (number(value, "Menge", True) * factor).quantize(Decimal("0.0001"))
+    if amount <= 0:
+        raise ValueError("Eine skalierte Zutat oder Zugabe würde auf null gerundet. Bitte eine größere Brauwassermenge wählen.")
+    return str(amount)
+
+
+def water_limit(profile, requested=None):
+    """Nutzt standardmäßig das gesamte verfügbare Brauwasser."""
+    actual = number(profile.get("max_brewing_water_l"), "Maximale Brauwassermenge der Anlage", True)
+    selected = number(requested, "Gewählte Brauwassermenge") if requested not in (None, "") else actual
+    if selected > actual:
+        raise ValueError("Die gewählte Brauwassermenge übersteigt die Anlagengrenze.")
+    return selected
+
+
+def adapt(version, profile, requested_limit=None):
+    """Skaliert die Güsse im Ausgangsverhältnis auf die gewählte Wassermenge."""
     original_mash = number(version.get("mash_water_l"), "Hauptguss im Ausgangsrezept", True)
     original_sparge = number(version.get("sparge_water_l"), "Nachguss im Ausgangsrezept", True, allow_zero=True)
-    mash = number(mash_water, "Geplanter Hauptguss", True)
-    sparge = number(sparge_water, "Geplanter Nachguss", True, allow_zero=True)
-    from .tools.brewing_water import check_system_water
-    water_check = check_system_water(mash, sparge, profile.get("max_brewing_water_l"))
-    if water_check == "ausgeschlossen":
-        raise ValueError("Hauptguss und Nachguss überschreiten die maximale Menge Brauwasser der Anlage.")
-    if profile.get("max_mash_l") in (None, ""):
-        raise ValueError("Für die Umrechnung fehlt das maximale Maischevolumen der Brauanlage. Bitte in der Hardware ergänzen.")
-    if profile.get("max_kettle_l") in (None, ""):
-        raise ValueError("Für die Umrechnung fehlt das maximale Kochvolumen der Brauanlage. Bitte in der Hardware ergänzen.")
-    max_mash = number(profile["max_mash_l"], "Maximales Maischevolumen", True)
-    max_kettle = number(profile["max_kettle_l"], "Maximales Kochvolumen", True)
-    factor = (mash + sparge) / (original_mash + original_sparge)
-    warnings = ["Mengen nach Gesamtwasser skaliert: Stammwürze und IBU sind Ziele, keine berechneten Zusagen."]
-    if water_check == "nicht prüfbar":
-        warnings.append("Brauwassergrenze nicht prüfbar: maximale Menge Brauwasser der Anlage ist nicht hinterlegt.")
+    total = water_limit(profile, requested_limit)
+    max_mash = number(profile.get("max_mash_l"), "Maximales Maischevolumen", True)
+    max_kettle = number(profile.get("max_kettle_l"), "Maximales Kochvolumen", True)
+    factor = total / (original_mash + original_sparge)
+    mash = (original_mash * factor).quantize(Decimal("0.001"))
+    sparge = total - mash
     if mash >= max_mash:
-        warnings.append("Hauptguss erreicht oder übersteigt bereits ohne Schüttung das maximale Maischevolumen.")
-    else:
-        warnings.append("Maischevolumen einschließlich Schüttung prüfen; die tatsächliche Verdrängung ist hier nicht bekannt.")
-    if mash + sparge > max_kettle:
-        warnings.append("Gesamtwasser übersteigt das Kochvolumen. Wie viel Würze tatsächlich vor dem Kochen ankommt, ist unbekannt; Kesselgrenze prüfen.")
-    if original_mash * sparge != original_sparge * mash:
-        warnings.append("Das Verhältnis von Hauptguss zu Nachguss weicht vom Ausgangsrezept ab.")
+        raise ValueError("Der Hauptguss erreicht das maximale Maischevolumen bereits ohne Schüttung. Eine sichere Aufteilung ist ohne Verdrängungsdaten nicht berechenbar; bitte eine niedrigere Brauwassermenge wählen.")
+    warnings = ["Hauptguss/Nachguss im Verhältnis des Ausgangsrezepts skaliert; Stammwürze, IBU und EBC bleiben Zielwerte.",
+                "Maischevolumen mit Schüttung nicht sicher prüfbar: Verdrängung der Zutaten ist unbekannt.",
+                "Kochkesselgrenze nicht sicher prüfbar: Wasserbindung, Totraum und Verluste sind unbekannt; tatsächliches Kochvolumen vor Ort prüfen."]
     if any("hop" in (i.get("ingredient_type") or "").lower() for i in version.get("ingredients", [])):
         warnings.append("Hopfen linear skaliert; IBU und Hopfenausnutzung am Brautag prüfen.")
     if any(any(word in (i.get("ingredient_type") or "").lower() for word in ("hefe", "yeast")) for i in version.get("ingredients", [])):
@@ -79,7 +83,7 @@ def adapt(version, profile, mash_water, sparge_water):
     ingredients = []
     for ingredient in version.get("ingredients", []):
         item = dict(ingredient)
-        item["amount"] = shown(number(item.get("amount"), "Zutatenmenge", True) * factor)
+        item["amount"] = scaled_amount(item.get("amount"), factor)
         ingredients.append(item)
     steps = []
     for step in version.get("steps", []):
@@ -87,13 +91,13 @@ def adapt(version, profile, mash_water, sparge_water):
         item["additions"] = []
         for addition in step.get("additions", []):
             value = dict(addition)
-            value["amount"] = shown(number(value.get("amount"), "Zugabemenge", True) * factor)
+            value["amount"] = scaled_amount(value.get("amount"), factor)
             item["additions"].append(value)
         steps.append(item)
     return {
         "source_version_id": version["id"], "mash_water_l": shown(mash),
         "sparge_water_l": shown(sparge), "water_factor": shown(factor),
-        "brauwasser_gesamt_l": shown(mash + sparge), "water_check": water_check,
+        "brauwasser_gesamt_l": shown(total), "water_limit_l": shown(total), "water_check": "innerhalb der Brauwassergrenze",
         "target_original_extract_plato": str(version.get("target_original_extract_plato")) if version.get("target_original_extract_plato") is not None else None,
         "target_bitterness_ibu": str(version.get("target_bitterness_ibu")) if version.get("target_bitterness_ibu") is not None else None,
         "ingredients": ingredients, "steps": steps, "warnings": warnings,
