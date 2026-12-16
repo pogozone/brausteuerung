@@ -7,8 +7,9 @@ venv/
 
 # Lokale Konfiguration
 .env
-.env.*
-!.env.example
+.env.local
+.env.prod
+.env.production
 
 # Lokale Datenbanken
 *.db
