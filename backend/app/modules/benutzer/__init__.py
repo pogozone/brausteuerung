@@ -1,1 +1,1 @@
-"""Platzhalter; noch keine Implementierung."""
+"""Geplantes Modul Benutzer. Benutzerkonten anlegen und Zugriffsrechte vergeben."""

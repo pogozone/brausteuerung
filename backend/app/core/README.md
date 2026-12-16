@@ -1,3 +1,3 @@
-# core
+# Gemeinsame Infrastruktur
 
-Gemeinsame technische Infrastruktur: Authentifizierung, Berechtigungen, Datenbankverbindungen, JSON-Fehler und Logging. Keine fachlichen Regeln.
+Hier liegen die Providerkonfiguration, der HTTP-Transport für KI-Anfragen, das KI-Logging sowie die Ablaufverfolgung mit optionaler Langfuse-Anbindung. Die gemeinsame SQLAlchemy-Instanz liegt in `backend/database.py`.

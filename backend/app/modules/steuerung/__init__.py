@@ -1,1 +1,1 @@
-"""Platzhalter; noch keine Implementierung."""
+"""Geplantes Modul Steuerung. Braupläne ausführen, Geräte ansprechen und den Anlagenstatus anzeigen."""

@@ -1,3 +1,5 @@
-# benutzer
+# Benutzer · geplant
 
-Benutzerkonten, Rollen und fachliche Berechtigungszuordnung. Eigene Datenhaltung und Migrationen; nach außen nur REST-Endpunkte mit JSON.
+Benutzerkonten anlegen und Zugriffsrechte vergeben.
+
+Die Rollen des Rezeptassistenten steuern das Verhalten der KI und vergeben keine Zugriffsrechte. Für dieses Modul ist noch keine eigene Backend-API registriert.

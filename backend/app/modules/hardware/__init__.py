@@ -1,1 +1,1 @@
-"""Platzhalter; noch keine Implementierung."""
+"""Brauanlagen, technische Profile, Komponenten und Dokumente."""

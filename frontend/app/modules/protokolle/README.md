@@ -1,3 +1,3 @@
-# protokolle
+# Protokolle · geplant
 
-Frontend für Protokolle. Eigener Blueprint unter /protokolle, eigene Templates und statische Dateien. Datenzugriffe ausschließlich über REST/JSON.
+Die Route `/protokolle/` zeigt den Entwicklungsstand. Die Auswertungen der KI-Aufrufe sind separat verfügbar.

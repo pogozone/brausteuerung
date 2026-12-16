@@ -1,3 +1,3 @@
-# belegungsplanung
+# Belegungsplanung · geplant
 
-Frontend für Belegungsplanung. Eigener Blueprint unter /belegungsplanung, eigene Templates und statische Dateien. Datenzugriffe ausschließlich über REST/JSON.
+Die Route `/belegungsplanung/` zeigt den Entwicklungsstand. Die Auswahl einer Anlage reserviert sie derzeit nicht.

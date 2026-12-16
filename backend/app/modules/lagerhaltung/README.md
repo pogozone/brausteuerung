@@ -1,3 +1,5 @@
-# lagerhaltung
+# Lagerhaltung · geplant
 
-Rohstoffe, Chargen, Bestände, Reservierungen und Verbrauch. Eigene Datenhaltung und Migrationen; nach außen nur REST-Endpunkte mit JSON.
+Rohstoffe und Chargen verwalten und den Verbrauch je Sud erfassen.
+
+Rezeptmengen verändern derzeit keinen Lagerbestand. Für dieses Modul ist noch keine eigene Backend-API registriert.

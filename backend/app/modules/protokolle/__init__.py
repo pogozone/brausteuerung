@@ -1,1 +1,1 @@
-"""Platzhalter; noch keine Implementierung."""
+"""Geplantes Modul Protokolle. Messwerte, Arbeitsschritte und Abweichungen für jeden Sud dokumentieren."""

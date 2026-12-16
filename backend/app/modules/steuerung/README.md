@@ -1,3 +1,5 @@
-# steuerung
+# Steuerung · geplant
 
-Brauplanausführung, Hardwarekommunikation, Status und manuelle Bestätigungen. Eigene Datenhaltung und Migrationen; nach außen nur REST-Endpunkte mit JSON.
+Braupläne ausführen, Geräte ansprechen und den Anlagenstatus anzeigen.
+
+Die Anwendung sendet derzeit keine Steuerbefehle an Geräte. Für dieses Modul ist noch keine eigene Backend-API registriert.

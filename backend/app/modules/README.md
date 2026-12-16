@@ -1,3 +1,5 @@
-# modules
+# Backend-Module
 
-Fachlich gekapselte Backend-Module. Modulübergreifender Datenaustausch erfolgt ausschließlich über REST und JSON; keine fremden Tabellen oder internen Services verwenden.
+Die App-Factory registriert Rezepte, Hardware, Glossar und Auswertungen. Rezepte und Hardware nutzen gemeinsame SQLAlchemy-Daten. Die Anlagenanpassung liest das aktuelle Profil direkt aus dem Hardwaremodell.
+
+Für Steuerung, Lagerhaltung, Benutzerverwaltung, Belegungsplanung und Protokolle bestehen Paketnamen und Beschreibungen der geplanten Funktionen. Die zugehörigen Frontend-Routen zeigen den Entwicklungsstand.

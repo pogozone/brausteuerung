@@ -1,3 +1,3 @@
-# benutzer
+# Benutzer · geplant
 
-Frontend für Benutzer. Eigener Blueprint unter /benutzer, eigene Templates und statische Dateien. Datenzugriffe ausschließlich über REST/JSON.
+Die Route `/benutzer/` zeigt den Entwicklungsstand. Die Rollen des Rezeptassistenten steuern das Verhalten der KI und vergeben keine Zugriffsrechte.

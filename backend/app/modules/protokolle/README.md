@@ -1,3 +1,5 @@
-# protokolle
+# Protokolle · geplant
 
-Sudprotokolle, Logdaten, Messwerte, Abweichungen und Auswertungen. Eigene Datenhaltung und Migrationen; nach außen nur REST-Endpunkte mit JSON.
+Messwerte, Arbeitsschritte und Abweichungen für jeden Sud dokumentieren.
+
+Die Auswertungen der KI-Aufrufe sind separat verfügbar. Für dieses Modul ist noch keine eigene Backend-API registriert.

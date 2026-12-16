@@ -1,3 +1,5 @@
-# belegungsplanung
+# Belegungsplanung · geplant
 
-Termine, Ressourcenbelegung, Reservierungen und Konflikte. Eigene Datenhaltung und Migrationen; nach außen nur REST-Endpunkte mit JSON.
+Brautermine und Behälterbelegungen planen und zeitliche Konflikte erkennen.
+
+Die Auswahl einer Anlage reserviert sie derzeit nicht. Für dieses Modul ist noch keine eigene Backend-API registriert.

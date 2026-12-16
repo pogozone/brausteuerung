@@ -1,1 +1,1 @@
-"""Platzhalter; noch keine Implementierung."""
+"""Rezepte, Versionen, Rezeptassistent und Anlagenanpassung."""
