@@ -53,6 +53,7 @@
     let state;
     let busy = false;
     let rolesReady = false;
+    let designRoles = [];
     let activeRoleId = null;
 
     try {
@@ -103,6 +104,7 @@
             ? (activeRoleId === null ? "" : String(activeRoleId))
             : String(state.roleId);
         roleSystem.disabled = busy || !rolesReady || !state.roleEnabled;
+        if (rolesReady) window.BrewTheme?.sync(designRoles, state);
 
         discard.disabled = busy || !(
             state.history.length || state.partial || state.draft || state.runs.length
@@ -306,6 +308,7 @@
                 persist();
                 showError("Die bisherige Rolle existiert nicht mehr. Die aktive Rolle ist ausgewählt.");
             }
+            designRoles = data.roles;
             rolesReady = true;
             updateControls();
         } catch (exception) {
@@ -323,6 +326,7 @@
         state.roleId = roleSystem.value ? Number(roleSystem.value) : null;
         try {
             persist();
+            updateControls();
             error.classList.add("hidden");
         } catch {
             state.roleId = previous;

@@ -61,10 +61,18 @@ def index():
             ):
                 return {"error": "Name und Inhalt sind erforderlich."}, 400
 
+            theme = data.get("theme")
+            if theme is not None and (
+                not isinstance(theme, str) or theme not in current_app.config["BREW_THEMES"]
+            ):
+                return {"error": "Unbekanntes Design."}, 400
+
             if role is None:
                 role = SystemRole()
                 db.session.add(role)
 
+            if "theme" in data:
+                role.theme = theme
             role.name = name.strip()
             role.content = content
 
@@ -96,6 +104,13 @@ def index():
         raise
 
     return {"message": "Änderung gespeichert."}
+
+
+@role_system_api.get("/themes")
+def themes():
+    """Only public display settings, no prompt content."""
+    rows = db.session.execute(db.select(SystemRole.id, SystemRole.theme, SystemRole.active))
+    return {"roles": [dict(row) for row in rows.mappings()]}
 
 
 @role_system_api.get("/active")

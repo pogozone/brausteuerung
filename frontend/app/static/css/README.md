@@ -36,3 +36,7 @@ npx --no-install tailwindcss -i frontend/app/static/css/tailwind.input.css -o fr
 ```
 
 Die erzeugte Datei mit einchecken. Die Klasse für das Layout einer Seite kann in der Vorlage stehen. Farbwerte und neue Komponentenregeln gehören in dieses Verzeichnis.
+
+## Rollendesigns
+
+Die fünf Paletten stehen in `theme.css`. Bernstein ist die Grundlage, vier Varianten überschreiben die Variablen über `data-theme` am HTML-Element. Das [Handbuch zu Rollendesigns](../../../../docs/rollendesigns.md) erläutert Prioritäten, Speicherung und Vorschau.

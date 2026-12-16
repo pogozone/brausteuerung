@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -12,6 +13,9 @@ def create_app():
 
     app.config["SHARED_DIR"] = (
         Path(__file__).resolve().parents[2] / "shared"
+    )
+    app.config["BREW_THEMES"] = json.loads(
+        (app.config["SHARED_DIR"] / "themes.json").read_text(encoding="utf-8")
     )
     backend_api_url = os.getenv("BACKEND_API_URL")
 

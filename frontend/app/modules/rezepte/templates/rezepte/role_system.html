@@ -6,7 +6,7 @@
 <section class="mx-auto w-full max-w-4xl">
 
     <p class="mb-5 text-sm text-slate-500">
-        Ohne aktive Rolle wird der Default verwendet.
+        Eine im Chat gewählte Rolle hat Vorrang vor der aktiven Rolle. Ohne zugeordnetes Design gilt dein Standarddesign.
     </p>
 
     {% if error %}
@@ -20,6 +20,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
                 <strong>{{ role.name }}</strong>
+                <span class="role-design">{{ config.BREW_THEMES.get(role.theme, 'Standarddesign') }}</span>
                 <span class="ml-2 text-sm text-slate-500">
                     {{ 'Aktiv' if role.active else 'Inaktiv' }}
                 </span>
@@ -71,6 +72,20 @@
                    value="{{ values.name }}"
                    class="w-full rounded-md border border-slate-300 px-3 py-2">
         </label>
+
+        <fieldset class="design-picker">
+            <legend>Design der Rolle</legend>
+            <p id="design-help">Wähle ein Design für die Vorschau. Erst „Speichern“ übernimmt die Zuordnung.</p>
+            <div class="design-choices">
+                {% for key, name in [('', 'Standarddesign')] + config.BREW_THEMES.items() | list %}
+                <label>
+                    <input type="radio" name="theme" value="{{ key }}" {% if (values.theme or '') == key %}checked{% endif %}>
+                    <span class="design-chip" data-swatch="{{ key }}">{{ name }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            <button type="button" class="design-reset" data-stop-preview>Vorschau beenden</button>
+        </fieldset>
 
         <label class="block">
             <span class="mb-1 block text-sm">System Content</span>

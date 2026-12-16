@@ -20,6 +20,7 @@ class RoleSystemView(MethodView):
         values = {
             "name": request.form.get("name", ""),
             "content": request.form.get("content", ""),
+            **({"theme": request.form.get("theme") or None} if "theme" in request.form else {}),
         }
 
         try:
@@ -86,3 +87,11 @@ class RoleSystemView(MethodView):
             editing_id=editing_id,
             error=error,
         )
+
+def theme_map():
+    try:
+        response = requests.get(RoleSystemView.api_url() + "/themes", timeout=4)
+        response.raise_for_status()
+        return response.json(), 200, {"Cache-Control": "no-store"}
+    except (requests.RequestException, ValueError):
+        return {"error": "Designzuordnungen sind nicht verfügbar."}, 502

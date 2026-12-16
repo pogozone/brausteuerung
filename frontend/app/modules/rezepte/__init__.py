@@ -1,6 +1,6 @@
 from flask import Blueprint
 
-from .role_system import RoleSystemView
+from .role_system import RoleSystemView, theme_map
 from .sampling import SamplingView, SamplingValuesView
 from .system_messages import SystemMessagesView
 from .brauknecht import BrauknechtView, ChatArchiveView, ChatRolesView, RecipeCandidatesView
@@ -19,6 +19,7 @@ blueprint = Blueprint(
     static_folder="static",
 )
 
+blueprint.add_url_rule("/designs/", view_func=theme_map)
 blueprint.add_url_rule("/admin/system-messages/", view_func=SystemMessagesView.as_view("system_messages"))
 
 blueprint.add_url_rule(

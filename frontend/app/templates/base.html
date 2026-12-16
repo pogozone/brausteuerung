@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-themes="{{ config.BREW_THEMES.keys() | join(' ') }}" data-theme-url="{{ url_for('rezepte.theme_map') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
+    <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
     <title>{% block title %}Brausteuerung{% endblock %}</title>
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}">
@@ -36,6 +37,18 @@
                    class="text-sm font-medium text-slate-600 main-link">{{ item.label }}</a>
                 {% endfor %}
             </nav>
+            <details class="design-menu">
+                <summary><span class="design-dot"></span><span data-theme-name>Design</span></summary>
+                <div class="design-options">
+                    <label for="default-design">Mein Standarddesign</label>
+                    <select id="default-design">
+                        {% for key, name in config.BREW_THEMES.items() %}
+                        <option value="{{ key }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                    <p data-theme-info aria-live="polite"></p>
+                </div>
+            </details>
         </div>
     </header>
 

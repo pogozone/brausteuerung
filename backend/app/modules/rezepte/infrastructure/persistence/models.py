@@ -254,6 +254,8 @@ class SystemRole(db.Model):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     active: Mapped[bool] = mapped_column(default=False, nullable=False)
 
+    theme: Mapped[str | None] = mapped_column(String(24), nullable=True)
+
     # Internes Feld: verhindert mehrere aktive Rollen.
     active_slot: Mapped[int | None] = mapped_column(
         unique=True, nullable=True
@@ -265,6 +267,7 @@ class SystemRole(db.Model):
             "name": self.name,
             "content": self.content,
             "active": self.active,
+            "theme": self.theme,
         }
 
 class ArchivedChat(db.Model):

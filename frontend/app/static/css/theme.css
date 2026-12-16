@@ -121,3 +121,148 @@
     --crop-width: 43.75rem;
     --trace-step: calc(5 * var(--spacing));
 }
+
+/* Varianten. Bernstein nutzt die Grundwerte oben. */
+:root { --swatch-bernstein: #f3bb42; }
+:root { --swatch-hopfen: #89c267; }
+:root[data-theme="hopfen"] {
+    --primary: #89c267;
+    --primary-hover: #78b451;
+    --on-primary: #102b10;
+    --accent: #256434;
+    --accent-strong: #194528;
+    --focus: #30763c;
+    --accent-soft: #eaf6e6;
+    --accent-active: #d1eac4;
+    --accent-edge: #619d47;
+    --color-slate-50: #f6faf3;
+    --color-slate-100: #eef5eb;
+    --color-slate-200: #dce8d9;
+    --color-slate-300: #bdceba;
+    --color-slate-400: #94aa92;
+    --color-slate-500: #5c715b;
+    --color-slate-600: #465c47;
+    --color-slate-700: #354d39;
+    --color-slate-800: #243e2a;
+    --color-slate-900: #162f20;
+    --color-slate-950: #0d2114;
+    --color-white: #ffffff;
+}
+:root { --swatch-kupfer: #dc8953; }
+:root[data-theme="kupfer"] {
+    --primary: #dc8953;
+    --primary-hover: #d77a42;
+    --on-primary: #301307;
+    --accent: #973d1b;
+    --accent-strong: #732910;
+    --focus: #a6441e;
+    --accent-soft: #ffeee2;
+    --accent-active: #ffd9bd;
+    --accent-edge: #ba6031;
+    --color-slate-50: #fdf7f2;
+    --color-slate-100: #f9eee7;
+    --color-slate-200: #eeddd2;
+    --color-slate-300: #dcc2b3;
+    --color-slate-400: #b39b8e;
+    --color-slate-500: #806252;
+    --color-slate-600: #6d5044;
+    --color-slate-700: #533e36;
+    --color-slate-800: #3d2c26;
+    --color-slate-900: #2d1c17;
+    --color-slate-950: #20120e;
+    --color-white: #fffcfa;
+}
+:root { --swatch-dunkelbier: #efaa65; }
+:root[data-theme="dunkelbier"] {
+    --primary: #efaa65;
+    --primary-hover: #ffbd77;
+    --on-primary: #331708;
+    --accent: #f4bb81;
+    --accent-strong: #ffe0b0;
+    --focus: #f7c077;
+    --accent-soft: #472a1f;
+    --accent-active: #593422;
+    --accent-edge: #c98247;
+    --color-slate-50: #211511;
+    --color-slate-100: #38241d;
+    --color-slate-200: #53392c;
+    --color-slate-300: #84614d;
+    --color-slate-400: #ad8974;
+    --color-slate-500: #c5a590;
+    --color-slate-600: #dac2af;
+    --color-slate-700: #e9d2bc;
+    --color-slate-800: #f7e5cd;
+    --color-slate-900: #fff2dc;
+    --color-slate-950: #fff9ed;
+    --color-white: #302019;
+    color-scheme: dark;
+    --color-red-50: #421e24;
+    --color-red-200: #93444c;
+    --color-red-300: #f5878e;
+    --color-red-600: #ff888c;
+    --color-red-700: #ffa4a6;
+    --color-red-800: #ffc0c1;
+    --color-amber-50: #392b10;
+    --color-amber-300: #ffd376;
+    --color-amber-600: #ffbc54;
+    --color-amber-800: #ffda92;
+    --color-amber-900: #fff0bc;
+    --backdrop: rgb(0 0 0 / 72%);
+    --shadow-panel: 0 2px 6px #0004;
+    --shadow-dialog: 0 20px 50px #0009;
+    --shadow-hover: 0 4px 14px #0006;
+    --switch-track: var(--color-slate-200);
+    --switch-knob: #fff;
+    --switch-active: #956329;
+}
+:root { --swatch-stout: #e7c68b; }
+:root[data-theme="stout"] {
+    --primary: #e7c68b;
+    --primary-hover: #f6dba9;
+    --on-primary: #211909;
+    --accent: #e9c991;
+    --accent-strong: #f8e5be;
+    --focus: #f6d38e;
+    --accent-soft: #302920;
+    --accent-active: #443724;
+    --accent-edge: #b89459;
+    --color-slate-50: #111214;
+    --color-slate-100: #222428;
+    --color-slate-200: #35373c;
+    --color-slate-300: #606268;
+    --color-slate-400: #999a9f;
+    --color-slate-500: #b5b4b1;
+    --color-slate-600: #cac9c5;
+    --color-slate-700: #dbd9d4;
+    --color-slate-800: #ece9e2;
+    --color-slate-900: #f9f6f0;
+    --color-slate-950: #fffdf9;
+    --color-white: #1a1b1e;
+    color-scheme: dark;
+    --color-red-50: #421e24;
+    --color-red-200: #93444c;
+    --color-red-300: #f5878e;
+    --color-red-600: #ff888c;
+    --color-red-700: #ffa4a6;
+    --color-red-800: #ffc0c1;
+    --color-amber-50: #392b10;
+    --color-amber-300: #ffd376;
+    --color-amber-600: #ffbc54;
+    --color-amber-800: #ffda92;
+    --color-amber-900: #fff0bc;
+    --backdrop: rgb(0 0 0 / 72%);
+    --shadow-panel: 0 2px 6px #0004;
+    --shadow-dialog: 0 20px 50px #0009;
+    --shadow-hover: 0 4px 14px #0006;
+    --switch-track: var(--color-slate-200);
+    --switch-knob: #fff;
+    --switch-active: #956329;
+}
+
+:root:is([data-theme="stout"], [data-theme="dunkelbier"]) :is([data-ai-console], pre.bg-slate-900) {
+    background-color: #0c0c0e;
+    color: var(--color-slate-800);
+}
+:root:is([data-theme="stout"], [data-theme="dunkelbier"]) [data-ai-console] .text-slate-100 {
+    color: var(--color-slate-800);
+}
