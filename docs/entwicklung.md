@@ -2,6 +2,24 @@
 
 Die [Installation](installation.md) beschreibt den Einzelstart der Flask-Prozesse und den Gesamtstart mit Qdrant. Für die folgenden Prüfungen eine separate Demo-Datenbank verwenden.
 
+## Eigene Entwicklungsleistung und KI
+
+Ich konzipiere die Anwendung aus Sicht des Brauers und entscheide, welche fachlichen Regeln die Software durchsetzen muss. Dabei bewerte ich auch technische Vorschläge von ChatGPT. Ein Ziel der Weiterbildung ist für mich herauszufinden, wie zuverlässig sich KI-generierte Lösungen anhand konkreter Anwendungsfälle prüfen lassen.
+
+### Eine Entscheidung aus der Braupraxis
+
+Die Ausschlagmenge hängt unter anderem von Verdampfung und Verlusten auf der jeweiligen Anlage ab. Für die Planung kenne ich dagegen die Wassermengen im Rezept und die Obergrenze der Zielanlage. Deshalb habe ich festgelegt, dass die Anpassung das Verhältnis von Haupt- und Nachguss erhält und die Wassergrenze einhält. Eine gespeicherte Anpassung soll außerdem als eigene Version mit dem Ausgangsrezept vergleichbar bleiben.
+
+### Zusammenarbeit mit ChatGPT
+
+Ich beschreibe den gewünschten Ablauf, gebe Beispieldaten vor und lege fest, woran ich eine korrekte Lösung erkenne. ChatGPT erstellt und überarbeitet auf dieser Grundlage unter anderem Anwendungscode, Unit- und Integrationstests sowie Dokumentation. Bei Fehlern nutze ich Testausgaben und Beobachtungen aus der Oberfläche, um mit ChatGPT die Ursache einzugrenzen und Korrekturen zu erarbeiten.
+
+Für die fachliche Prüfung rechne ich das erwartete Ergebnis unabhängig vom Programm vor. Beim Wechsel von 80 auf 30 Liter muss die Vorschau aus 8 kg Malz genau 3 kg machen. Ebenso wichtig ist der Gegenfall. Eine Vorgabe von 31 Litern überschreitet die Anlagengrenze und muss abgewiesen werden. Der folgende Demodurchlauf prüft beide Fälle und den Erhalt der Ausgangsversion.
+
+### KI in der Anwendung
+
+Im [Rezeptchat](architektur.md#vom-chat-zum-rezept) kann ein Sprachmodell ausgewählte Rezepte als Kontext nutzen und aus dem Gespräch einen strukturierten Entwurf erzeugen. Die Anwendung prüft dessen Struktur. Ob Zutaten und Brauschritte fachlich zusammenpassen, beurteilt der Brauer im Editor. Die anschließende Mengenanpassung an die Anlage folgt festen [Berechnungsregeln](modulkommunikation.md).
+
 ## Die Anpassung reproduzierbar prüfen
 
 1. In der Hardwareverwaltung eine Testanlage mit 30 l maximalem Brauwasser, 35 l Maischevolumen und 40 l Kochvolumen anlegen.

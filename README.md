@@ -149,6 +149,8 @@ Der letzte Befehl vergleicht den lokalen Bericht mit den [Referenzwerten](docs/t
 
 ## Projekt und Entwicklung
 
-Christian Woldt entwickelt Brausteuerung im Rahmen der Weiterbildung *AI for Developers*. Das Projekt verbindet praktische Brauerfahrung mit der Entwicklung einer webbasierten Fachanwendung. Die Anforderungen an Wasserplanung, Rezeptversionen und Anlagenprofile stammen aus der eigenen Braupraxis. KI-gestützte Entwicklungswerkzeuge unterstützen die Arbeit an Code, Tests und Dokumentation.
+Ich bin Christian Woldt und entwickle Brausteuerung im Rahmen der Weiterbildung *AI for Developers*. Aus meiner Braupraxis kommt eine zentrale Anforderung des Projekts. Wenn ich ein Rezept auf eine kleinere Anlage übertrage, muss ich vor dem Brauen wissen, wie viel Wasser ich einsetzen kann. Deshalb bilden Haupt- und Nachguss die Grundlage für die Umrechnung.
 
-[Dokumentationsübersicht](docs/README.md) · [Entwicklung](docs/entwicklung.md) · [Änderungsprotokoll](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
+Ich lege die fachlichen Regeln und Prüfkriterien fest, bewerte technische Lösungswege und entscheide, welche Änderungen ich übernehme. Mit ChatGPT erarbeite ich Lösungsansätze und lasse Code, automatisierte Tests und Dokumentation erstellen und überarbeiten. Auch bei der Fehlersuche setze ich ChatGPT ein.
+
+[Wie ich mit KI entwickle und Ergebnisse prüfe](docs/entwicklung.md#eigene-entwicklungsleistung-und-ki) · [Dokumentationsübersicht](docs/README.md) · [Demodurchlauf](docs/entwicklung.md#die-anpassung-reproduzierbar-prüfen) · [Änderungsprotokoll](CHANGELOG.md) · [Roadmap](docs/roadmap.md)
