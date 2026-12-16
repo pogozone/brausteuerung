@@ -4,23 +4,35 @@ Die Befehle gelten ab dem Projektstamm. Für die erste Erkundung eine eigene Tes
 
 ## 1. Python-Umgebung einrichten
 
-`pyproject.toml` gibt Python ab 3.15 vor. Die folgenden Befehle verwenden die Abhängigkeiten aus `requirements.txt`, darunter Pillow und pypdf. Beide Paketlisten weichen aktuell voneinander ab. Die virtuelle Umgebung in jedem weiteren Terminal erneut aktivieren.
+Die gemeinsame `pyproject.toml` im Projektstamm definiert Python ab 3.12 und alle direkten Paketabhängigkeiten. Die folgenden Beispiele nutzen Python 3.12. Bei einer anderen installierten Version ab 3.12 den Aufruf entsprechend ändern. Für ein bestehendes Projekt eine separate virtuelle Umgebung verwenden, wenn weitere Anwendungen dieselben Pakete nutzen.
+
+### Mit pip
 
 **Windows PowerShell**
 
 ```powershell
-py -3.15 -m venv .venv
+py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes -r requirements.txt
+python -m pip check
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 **Linux**
 
 ```bash
-python3.15 -m venv .venv
+python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes -r requirements.txt
+python -m pip check
+test -e .env || cp .env.example .env
 ```
+
+Für Tests einschließlich Laufzeitpaketen `requirements-dev.txt` verwenden. Für eine vorhandene MySQL-Datenbank mit dem Treiber `mysql+pymysql` enthält `requirements-mysql.txt` zusätzlich PyMySQL mit RSA-Unterstützung. Bei anderen Datenbanktreibern den bestehenden Treiber beibehalten. Die Beispiele verwenden SQLite.
+
+### Alternativ mit uv
+
+`uv sync --locked --no-dev` erstellt die Laufzeitumgebung. Für die Entwicklung `uv sync --locked` verwenden, bei Bedarf ergänzt um `--extra mysql`. Der Abgleich kann zusätzliche Pakete in der Projektumgebung entfernen. Nur eine projektspezifische Umgebung verwenden. Dann die Umgebung aktivieren und die Konfiguration wie oben kopieren. Für die Pflege der Lockdatei siehe [Entwicklung](entwicklung.md).
 
 ## 2. Oberfläche und API ohne externe Dienste
 
@@ -31,7 +43,9 @@ SQLALCHEMY_DATABASE_URI=sqlite:///brausteuerung-demo.sqlite3
 BACKEND_API_URL=http://127.0.0.1:5001/api/v1
 ```
 
-Im ersten Terminal die Tabellen anlegen und das Backend starten.
+**Schnellstart** mit `python start_app.py --local`. Dieser Modus richtet Tabellen ein und startet beide Flask-Prozesse ohne Docker und Indexer. Strg+C beendet beide Prozesse. Bereits konfigurierte externe Anbieter bleiben bei manuellen KI-Anfragen erreichbar. Für einen rein lokalen Rundgang die unveränderte Beispielkonfiguration verwenden.
+
+**Manueller Start** als Alternative für die Fehlersuche. Im ersten Terminal die Tabellen anlegen und das Backend starten.
 
 ```sh
 python -m backend.create_tables
@@ -48,7 +62,7 @@ python -m flask --app frontend.app:create_app run --no-reload --port 5000
 
 ## 3. Gesamtstart mit Rezeptsuche
 
-1. Beide einzeln gestarteten Prozesse mit Strg+C beenden. Docker mit Compose starten und `docker compose version` prüfen.
+1. Den lokalen Starter oder beide einzeln gestarteten Prozesse mit Strg+C beenden. Docker mit Compose starten und `docker compose version` prüfen.
 2. Die [KI-Konfiguration](ki-integration.md) ergänzen. Der Gesamtstart benötigt eine gültige Embedding-Konfiguration, auch wenn die Suche im Chat deaktiviert ist.
 3. `python start_app.py` ausführen. Docker Compose startet Qdrant. Das Skript startet danach Backend, Frontend und `start_rag.py`. Der Indexer richtet Tabellen ein und verarbeitet Indexaufträge.
 4. Im Adminbereich „Rezeptsuche (RAG)“ den Indexstand prüfen. Bei vorhandenen Daten eine Testsuche ausführen. Das [Qdrant-Dashboard](http://127.0.0.1:6333/dashboard) zeigt die Collections.

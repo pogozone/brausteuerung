@@ -17,3 +17,21 @@ Mit vorhandenen, indexierten Rezepten dieselbe Anfrage einmal mit und einmal ohn
 ## Änderungen absichern
 
 Bei Änderungen an Mengen die [Berechnungsregeln](modulkommunikation.md) prüfen. Für neue Fehlerfälle zuerst einen Test mit konkreter Eingabe und erwartetem Ergebnis ergänzen. Anschließend den [Gesamtlauf](tests/README.md) ausführen. `pack_context.py` dient dem Quelltextexport. Die exportierten Dateien ersetzen keine Sicherung der Datenbank oder der lokalen Konfiguration.
+
+## Paketversionen pflegen
+
+Die Abhängigkeiten ausschließlich in der zentralen `pyproject.toml` bearbeiten. Die beiden gleichnamigen Unterdateien definieren keine eigenständigen Installationen. Laufzeitpakete stehen in `project.dependencies`, Testwerkzeuge in `dependency-groups.dev` und der optionale MySQL-Treiber in `project.optional-dependencies.mysql`.
+
+Nach Änderungen im Projektstamm mit uv (erstellt mit 0.13.15) die Auflösung und alle drei pip-Exporte aktualisieren.
+
+```sh
+uv lock
+uv export --locked --no-dev -o requirements.txt
+uv export --locked -o requirements-dev.txt
+uv export --locked --no-dev --extra mysql -o requirements-mysql.txt
+uv lock --check
+uv sync --locked
+uv run --locked python -m pytest
+```
+
+Die Lockdatei und die generierten Exporte zusammen einchecken. Die SHA-256-Werte sichern den Paketinhalt ab. Für ein gezieltes Update zuerst `uv lock --upgrade-package PAKETNAME` ausführen und danach die Exporte und Prüfungen wiederholen. Die Python-Version und Systemprogramme wie Docker werden separat installiert.

@@ -12,7 +12,7 @@ Stand 16. Dezember 2026. Die Übersicht beschreibt den Quellcode des Prototyps. 
 
 ## Vor einer öffentlichen Vorstellung
 
-1. Abhängigkeiten konsolidieren und die Installation in einer frischen Umgebung prüfen.
+1. Den lokalen Start unter Windows und den Gesamtstart mit Docker und konfigurierten KI-Diensten prüfen.
 2. Den [Demodurchlauf](entwicklung.md) mit anonymisierten Daten durchführen und Screenshots der überprüften Schritte ergänzen.
 3. Testergebnisse automatisch erzeugen und den API-Vertrag vervollständigen.
 4. Vor einer Veröffentlichung Zugänge, Beispielinhalte, Nutzungsrechte und Git-Historie prüfen.

@@ -1,5 +1,6 @@
 """Startet Qdrant, Backend, Frontend und den RAG-Indexer gemeinsam."""
 
+import argparse
 import subprocess
 import sys
 import time
@@ -29,12 +30,19 @@ def wait_for_service(url, process, label, timeout=30):
     raise RuntimeError(f"{label} ist unter {url} nicht erreichbar.")
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", action="store_true",
+                        help="Tabellen einrichten und beide Webdienste ohne Docker und Indexer starten.")
+    args = parser.parse_args(argv)
     processes = []
     try:
-        print("Qdrant über Docker Compose starten …", flush=True)
-        subprocess.run(["docker", "compose", "up", "-d", "qdrant"], cwd=ROOT, check=True)
-        wait_for_service("http://127.0.0.1:6333/healthz", None, "Qdrant", timeout=60)
+        if args.local:
+            subprocess.run([sys.executable, "-m", "backend.create_tables"], cwd=ROOT, check=True)
+        else:
+            print("Qdrant über Docker Compose starten …", flush=True)
+            subprocess.run(["docker", "compose", "up", "-d", "qdrant"], cwd=ROOT, check=True)
+            wait_for_service("http://127.0.0.1:6333/healthz", None, "Qdrant", timeout=60)
 
         for label, command, url in (
             ("Backend", [sys.executable, "-m", "flask", "--app", "backend.app:create_app",
@@ -47,14 +55,17 @@ def main():
             processes.append((label, process))
             wait_for_service(url, process, label)
 
-        print("RAG-Indexer starten …", flush=True)
-        processes.append(("RAG-Indexer", subprocess.Popen([sys.executable, "start_rag.py"], cwd=ROOT)))
-        time.sleep(1)
-        if processes[-1][1].poll() is not None:
-            raise RuntimeError("RAG-Indexer konnte nicht gestartet werden; Ausgabe oben prüfen.")
+        if args.local:
+            print("Bereit: http://127.0.0.1:5000/  |  Strg+C beendet beide Webdienste.", flush=True)
+        else:
+            print("RAG-Indexer starten …", flush=True)
+            processes.append(("RAG-Indexer", subprocess.Popen([sys.executable, "start_rag.py"], cwd=ROOT)))
+            time.sleep(1)
+            if processes[-1][1].poll() is not None:
+                raise RuntimeError("RAG-Indexer konnte nicht gestartet werden; Ausgabe oben prüfen.")
 
-        print("Bereit: http://127.0.0.1:5000/  |  Qdrant: http://127.0.0.1:6333/dashboard", flush=True)
-        print("Mit Strg+C Backend, Frontend und Indexer beenden. Qdrant läuft in Docker weiter.", flush=True)
+            print("Bereit: http://127.0.0.1:5000/  |  Qdrant: http://127.0.0.1:6333/dashboard", flush=True)
+            print("Mit Strg+C Backend, Frontend und Indexer beenden. Qdrant läuft in Docker weiter.", flush=True)
         while True:
             for label, process in processes:
                 if process.poll() is not None:

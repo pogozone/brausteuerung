@@ -20,7 +20,7 @@ Die Berechnung erhält Zielwerte wie Stammwürze und Bittere. Ob die Anlage sie 
 
 ## Lokal ausprobieren
 
-Für einen ersten Rundgang genügen Python und eine lokale SQLite-Datenbank. Die [Installationsanleitung](docs/installation.md) beschreibt die Einrichtung unter Windows und Linux sowie den optionalen Betrieb mit KI und Qdrant.
+Für einen ersten Rundgang Python ab 3.12 einrichten, die Pakete installieren und die Vorlage `.env.example` bei einer Neuinstallation als `.env` kopieren. Mit `python start_app.py --local` starten beide Webdienste mit der lokalen SQLite-Datenbank. Die [Installationsanleitung](docs/installation.md) beschreibt die Einrichtung unter Windows und Linux sowie den optionalen Betrieb mit KI und Qdrant.
 
 Nach vollständiger Konfiguration startet `python start_app.py` die Dienste. Die Oberfläche läuft auf [Port 5000](http://127.0.0.1:5000/), das Backend auf [Port 5001](http://127.0.0.1:5001/).
 

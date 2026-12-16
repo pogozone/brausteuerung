@@ -1,15 +1,3 @@
-[project]
-name = "brausteuerung-frontend"
-version = "0.0.0"
-requires-python = ">=3.11"
-dependencies = ["Flask>=3.1,<4", "requests>=2.32,<3"]
-
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools.packages.find]
-include = ["app*"]
-
-[tool.setuptools.package-data]
-"*" = ["templates/**/*.html", "static/**/*"]
+# Gemeinsames Projekt mit dem Backend. Installation aus dem Projektstamm.
+[tool.uv]
+managed = false
