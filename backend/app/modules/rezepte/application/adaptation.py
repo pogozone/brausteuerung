@@ -67,7 +67,7 @@ def adapt(version, profile, requested_limit=None):
     original_sparge = number(version.get("sparge_water_l"), "Nachguss im Ausgangsrezept", True, allow_zero=True)
     total = water_limit(profile, requested_limit)
     max_mash = number(profile.get("max_mash_l"), "Maximales Maischevolumen", True)
-    max_kettle = number(profile.get("max_kettle_l"), "Maximales Kochvolumen", True)
+    number(profile.get("max_kettle_l"), "Maximales Kochvolumen", True)
     factor = total / (original_mash + original_sparge)
     mash = (original_mash * factor).quantize(Decimal("0.001"))
     sparge = total - mash

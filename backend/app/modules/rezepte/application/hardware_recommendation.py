@@ -1,5 +1,4 @@
 """Vorabfilter fuer Anlagenempfehlungen vor dem KI-Aufruf."""
-import json
 import os
 import logging
 from decimal import Decimal, InvalidOperation
@@ -28,7 +27,7 @@ def _decimal(value):
     try:
         number = Decimal(str(value).strip())
     except (InvalidOperation, AttributeError, ValueError):
-        raise InvalidOperation
+        raise InvalidOperation from None
     if not number.is_finite():
         raise InvalidOperation
     return number
@@ -41,7 +40,7 @@ def _positive_config(name, default):
     try:
         number = _decimal(raw)
     except InvalidOperation:
-        raise ValueError(f"Ungültige Konfiguration für {name}: {raw}")
+        raise ValueError(f"Ungültige Konfiguration für {name}: {raw}") from None
     if number < 0:
         raise ValueError(f"Ungültige Konfiguration für {name}: {raw}")
     return number
@@ -133,7 +132,7 @@ def grain_mass_kg(recipe):
         try:
             amount = _decimal(ingredient.get("amount"))
         except InvalidOperation:
-            raise ValueError("Ungültige Schüttungsmenge im Rezept.")
+            raise ValueError("Ungültige Schüttungsmenge im Rezept.") from None
         if amount < 0:
             raise ValueError("Ungültige Schüttungsmenge im Rezept.")
         if unit == "kg":
@@ -155,7 +154,7 @@ def calculate_recipe_volumes(recipe):
     except InvalidOperation:
         raise ValueError(
             "Für die Anlagenempfehlung fehlen gültige Hauptguss- oder Nachgusswerte."
-        )
+        ) from None
     if mash_water <= 0 or sparge_water < 0:
         raise ValueError(
             "Für die Anlagenempfehlung fehlen gültige Hauptguss- oder Nachgusswerte."
@@ -319,7 +318,7 @@ def find_suitable_brewing_systems(
         try:
             number = _decimal(value)
         except InvalidOperation:
-            raise ValueError(f"{name} muss eine Zahl sein.")
+            raise ValueError(f"{name} muss eine Zahl sein.") from None
         if not number.is_finite():
             raise ValueError(f"{name} muss eine endliche Zahl sein.")
         values[name] = number

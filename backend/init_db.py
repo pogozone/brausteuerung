@@ -6,7 +6,7 @@ from backend.app import create_app
 from backend.database import db
 
 # Registriert die Rezepttabellen bei SQLAlchemy.
-from backend.app.modules.rezepte.infrastructure.persistence import models
+from backend.app.modules.rezepte.infrastructure.persistence import models as models
 
 
 def main() -> None:

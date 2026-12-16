@@ -13,7 +13,6 @@ from uuid import uuid4
 
 import requests
 from PIL import Image
-from flask import Flask
 from backend.app import create_app
 from backend.database import db
 from backend.app.core.ai_http import post_ai

@@ -179,7 +179,6 @@ def save_adaptation(recipe_id):
 @rezepte_api.get('/<int:recipe_id>/adaptations')
 def list_adaptations(recipe_id):
     """Liefert gespeicherte Entwürfe zu einem Rezept."""
-    from backend.app.modules.rezepte.infrastructure.persistence.adaptation_model import RecipeAdaptation
     if db.session.get(Recipe, recipe_id) is None:
         return {'error': 'Rezept nicht gefunden.'}, 404
     records = db.session.scalars(db.select(RecipeAdaptation).join(RecipeVersion).where(RecipeVersion.recipe_id == recipe_id).order_by(RecipeAdaptation.id.desc())).all()

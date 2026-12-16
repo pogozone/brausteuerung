@@ -1,8 +1,6 @@
 """KI-Protokoll, Tool-Schleife und Rezeptumwandlung ohne Anbieterzugriff."""
 import json
-from copy import deepcopy
 import pytest
-import requests
 from backend.app.modules.rezepte.application.brauknecht_client import BrauknechtClient
 from backend.app.modules.rezepte.application.brauknecht_controller import BrauknechtController, sse
 from backend.app.modules.rezepte.application.recipe_conversion import RecipeConversion, ConversionError

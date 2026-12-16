@@ -1,4 +1,3 @@
-import os
 from uuid import UUID
 import requests
 from flask import (
@@ -13,9 +12,8 @@ from ..application.brauknecht_controller import (
     BrauknechtController,
     sse,
 )
-from .system_messages import SystemMessage, configured_messages
+from .system_messages import configured_messages
 from .role_system import selected_role
-from backend.database import db
 from ..application.rag import search
 from ..application.tool_dispatcher import ToolDispatcher
 from backend.app.core.tracing import Trace, span

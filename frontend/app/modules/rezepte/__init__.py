@@ -89,6 +89,6 @@ blueprint.add_url_rule(
     view_func=ChatComparisonView.as_view("chat_comparison"),
 )
 
-from . import routes
+from . import routes as routes
 
-from . import rag
+from . import rag as rag

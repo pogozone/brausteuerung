@@ -6,7 +6,6 @@ from backend.database import db
 from backend.app.modules.rezepte.application.brauknecht_client import BrauknechtClient
 from backend.app.modules.rezepte.application.recipe_conversion import RecipeConversion
 from backend.app.modules.rezepte.infrastructure.persistence.models import Recipe, RecipeVersion
-from backend.app.modules.rezepte.api import brauknecht
 from backend.app.modules.auswertungen.models import AITrace
 
 BASE = "/api/v1/rezepte"

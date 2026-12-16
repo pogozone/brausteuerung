@@ -1,6 +1,6 @@
 {
   "environment": "Linux x86_64, CPython 3.12.16, pytest 9.2.0",
-  "percent": "93.91%",
+  "percent": "94.04%",
   "files": {
     "backend/__init__.py": [
       0,
@@ -43,8 +43,8 @@
       96
     ],
     "backend/app/modules/auswertungen/monitoring.py": [
-      428,
-      461
+      271,
+      301
     ],
     "backend/app/modules/auswertungen/recording.py": [
       166,
@@ -82,6 +82,10 @@
       23,
       23
     ],
+    "backend/app/modules/auswertungen/thresholds.py": [
+      170,
+      173
+    ],
     "backend/app/modules/glossary/__init__.py": [
       0,
       0
@@ -95,20 +99,36 @@
       0
     ],
     "backend/app/modules/hardware/api/routes.py": [
-      368,
-      384
+      163,
+      163
     ],
     "backend/app/modules/hardware/application/component_images.py": [
       92,
       100
     ],
+    "backend/app/modules/hardware/application/media.py": [
+      84,
+      90
+    ],
+    "backend/app/modules/hardware/application/persistence.py": [
+      93,
+      96
+    ],
     "backend/app/modules/hardware/application/research.py": [
       154,
       176
     ],
+    "backend/app/modules/hardware/application/search_documents.py": [
+      69,
+      88
+    ],
     "backend/app/modules/hardware/application/unicode_text.py": [
       16,
       16
+    ],
+    "backend/app/modules/hardware/application/validation.py": [
+      81,
+      83
     ],
     "backend/app/modules/hardware/infrastructure/persistence/migrations/brewing_water.py": [
       13,
@@ -127,28 +147,28 @@
       87
     ],
     "backend/app/modules/hardware/tests/integration/test_brewing_water.py": [
-      72,
-      72
+      71,
+      71
     ],
     "backend/app/modules/hardware/tests/integration/test_document_rendering.py": [
       11,
       11
     ],
     "backend/app/modules/hardware/tests/unit/test_provider_io.py": [
-      64,
-      64
+      63,
+      63
     ],
     "backend/app/modules/hardware/tests/unit/test_validation.py": [
-      58,
-      58
+      57,
+      57
     ],
     "backend/app/modules/rezepte/__init__.py": [
       0,
       0
     ],
     "backend/app/modules/rezepte/api/brauknecht.py": [
-      198,
-      222
+      196,
+      220
     ],
     "backend/app/modules/rezepte/api/chat_archive.py": [
       135,
@@ -175,16 +195,16 @@
       99
     ],
     "backend/app/modules/rezepte/api/routes.py": [
-      133,
-      143
+      132,
+      142
     ],
     "backend/app/modules/rezepte/api/sampling.py": [
       15,
       15
     ],
     "backend/app/modules/rezepte/api/system_messages.py": [
-      144,
-      154
+      143,
+      153
     ],
     "backend/app/modules/rezepte/application/adaptation.py": [
       94,
@@ -211,12 +231,16 @@
       25
     ],
     "backend/app/modules/rezepte/application/rag.py": [
-      218,
-      260
+      129,
+      146
     ],
     "backend/app/modules/rezepte/application/recipe_conversion.py": [
       141,
       148
+    ],
+    "backend/app/modules/rezepte/application/recipe_document.py": [
+      9,
+      11
     ],
     "backend/app/modules/rezepte/application/recipe_draft.py": [
       116,
@@ -253,6 +277,10 @@
     "backend/app/modules/rezepte/application/tools/recipe_validation.py": [
       213,
       216
+    ],
+    "backend/app/modules/rezepte/application/vector_client.py": [
+      18,
+      18
     ],
     "backend/app/modules/rezepte/infrastructure/persistence/adaptation_model.py": [
       17,
@@ -291,8 +319,8 @@
       24
     ],
     "backend/app/modules/rezepte/tests/integration/test_conversion_stage_two.py": [
-      69,
-      69
+      68,
+      68
     ],
     "backend/app/modules/rezepte/tests/integration/test_hardware_rag.py": [
       52,
@@ -311,8 +339,8 @@
       35
     ],
     "backend/app/modules/rezepte/tests/unit/test_ai_flow.py": [
-      115,
-      115
+      113,
+      113
     ],
     "backend/app/modules/rezepte/tests/unit/test_edit_fields.py": [
       17,

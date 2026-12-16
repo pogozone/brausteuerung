@@ -25,7 +25,7 @@ def _canonical_sampling_value(value):
     try:
         number = Decimal(str(value).strip())
     except (InvalidOperation, ValueError):
-        raise InvalidOperation
+        raise InvalidOperation from None
     if not number.is_finite() or number < 0 or number > 1:
         raise InvalidOperation
     if number * 10 != (number * 10).to_integral_value():

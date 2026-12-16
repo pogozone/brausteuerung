@@ -162,7 +162,7 @@ def post_ai(url, *, provider, module, operation, event=None, **kwargs):
         if "response" in locals():
             # Fehlerinhalt bleibt für die bisherige API-Fehlermeldung erhalten.
             try:
-                response.content
+                _ = response.content  # Fehlertext vor dem Schließen puffern.
             finally:
                 response.close()
         raise

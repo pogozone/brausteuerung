@@ -44,7 +44,7 @@ class BrauknechtClient:
             response.raise_for_status()
         except requests.HTTPError:
             try:
-                response.content
+                _ = response.content  # Fehlertext vor dem Schließen puffern.
             finally:
                 response.close()
             raise

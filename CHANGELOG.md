@@ -1,5 +1,12 @@
 # Änderungen
 
+## 16. Dezember 2026 · Codequalität
+
+- Hardwareprüfung, Medienverarbeitung und Speicherung aus den HTTP-Routen herausgelöst.
+- Bei gesperrten alten Bildern bleibt die neue Datei nach erfolgreichem Speichern verfügbar.
+- Suchtexte und Vektorzugriff getrennt, Grenzwerte im Monitoring zusammengeführt.
+- Regressionstests und statische Prüfung mit Ruff ergänzt.
+
 ## 16. Dezember 2026 · Archivierung und Tests
 
 - Rezeptarchivierung mit Bestätigung und Aktualisierung des Suchindex ergänzt.

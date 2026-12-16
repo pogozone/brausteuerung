@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 from backend.database import db
-from backend.app.modules.rezepte.infrastructure.persistence.models import Recipe, RecipeVersion, SystemRole
+from backend.app.modules.rezepte.infrastructure.persistence.models import Recipe
 from backend.app.modules.rezepte.application.tools.recipe_tools import get_recipe, fields
 
 BASE="/api/v1/rezepte"

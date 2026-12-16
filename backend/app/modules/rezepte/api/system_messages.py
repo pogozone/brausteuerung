@@ -1,6 +1,5 @@
 """Verwaltet die ausdrücklich konfigurierten Systemnachrichten je KI-Schritt."""
 from flask import Blueprint, request
-from sqlalchemy.exc import SQLAlchemyError
 from backend.database import db
 
 system_messages_api = Blueprint("system_messages_api", __name__, url_prefix="/admin/system-messages")

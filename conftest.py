@@ -1,5 +1,4 @@
 """Gemeinsame Test-Fixtures; ausschließlich temporäre Daten und gesperrtes Netzwerk."""
-import copy
 import json
 from io import BytesIO
 from pathlib import Path

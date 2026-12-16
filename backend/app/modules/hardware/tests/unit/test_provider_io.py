@@ -1,7 +1,6 @@
 """Quellenabruf und Bildanbieter mit vollständig simuliertem HTTP."""
 import base64
 import json
-from types import SimpleNamespace
 import pytest
 import requests
 from backend.app.modules.hardware.application import research as module

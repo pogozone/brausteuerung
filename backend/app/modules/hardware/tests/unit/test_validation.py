@@ -1,13 +1,12 @@
 """Eingaben, Bildzuschnitte und öffentliche Quellen ohne Netzwerk prüfen."""
 from io import BytesIO
-from types import SimpleNamespace
 import base64
 import socket
 import pytest
 from PIL import Image
 from backend.app.modules.hardware.api.routes import validate, image_bytes
-from backend.app.modules.hardware.application.research import TextExtractor, public_url, fetch_source, research
-from backend.app.modules.hardware.application.component_images import png_bytes, preview_sources, crop, candidates, generate_image
+from backend.app.modules.hardware.application.research import TextExtractor, public_url, research
+from backend.app.modules.hardware.application.component_images import png_bytes, preview_sources, crop, generate_image
 
 
 @pytest.mark.parametrize("data", [None, [], {}, {"name":" "}, {"name":5},

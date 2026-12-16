@@ -1,7 +1,6 @@
 """Water-limit persistence, migration, filtering, and tool selection."""
 from sqlalchemy import text
 
-from backend.database import db
 from backend.app.modules.hardware.infrastructure.persistence.migrations.brewing_water import migrate
 from backend.app.modules.rezepte.application.tool_dispatcher import ToolDispatcher
 from backend.app.modules.rezepte.application.tools.brewing_water import (

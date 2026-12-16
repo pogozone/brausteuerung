@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from backend.database import db
 from backend.app.modules.hardware.infrastructure.persistence.models import (
-    BrewingSystem, HardwareIndexJob,
+    HardwareIndexJob,
 )
 from backend.app.modules.rezepte.api.system_messages import SystemMessage
 from backend.app.modules.rezepte.application import rag

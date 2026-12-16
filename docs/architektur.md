@@ -26,3 +26,5 @@ flowchart TD
 | `start_rag.py` | Startet Qdrant und die laufende Indexierung. |
 
 Eine wichtige Kopplung liegt in der Rezeptsuche. Sie liest Hardwaremodelle direkt aus der gemeinsamen Persistenz. Änderungen am Anlagenprofil können daher auch die Suche betreffen. Die [Modulkommunikation](modulkommunikation.md) beschreibt die Übergänge im Detail.
+
+Die [Übersicht der Zuständigkeiten](codequalitaet.md) ordnet Dateispeicherung, Indexierung und Monitoring den jeweiligen Modulen zu.
