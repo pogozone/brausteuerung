@@ -1,4 +1,11 @@
-# Hardware
+# Hardware · Backend
+
+**Entwicklungsstand** · 🟢 Implementiert
+
+- **Bereits vorhanden** – Anlagenprofile, Komponenten und Dokumente verwalten und KI-Recherchen als Entwurf übernehmen.
+- **Nächster Schritt** – Grenzfälle mit gemessenen Anlagendaten prüfen.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
 
 ## Lesbare Umlaute in bestehenden Daten
 

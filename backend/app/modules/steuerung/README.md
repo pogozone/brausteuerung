@@ -1,5 +1,10 @@
-# Steuerung · geplant
+# Brausteuerung · Backend
 
-Braupläne ausführen, Geräte ansprechen und den Anlagenstatus anzeigen.
+**Entwicklungsstand** · 🔵 Vorbereitet
 
-Die Anwendung sendet derzeit keine Steuerbefehle an Geräte. Für dieses Modul ist noch keine eigene Backend-API registriert.
+- **Bereits vorhanden** – Das Backend-Paket existiert. Eine eigene Fach-API ist noch nicht registriert.
+- **Geplant** – Braupläne ausführen, Geräte ansprechen und den Anlagenstatus anzeigen.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
+
+Die Anwendung sendet derzeit keine Steuerbefehle an Geräte.

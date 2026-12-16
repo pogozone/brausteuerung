@@ -1,3 +1,10 @@
-# Lagerhaltung · geplant
+# Lagerhaltung · Frontend
 
-Die Route `/lagerhaltung/` zeigt den Entwicklungsstand. Rezeptmengen verändern derzeit keinen Lagerbestand.
+**Entwicklungsstand** · 🔵 Vorbereitet
+
+- **Bereits vorhanden** – Die Route `/lagerhaltung/` zeigt den Entwicklungsstand.
+- **Geplant** – Rohstoffe und Chargen verwalten und den Verbrauch je Sud erfassen.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
+
+Rezeptmengen verändern derzeit keinen Lagerbestand.

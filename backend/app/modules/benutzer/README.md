@@ -1,5 +1,10 @@
-# Benutzer · geplant
+# Benutzerverwaltung · Backend
 
-Benutzerkonten anlegen und Zugriffsrechte vergeben.
+**Entwicklungsstand** · 🔵 Vorbereitet
 
-Die Rollen des Rezeptassistenten steuern das Verhalten der KI und vergeben keine Zugriffsrechte. Für dieses Modul ist noch keine eigene Backend-API registriert.
+- **Bereits vorhanden** – Das Backend-Paket existiert. Eine eigene Fach-API ist noch nicht registriert.
+- **Geplant** – Benutzerkonten anlegen und Zugriffsrechte vergeben.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
+
+Die Rollen des Rezeptassistenten steuern das Verhalten der KI und vergeben keine Zugriffsrechte.

@@ -1,5 +1,10 @@
-# Protokolle · geplant
+# Sudprotokolle · Backend
 
-Messwerte, Arbeitsschritte und Abweichungen für jeden Sud dokumentieren.
+**Entwicklungsstand** · 🔵 Vorbereitet
 
-Die Auswertungen der KI-Aufrufe sind separat verfügbar. Für dieses Modul ist noch keine eigene Backend-API registriert.
+- **Bereits vorhanden** – Das Backend-Paket existiert. Eine eigene Fach-API ist noch nicht registriert.
+- **Geplant** – Messwerte, Arbeitsschritte und Abweichungen für jeden Sud dokumentieren.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
+
+Die Auswertungen der KI-Aufrufe sind separat verfügbar.

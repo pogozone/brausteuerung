@@ -1,4 +1,11 @@
-# Auswertungen
+# Auswertungen · Backend
+
+**Entwicklungsstand** · 🟡 Teilweise implementiert
+
+- **Bereits vorhanden** – KI-Aufrufe, Verbrauch, Laufzeiten und Warnungen auswerten. Ohne Anbieterbetrag oder passenden Tarif bleiben Kosten unbekannt.
+- **Nächster Schritt** – Die Vollständigkeit der Kosten je Anbieter und Modell prüfen.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
 
 Schreibgeschützte Statistiken und dauerhafte KI-Verbrauchserfassung.
 

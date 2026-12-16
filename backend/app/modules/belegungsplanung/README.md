@@ -1,5 +1,10 @@
-# Belegungsplanung · geplant
+# Belegungsplanung · Backend
 
-Brautermine und Behälterbelegungen planen und zeitliche Konflikte erkennen.
+**Entwicklungsstand** · 🔵 Vorbereitet
 
-Die Auswahl einer Anlage reserviert sie derzeit nicht. Für dieses Modul ist noch keine eigene Backend-API registriert.
+- **Bereits vorhanden** – Das Backend-Paket existiert. Eine eigene Fach-API ist noch nicht registriert.
+- **Geplant** – Brautermine und Behälterbelegungen planen und zeitliche Konflikte erkennen.
+
+[Funktionsübersicht](../../../../README.md#funktionsumfang) · [Roadmap](../../../../docs/roadmap.md)
+
+Die Auswahl einer Anlage reserviert sie derzeit nicht.

@@ -1,6 +1,8 @@
 # Brausteuerung
 
-**Eine Webanwendung für kleine Brauereien, die Rezepte mit KI entwickeln, versionieren und an unterschiedliche Brauanlagen anpassen möchten.**
+**KI-gestützte Brauereiverwaltung mit Rezeptentwicklung und Anlagenanpassung**
+
+Der Prototyp unterstützt kleine Brauereien bei der Planung. Langfristiges Ziel ist die automatisierte Steuerung des Brauprozesses.
 
 Prototyp in Entwicklung · Stand 16. Dezember 2026 · Python ab 3.12
 
@@ -11,8 +13,6 @@ Prototyp in Entwicklung · Stand 16. Dezember 2026 · Python ab 3.12
 Ein Sud gelingt auf der großen Anlage. Für den nächsten Versuch steht nur eine kleinere bereit. Wie viel Malz brauche ich jetzt? Passt die Maische in den Kessel? Und welche Rezeptfassung habe ich beim letzten Mal eigentlich gebraut?
 
 Brausteuerung verbindet die Rezeptentwicklung mit den technischen Daten der verfügbaren Anlagen. Der KI-Assistent **Brauknecht** hilft beim Entwurf und bezieht auf Wunsch frühere Rezepte ein. Die Anwendung prüft Zutaten und Brauschritte, berechnet eine Anpassung und speichert sie als eigene Version. Das Ausgangsrezept bleibt erhalten.
-
-**Projektstatus:** Der Prototyp unterstützt die Rezeptplanung und die Verwaltung von Brauanlagen. Die direkte Steuerung von Pumpen, Heizungen und anderen Geräten ist geplant.
 
 ## Vom Rezeptentwurf zur Zielanlage
 
@@ -40,16 +40,36 @@ Die maximale Brauwassermenge ist eine feste Obergrenze. Erreicht der Hauptguss a
 
 ## Funktionsumfang
 
-| Bereich | Im Prototyp verfügbar |
-| --- | --- |
-| Rezepte | Rezepte erstellen, bearbeiten, versionieren, an Anlagen anpassen und archivieren |
-| Brauknecht | Chats speichern, Systemrollen wählen, Modellparameter einstellen und Gesprächsergebnisse in Rezepte umwandeln |
-| Hardware | Brauanlagen, Standortdaten, technische Profile, Komponenten, Bilder und PDF-Dokumente verwalten. KI-Recherche als bearbeitbaren Entwurf übernehmen |
-| Semantische Suche | Rezeptversionen und Hardware getrennt indexieren, Indexstand prüfen und Testsuchen durchführen |
-| Auswertungen | KI-Anfragen, Tokenverbrauch, Kosten und Laufzeiten untersuchen. Grenzwerte festlegen und Warnungen prüfen |
-| Glossar | Fachbegriffe anlegen, bearbeiten und durchsuchen |
+Der Status beschreibt den Stand im lokalen Prototyp. Er sagt nichts über die Produktionsreife aus.
 
-Für Lagerhaltung, Belegungsplanung, Sudprotokolle, Benutzerverwaltung und Gerätesteuerung gibt es bereits Modulstrukturen und Hinweisseiten. Die [Roadmap](docs/roadmap.md) beschreibt die noch offenen Funktionen.
+| Status | Bedeutung |
+| --- | --- |
+| 🟢 Implementiert | Die beschriebene Funktion ist im Prototyp nutzbar. |
+| 🟡 Teilweise implementiert | Die Funktion ist mit den genannten Einschränkungen nutzbar. |
+| 🔵 Vorbereitet | Modulstruktur und Hinweisseite existieren. Die beschriebene Fachfunktion steht noch aus. |
+| ⚪ Geplant | Die Funktion ist als Entwicklungsziel beschrieben. |
+
+| Bereich | Status | Funktion oder Ziel |
+| --- | --- | --- |
+| Rezeptverwaltung | 🟢 Implementiert | Erstellen, bearbeiten, versionieren und archivieren |
+| Anlagenanpassung | 🟢 Implementiert | Mengen berechnen, Grenzen prüfen und eine neue Version speichern |
+| Brauknecht | 🟢 Implementiert | Chats speichern, Rollen und Modellparameter wählen und Entwürfe im Editor prüfen |
+| Semantische Suche und RAG | 🟢 Implementiert | Rezepte und Hardware getrennt indexieren und durchsuchen, ausgewählte Rezepte im Chat nutzen |
+| Tool Calling | 🟢 Implementiert | Im Chat freigegebene Rezeptversionen per Werkzeugaufruf abrufen |
+| Hardwareverwaltung | 🟢 Implementiert | Anlagen, Standorte, Profile, Komponenten, Bilder und PDFs verwalten |
+| KI-Recherche | 🟢 Implementiert | Hardwaredaten als bearbeitbaren Entwurf übernehmen |
+| Glossar | 🟢 Implementiert | Fachbegriffe anlegen, bearbeiten und suchen |
+| KI-Monitoring | 🟢 Implementiert | Anfragen, Tokenverbrauch und Laufzeiten prüfen, Grenzwerte und Warnungen verwalten |
+| Kostenübersicht | 🟡 Teilweise implementiert | Anbieterbeträge und Schätzungen anzeigen. Fehlende Preise können Summen unvollständig machen |
+| Wiederherstellung | ⚪ Geplant | Archivierte Rezepte über die Oberfläche zurückholen |
+| Lagerhaltung | 🔵 Vorbereitet | Rohstoffe und Chargen verwalten und den Verbrauch je Sud erfassen. |
+| Belegungsplanung | 🔵 Vorbereitet | Brautermine und Behälterbelegungen planen und zeitliche Konflikte erkennen. |
+| Sudprotokolle | 🔵 Vorbereitet | Messwerte, Arbeitsschritte und Abweichungen für jeden Sud dokumentieren. |
+| Benutzerverwaltung | 🔵 Vorbereitet | Benutzerkonten anlegen und Zugriffsrechte vergeben. |
+| Brausteuerung | 🔵 Vorbereitet | Braupläne ausführen, Geräte ansprechen und den Anlagenstatus anzeigen. |
+| Geräteanbindung | ⚪ Geplant | Pumpen und Heizungen an realen Anlagen ansteuern |
+
+Die [Roadmap](docs/roadmap.md) erläutert Einschränkungen und nächste Schritte. Die [Installation](docs/installation.md) beschreibt die Voraussetzungen für KI und Vektorsuche.
 
 ## Architektur und Technologien
 
