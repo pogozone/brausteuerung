@@ -3,9 +3,8 @@
 {% block title %}Rezept entwickeln{% endblock %}
 
 {% block styles %}
-    <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/json_editor.css') }}">
-    <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/recipe_validation.css') }}">
-    <link rel="stylesheet" href="{{ url_for('rezepte.static', filename='css/recipe_switches.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/json_editor.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/recipe_validation.css') }}">
 {% endblock %}
 
 {% block content %}
@@ -38,7 +37,7 @@
             <button type="button"
                     data-view="{{ view }}"
                     aria-pressed="{{ 'true' if view == 'chat' else 'false' }}"
-                    class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 aria-pressed:bg-emerald-700 aria-pressed:text-white">
+                    class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 action-toggle">
                 {{ label }}
             </button>
             {% endfor %}

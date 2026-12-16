@@ -27,7 +27,7 @@
                         class="px-6 py-4 text-left font-medium">
                         <a href="?sort=name"
                            data-sort="name"
-                           class="inline-flex items-center gap-2 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
+                           class="inline-flex items-center gap-2 link-hover focus-visible:outline-2 focus-visible:outline-offset-4">
                             Name
                             <span class="sort-indicator w-3" aria-hidden="true">↑</span>
                         </a>
@@ -38,7 +38,7 @@
                         class="whitespace-nowrap px-6 py-4 text-left font-medium">
                         <a href="?sort=date"
                            data-sort="date"
-                           class="inline-flex items-center gap-2 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-600">
+                           class="inline-flex items-center gap-2 link-hover focus-visible:outline-2 focus-visible:outline-offset-4">
                             Erstellt am
                             <span class="sort-indicator w-3" aria-hidden="true"></span>
                         </a>
@@ -58,7 +58,7 @@
 
                     <th scope="row" class="w-1/2 px-6 py-4 text-left font-medium">
                         <a href="{{ url_for('rezepte.detail', recipe_id=recipe.id) }}"
-                           class="break-words hover:text-emerald-700 hover:underline">
+                           class="break-words link-hover hover:underline">
                             {{ recipe.name }}
                         </a>
                     </th>
@@ -70,7 +70,7 @@
                     <td class="px-6 py-3">
                         <div class="flex flex-wrap items-center gap-2">
                             <a href="{{ url_for('rezepte.edit', recipe_id=recipe.id) }}"
-                               class="inline-flex items-center rounded-md px-3 py-2 font-medium text-emerald-700 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-600">
+                               class="inline-flex items-center rounded-md px-3 py-2 font-medium accent-text accent-hover focus-visible:outline-2">
                                 Bearbeiten
                             </a>
 

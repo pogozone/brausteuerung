@@ -6,7 +6,7 @@
   {% if result %}
     {% set trace = result.trace %}
     <header class="space-y-2">
-      <a class="text-emerald-700 underline" href="{{ url_for('auswertungen.traces') }}">← Alle Traces</a>
+      <a class="accent-text underline" href="{{ url_for('auswertungen.traces') }}">← Alle Traces</a>
       <h1 class="text-2xl font-semibold">{{ trace.feature }}</h1>
       <p class="break-all font-mono text-sm">{{ trace.trace_id }}</p>
       <p>{{ trace.started_at|de_datetime }} · {{ trace.status }} · {{ trace.duration_ms if trace.duration_ms is not none else 'offen' }} ms{% if trace.error_type %} · {{ trace.error_type }}{% endif %}</p>
@@ -27,7 +27,7 @@
         <tbody>
           {% for item in result.spans %}
           <tr class="border-t border-slate-200">
-            <th scope="row" class="p-3 font-medium"><span style="padding-left: {{ item.depth * 1.25 }}rem">{{ item.name }}</span></th>
+            <th scope="row" class="p-3 font-medium"><span>{% for level in range(item.depth|int) %}<span class="trace-indent" aria-hidden="true"></span>{% endfor %}{{ item.name }}</span></th>
             <td class="whitespace-nowrap p-3">{{ item.started_at|de_datetime }}</td>
             <td class="p-3">{{ item.status }}</td>
             <td class="p-3">{{ item.duration_ms if item.duration_ms is not none else 'offen' }} ms</td>

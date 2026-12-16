@@ -24,7 +24,7 @@
       const link = document.createElement('a');
       link.href = value.href;
       link.textContent = value.label;
-      link.className = 'text-emerald-700 underline';
+      link.className = 'accent-text underline';
       td.append(link);
     } else {
       td.textContent = value == null || value === '' ? '–' : String(value);
@@ -87,8 +87,9 @@
         label.className = 'text-sm';
         label.textContent = `${displayDate(point.day)}: ${point.requests} Anfragen · ${point.failed} Fehler`;
         const bar = document.createElement('div');
-        bar.className = 'mt-1 h-3 rounded bg-emerald-700';
-        bar.style.width = `${Math.max(1, point.requests / max * 100)}%`;
+        bar.className = 'mt-1 h-3 rounded accent-fill';
+        bar.classList.add("request-bar");
+        bar.style.setProperty("--request-share", String(point.requests / max));
         line.append(label, bar); trend.append(line);
       }
       if (!data.trend.length) trend.textContent = 'Noch keine Aufrufe.';

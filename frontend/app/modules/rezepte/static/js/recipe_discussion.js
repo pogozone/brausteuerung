@@ -28,9 +28,9 @@
     button.textContent = "Rezept diskutieren";
     button.disabled = true;
     button.className = [
-        "rounded-md border border-emerald-700 px-4 py-2",
-        "text-sm font-medium text-emerald-800",
-        "hover:bg-emerald-50 disabled:opacity-50",
+        "rounded-md border accent-outline px-4 py-2",
+        "text-sm font-medium accent-strong",
+        "accent-hover disabled:opacity-50",
         "disabled:cursor-not-allowed",
     ].join(" ");
 

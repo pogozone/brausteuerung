@@ -1,0 +1,12 @@
+[data-recipe-editor] .recipe-field-error {
+    outline: var(--focus-width) solid var(--error-border);
+    outline-offset: 4px;
+    border-radius: var(--radius-lg);
+    background-color: var(--error-soft);
+    scroll-margin-block: calc(24.0 * var(--spacing));
+}
+
+[data-recipe-editor] [aria-invalid="true"] {
+    border-color: var(--error-border) !important;
+    background-color: var(--error-soft);
+}

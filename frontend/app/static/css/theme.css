@@ -1,0 +1,123 @@
+/* Bernstein | zentrale Gestaltung für alle Module.
+   Änderungen sind nach dem Neuladen wirksam. Kein Build erforderlich. */
+:root {
+    /* Marke und neutrale Flächen */
+    --primary: #f3bb42;
+    --primary-hover: #edac26;
+    --on-primary: #392306;
+    --accent: #854600;
+    --accent-strong: #663400;
+    --focus: #a25a00;
+    --accent-soft: #fff5d9;
+    --accent-active: #ffe5a0;
+    --accent-edge: #d69928;
+    --color-slate-50: #fcfaf5;
+    --color-slate-100: #f5f1e8;
+    --color-slate-200: #e8e1d4;
+    --color-slate-300: #d3cabb;
+    --color-slate-400: #a79e90;
+    --color-slate-500: #746956;
+    --color-slate-600: #605544;
+    --color-slate-700: #493f31;
+    --color-slate-800: #362e24;
+    --color-slate-900: #271f16;
+    --color-slate-950: #19140d;
+
+    /* Schrift, Raster, Größen und Statusfarben */
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+      "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
+      "Segoe UI Symbol", "Noto Color Emoji";
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+      "Courier New", monospace;
+    --color-red-50: oklch(97.1% 0.013 17.38);
+    --color-red-200: oklch(88.5% 0.062 18.334);
+    --color-red-300: oklch(80.8% 0.114 19.571);
+    --color-red-600: oklch(57.7% 0.245 27.325);
+    --color-red-700: oklch(50.5% 0.213 27.518);
+    --color-red-800: oklch(44.4% 0.177 26.899);
+    --color-amber-50: oklch(98.7% 0.022 95.277);
+    --color-amber-300: oklch(87.9% 0.169 91.605);
+    --color-amber-600: oklch(66.6% 0.179 58.318);
+    --color-amber-800: oklch(47.3% 0.137 46.201);
+    --color-amber-900: oklch(41.4% 0.112 45.904);
+    --color-black: #000;
+    --color-white: #fff;
+    --spacing: 0.25rem;
+    --container-md: 28rem;
+    --container-xl: 36rem;
+    --container-3xl: 48rem;
+    --container-4xl: 56rem;
+    --container-5xl: 64rem;
+    --container-7xl: 80rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: calc(1 / 0.75);
+    --text-sm: 0.875rem;
+    --text-sm--line-height: calc(1.25 / 0.875);
+    --text-lg: 1.125rem;
+    --text-lg--line-height: calc(1.75 / 1.125);
+    --text-xl: 1.25rem;
+    --text-xl--line-height: calc(1.75 / 1.25);
+    --text-2xl: 1.5rem;
+    --text-2xl--line-height: calc(2 / 1.5);
+    --text-3xl: 1.875rem;
+    --text-3xl--line-height: calc(2.25 / 1.875);
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --tracking-tight: -0.025em;
+    --radius-md: 0.375rem;
+    --radius-lg: 0.5rem;
+    --radius-xl: 0.75rem;
+    --default-transition-duration: 150ms;
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+
+    --body-size: 1rem;
+    --radius-sm: .25rem;
+    --line: 1px;
+    --focus-width: 2px;
+    --focus-offset: 3px;
+    --stripe: 3px;
+    --shadow-panel: 0 1px 3px #39230615, 0 1px 2px #3923060c;
+    --shadow-dialog: 0 20px 25px -5px #271f161f, 0 8px 10px -6px #271f161a;
+    --shadow-hover: 0 5px 14px #39230626;
+    --shadow-switch: 0 1px 3px #271f1655;
+    --motion: 180ms;
+    --lift: -2px;
+    --press-scale: .98;
+    --hover-brightness: 1.05;
+
+    /* Komponenten */
+    --panel-bg: var(--color-white);
+    --panel-radius: var(--radius-xl);
+    --panel-border: var(--color-slate-200);
+    --dialog-bg: var(--panel-bg);
+    --dialog-radius: var(--radius-xl);
+    --backdrop: rgb(39 31 22 / 55%);
+    --field-bg: var(--color-white);
+    --field-border: var(--color-slate-300);
+    --field-radius: var(--radius-md);
+    --button-radius: var(--radius-md);
+    --button-bg: var(--primary);
+    --button-hover: var(--primary-hover);
+    --button-text: var(--on-primary);
+    --button-weight: var(--font-weight-semibold);
+    --button-padding: calc(2 * var(--spacing)) calc(4 * var(--spacing));
+    --nav-radius: var(--radius-md);
+    --nav-active: var(--accent-active);
+    --nav-padding: var(--button-padding);
+    --table-head: var(--color-slate-100);
+    --table-line: var(--color-slate-200);
+    --table-padding: calc(3 * var(--spacing));
+    --switch-track: var(--color-slate-300);
+    --switch-active: var(--accent);
+    --switch-knob: #fff;
+    --switch-unit: 1rem;
+    --switch-disabled: .48;
+    --error-soft: var(--color-red-50);
+    --error-border: var(--color-red-600);
+    --busy-width: 24rem;
+    --busy-min: 17.5rem;
+    --crop-width: 43.75rem;
+    --trace-step: calc(5 * var(--spacing));
+}

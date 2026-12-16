@@ -65,7 +65,7 @@ async function refresh(loadForm = false) {
   showDocuments(item?.documents || []);
   $('systems').replaceChildren(...(item?.components || []).map(child => {
     const button = document.createElement('button');
-    button.type = 'button'; button.className = 'rounded-lg bg-white p-4 text-left shadow-sm hover:ring-2 hover:ring-emerald-600';
+    button.type = 'button'; button.className = 'rounded-lg bg-white p-4 text-left shadow-sm hover:ring-2 accent-ring';
     button.textContent = `${child.name} · ${child.kind || 'Komponente'}`;
     button.onclick = () => openComponent(child);
     if (child.image) { const img = document.createElement('img'); img.src = `/hardware/component-images/${child.image.id}`; img.alt = ''; img.className = 'mt-2 max-h-32 rounded border'; button.append(img); }
@@ -90,7 +90,7 @@ function showDocuments(documents) {
     const link = document.createElement('a');
     link.href = `/hardware/documents/${doc.id}`;
     link.target = '_blank'; link.rel = 'noopener';
-    link.className = 'text-emerald-700 underline'; link.textContent = doc.filename;
+    link.className = 'accent-text underline'; link.textContent = doc.filename;
     row.append(link); return row;
   }));
 }
@@ -116,7 +116,7 @@ function showDraftImages(components) {
       img.className = 'max-h-36 rounded border'; figure.append(img);
     } else {
       const button = document.createElement('button'); button.type = 'button';
-      button.className = 'text-emerald-700 underline'; button.textContent = 'KI-Bild erstellen';
+      button.className = 'accent-text underline'; button.textContent = 'KI-Bild erstellen';
       button.onclick = () => run(async () => {
         button.disabled = true; button.textContent = 'Bild wird erstellt …';
         try {
@@ -134,7 +134,7 @@ function showDraftImages(components) {
     }
     if (sourceCandidates.length) {
       const choose = document.createElement('button'); choose.type = 'button';
-      choose.className = 'block text-emerald-700 underline'; choose.textContent = 'Aus Dokument wählen';
+      choose.className = 'block accent-text underline'; choose.textContent = 'Aus Dokument wählen';
       choose.onclick = () => openImagePicker(component._image_key);
       figure.append(choose);
     }

@@ -118,7 +118,7 @@
     function addMessage(label, content, isUser) {
         const article = document.createElement("article");
         article.className = isUser
-            ? "ml-6 rounded-xl bg-emerald-50 p-4 text-slate-900"
+            ? "ml-6 rounded-xl accent-soft p-4 text-slate-900"
             : "mr-6 rounded-xl bg-slate-100 p-4 text-slate-900";
 
         const heading = document.createElement("h3");
@@ -365,7 +365,7 @@
             label.className = "flex cursor-pointer items-center gap-3 py-1";
             const check = document.createElement("input");
             check.type = "checkbox";
-            check.className = "recipe-switch";
+            check.className = "ui-switch";
             check.checked = state.selectedVersions.includes(hit.version_id);
             check.disabled = busy;
             check.addEventListener("change", () => {

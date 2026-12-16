@@ -25,7 +25,7 @@ async function load() {
       const li = document.createElement('li'); li.className = 'rounded-lg bg-white p-4 shadow-sm';
       const title = document.createElement('h3'); title.className = 'font-semibold'; title.textContent = entry.term;
       const description = document.createElement('p'); description.className = 'mt-1 whitespace-pre-wrap'; description.textContent = entry.description;
-      const button = document.createElement('button'); button.type = 'button'; button.className = 'mt-2 text-emerald-700 underline'; button.textContent = 'Bearbeiten';
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'mt-2 accent-text underline'; button.textContent = 'Bearbeiten';
       button.onclick = () => { entryId = entry.id; $('glossary-term').value = entry.term; $('glossary-description').value = entry.description; $('glossary-heading').textContent = 'Begriff bearbeiten'; $('glossary-term').focus(); };
       li.append(title, description, button); list.append(li);
     });

@@ -1,0 +1,57 @@
+/* Native checkbox semantics, presented as a sliding on/off switch. */
+:is(.ui-switch, .recipe-switch) {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: calc(2.75 * var(--switch-unit));
+    height: calc(1.5 * var(--switch-unit));
+    margin: 0;
+    border: 1px solid var(--color-slate-400);
+    border-radius: 9999px;
+    background: var(--switch-track);
+    cursor: pointer;
+    vertical-align: middle;
+    transition: background-color var(--motion) ease, border-color var(--motion) ease;
+}
+
+:is(.ui-switch, .recipe-switch)::after {
+    content: "";
+    position: absolute;
+    top: calc(0.1875 * var(--switch-unit));
+    left: calc(0.1875 * var(--switch-unit));
+    width: calc(1 * var(--switch-unit));
+    height: calc(1 * var(--switch-unit));
+    border-radius: 50%;
+    background: var(--switch-knob);
+    box-shadow: var(--shadow-switch);
+    transition: transform var(--motion) ease;
+}
+
+:is(.ui-switch, .recipe-switch):checked {
+    border-color: var(--switch-active);
+    background: var(--switch-active);
+}
+
+:is(.ui-switch, .recipe-switch):checked::after {
+    transform: translateX(calc(1.25 * var(--switch-unit)));
+}
+
+:is(.ui-switch, .recipe-switch):focus-visible {
+    outline: var(--focus-width) solid var(--focus);
+    outline-offset: var(--focus-offset);
+}
+
+:is(.ui-switch, .recipe-switch):disabled {
+    opacity: var(--switch-disabled);
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(.ui-switch, .recipe-switch),
+    :is(.ui-switch, .recipe-switch)::after {
+        transition: none;
+    }
+}

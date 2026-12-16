@@ -3,14 +3,14 @@
 
     <a href="{{ url_for('rezepte.role_system') }}"
        aria-current="{{ 'page' if request.endpoint == 'rezepte.role_system' else 'false' }}"
-       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+       class="nav-tab">
         Role System
     </a>
     <a href="{{ url_for('rezepte.sampling') }}"
        aria-current="{{ 'page' if request.endpoint == 'rezepte.sampling' else 'false' }}"
-       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+       class="nav-tab">
         Sampling Parameter
     </a>
-    <a href="{{ url_for('rezepte.system_messages') }}" aria-current="{{ 'page' if request.endpoint == 'rezepte.system_messages' else 'false' }}" class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Systemnachrichten</a>
-    <a href="{{ url_for('rezepte.rag_admin') }}" class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50">Rezeptsuche (RAG)</a>
+    <a href="{{ url_for('rezepte.system_messages') }}" aria-current="{{ 'page' if request.endpoint == 'rezepte.system_messages' else 'false' }}" class="nav-tab">Systemnachrichten</a>
+    <a href="{{ url_for('rezepte.rag_admin') }}" class="rounded-md px-4 py-2 text-sm text-slate-600 accent-hover">Rezeptsuche (RAG)</a>
 </nav>

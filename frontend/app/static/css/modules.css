@@ -1,0 +1,4 @@
+/* Shared layout for data-driven module views. */
+#image-canvas { width: min(var(--crop-width), 85vw); }
+.trace-indent { display: inline-block; width: var(--trace-step); }
+.request-bar { width: clamp(1%, calc(var(--request-share) * 100%), 100%); }

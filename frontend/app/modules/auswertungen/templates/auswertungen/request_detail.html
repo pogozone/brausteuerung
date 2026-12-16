@@ -27,7 +27,7 @@
       {% endfor %}
     </dl>
     {% if item.trace_id %}
-    <a class="mt-6 inline-block text-emerald-700 underline"
+    <a class="mt-6 inline-block accent-text underline"
        href="{{ url_for('auswertungen.trace_detail', trace_id=item.trace_id) }}">
       Zugehörigen Trace öffnen
     </a>

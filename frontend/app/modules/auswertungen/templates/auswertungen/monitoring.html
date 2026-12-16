@@ -39,10 +39,10 @@
           </td>
           <td class="p-3">
             {% if alert.trace_id %}
-              <a class="text-emerald-700 underline"
+              <a class="accent-text underline"
                  href="{{ url_for('auswertungen.trace_detail', trace_id=alert.trace_id) }}">Trace</a>
             {% else %}
-              <a class="text-emerald-700 underline"
+              <a class="accent-text underline"
                  href="{{ url_for('auswertungen.request_detail', request_id=alert.request_id or alert.usage_id) }}">
                 KI-Anfrage {{ alert.request_id or alert.usage_id }}
               </a>

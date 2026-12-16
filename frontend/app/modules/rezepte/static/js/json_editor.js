@@ -327,7 +327,7 @@ async function initRecipeEditor() {
                         if (label) label.htmlFor = select.id;
                         else select.setAttribute("aria-label", "Zutat auswählen");
                         field.input.insertAdjacentElement("afterend", select);
-                        field.input.style.display = "none";
+                        field.input.hidden = true;
                         field.input.setAttribute("aria-hidden", "true");
                         field.input.tabIndex = -1;
                         field.ingredientSelect = select;

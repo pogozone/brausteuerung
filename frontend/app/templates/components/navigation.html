@@ -2,14 +2,14 @@
 {% if endpoint.startswith('rezepte.') %}
 {% set lists_active = endpoint in ['rezepte.index', 'rezepte.detail', 'rezepte.archive', 'rezepte.chats', 'rezepte.chat_detail'] %}
 <nav aria-label="Rezeptnavigation" class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-    <a href="{{ url_for('rezepte.index') }}" aria-current="{{ 'page' if lists_active else 'false' }}" class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Listen</a>
-    <a href="{{ url_for('rezepte.develop') }}" aria-current="{{ 'page' if endpoint == 'rezepte.develop' else 'false' }}" class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">develop</a>
-    <a href="{{ url_for('rezepte.role_system') }}" aria-current="{{ 'page' if endpoint == 'rezepte.role_system' else 'false' }}" class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Admin</a>
+    <a href="{{ url_for('rezepte.index') }}" aria-current="{{ 'page' if lists_active else 'false' }}" class="font-medium nav-tab">Listen</a>
+    <a href="{{ url_for('rezepte.develop') }}" aria-current="{{ 'page' if endpoint == 'rezepte.develop' else 'false' }}" class="font-medium nav-tab">develop</a>
+    <a href="{{ url_for('rezepte.role_system') }}" aria-current="{{ 'page' if endpoint == 'rezepte.role_system' else 'false' }}" class="font-medium nav-tab">Admin</a>
 </nav>
 {% elif endpoint.startswith('hardware.') and endpoint != 'hardware.api' %}
 <nav aria-label="Hardwarenavigation" class="mb-6 flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-    <a href="{{ url_for('hardware.index') }}" aria-current="{{ 'page' if endpoint in ['hardware.index', 'hardware.detail'] else 'false' }}" class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Liste</a>
-    <a href="{{ url_for('hardware.create') }}" aria-current="{{ 'page' if endpoint in ['hardware.create', 'hardware.edit'] else 'false' }}" class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Erstellen</a>
-    <a href="{{ url_for('hardware.admin') }}" aria-current="{{ 'page' if endpoint == 'hardware.admin' else 'false' }}" class="rounded-md px-4 py-2 text-sm font-medium hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">Admin</a>
+    <a href="{{ url_for('hardware.index') }}" aria-current="{{ 'page' if endpoint in ['hardware.index', 'hardware.detail'] else 'false' }}" class="font-medium nav-tab">Liste</a>
+    <a href="{{ url_for('hardware.create') }}" aria-current="{{ 'page' if endpoint in ['hardware.create', 'hardware.edit'] else 'false' }}" class="font-medium nav-tab">Erstellen</a>
+    <a href="{{ url_for('hardware.admin') }}" aria-current="{{ 'page' if endpoint == 'hardware.admin' else 'false' }}" class="font-medium nav-tab">Admin</a>
 </nav>
 {% endif %}

@@ -11,8 +11,8 @@
     <p data-period class="mt-2 text-sm text-slate-600"></p>
     <p data-feature class="mt-1 text-sm text-slate-600"></p>
     <p data-incomplete class="mt-2 text-sm text-amber-800" hidden></p>
-    <a data-warning-link class="mt-4 inline-block text-emerald-700 underline">Warnung im KI-Monitoring öffnen</a>
-    <button type="button" data-ack class="mt-6 block rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800">Quittieren</button>
+    <a data-warning-link class="mt-4 inline-block accent-text underline">Warnung im KI-Monitoring öffnen</a>
+    <button type="button" data-ack class="mt-6 block rounded action-primary px-4 py-2">Quittieren</button>
     <p data-ack-error class="mt-2 text-sm text-red-700" role="alert" hidden></p>`;
   document.body.append(dialog);
 

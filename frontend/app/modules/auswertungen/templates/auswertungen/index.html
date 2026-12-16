@@ -34,11 +34,11 @@
       <label class="text-sm">Modul<select name="module" class="mt-1 block rounded border border-slate-300 p-2"><option value="">Alle</option>{% for module in overview.get('modules', []) %}<option value="{{ module.name }}" {% if request.args.get('module') == module.name %}selected{% endif %}>{{ module.name }}</option>{% endfor %}</select></label>
       <label class="text-sm">Modell<input name="model" value="{{ request.args.get('model', '') }}" class="mt-1 block w-48 rounded border border-slate-300 p-2"></label>
       <label class="text-sm">Anbieter<select name="provider" class="mt-1 block rounded border border-slate-300 p-2"><option value="">Alle</option>{% for provider in ['openrouter', 'openai'] %}<option {% if request.args.get('provider') == provider %}selected{% endif %}>{{ provider }}</option>{% endfor %}</select></label>
-      <button class="rounded-lg bg-emerald-700 px-4 py-2 text-white">Anzeigen</button>
-      <a href="{{ url_for('auswertungen.reports') }}" class="px-2 py-2 text-emerald-700 underline">Zurücksetzen</a>
+      <button class="rounded-lg action-primary px-4 py-2">Anzeigen</button>
+      <a href="{{ url_for('auswertungen.reports') }}" class="px-2 py-2 accent-text underline">Zurücksetzen</a>
     </form>
     {% set totals = usage.get('totals', {}) %}
-    <div class="rounded-xl bg-emerald-50 p-5">
+    <div class="rounded-xl accent-soft p-5">
       <p><strong>Gesamt im gewählten Zeitraum:</strong> {{ totals.get('requests', 0) }} Anfragen · {{ value(totals.get('total_tokens')) }} bekannte Tokens · {{ money(totals.get('cost_usd'), 'USD') }} bekannte Anbieterkosten · {{ money(totals.get('cost_eur')) }} bekannte Eurokosten</p>
       <p class="mt-2 text-sm">{{ totals.get('unknown_tokens', 0) }} Anfragen ohne Tokenangabe · {{ totals.get('unknown_original_costs', 0) }} ohne Kostenangabe · {{ totals.get('unknown_costs', 0) }} ohne Eurobetrag · {{ totals.get('estimated_costs', 0) }} mit geschätzten USD-Kosten.</p>
       <p class="mt-1 text-sm">Fehlgeschlagen: {{ totals.get('failed', 0) }} · Abgebrochen: {{ totals.get('aborted', 0) }} · Offen: {{ totals.get('pending', 0) }}</p>
@@ -58,7 +58,7 @@
         </tr>{% else %}<tr><td colspan="10" class="p-6 text-slate-500">Keine erfassten Anfragen für diesen Zeitraum.</td></tr>{% endfor %}</tbody>
       </table>
     </div>
-    <nav aria-label="Ergebnisseiten" class="flex gap-6 text-emerald-700">{% if pagination.previous %}<a href="{{ url_for('auswertungen.reports', **pagination.previous) }}">← Zurück</a>{% endif %}{% if pagination.next %}<a href="{{ url_for('auswertungen.reports', **pagination.next) }}">Weiter →</a>{% endif %}</nav>
+    <nav aria-label="Ergebnisseiten" class="flex gap-6 accent-text">{% if pagination.previous %}<a href="{{ url_for('auswertungen.reports', **pagination.previous) }}">← Zurück</a>{% endif %}{% if pagination.next %}<a href="{{ url_for('auswertungen.reports', **pagination.next) }}">Weiter →</a>{% endif %}</nav>
   </section>
 </div>
 {% endblock %}

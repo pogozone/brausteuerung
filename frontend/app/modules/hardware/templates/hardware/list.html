@@ -10,14 +10,14 @@
       <div class="space-y-1">
         <p><span class="font-medium">Brauerei:</span> {{ system.address.name if system.address and system.address.name else 'Nicht angegeben' }}</p>
         <p><span class="font-medium">Anlage:</span>
-          <a class="text-emerald-700 underline" href="{{ url_for('hardware.detail', system_id=system.id) }}">{{ system.name }}</a>
+          <a class="accent-text underline" href="{{ url_for('hardware.detail', system_id=system.id) }}">{{ system.name }}</a>
         </p>
         {% set details = [system.manufacturer, system.model] | select | list %}
         <p class="text-sm text-slate-600">
           {{ (details + [system.components|length ~ ' Komponenten']) | join(' – ') }}
         </p>
       </div>
-      <a class="text-emerald-700 underline" href="{{ url_for('hardware.edit', system_id=system.id) }}">Bearbeiten</a>
+      <a class="accent-text underline" href="{{ url_for('hardware.edit', system_id=system.id) }}">Bearbeiten</a>
     </li>
     {% endfor %}
   </ul>

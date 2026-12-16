@@ -1,1 +1,4 @@
-#busy-modal { max-width: min(90vw, 24rem); }
+#busy-modal {
+    min-width: min(90vw, var(--busy-min));
+    max-width: min(90vw, var(--busy-width));
+}

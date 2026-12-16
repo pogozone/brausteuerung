@@ -28,7 +28,7 @@
 
     <header>
         <a href="{{ url_for('rezepte.index') }}"
-           class="text-sm text-emerald-800 hover:underline">
+           class="text-sm accent-strong hover:underline">
             Zurück zu den Rezepten
         </a>
 
@@ -45,9 +45,9 @@
                 {% endif %}
             </div>
 
-            <a href="{{ url_for('rezepte.adapt_page', recipe_id=recipe.id) }}" class="rounded-lg border border-emerald-700 px-4 py-2 text-sm text-emerald-800 hover:bg-emerald-50">An Anlage anpassen</a>
+            <a href="{{ url_for('rezepte.adapt_page', recipe_id=recipe.id) }}" class="rounded-lg border accent-outline px-4 py-2 text-sm accent-strong accent-hover">An Anlage anpassen</a>
             <a href="{{ url_for('rezepte.edit', recipe_id=recipe.id) }}"
-               class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800">
+               class="rounded-lg action-primary px-4 py-2 text-sm font-medium">
                 Bearbeiten
             </a>
         </div>
@@ -60,7 +60,7 @@
             {% endif %}
 
             {% if version %}
-            <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+            <span class="rounded-full accent-soft px-3 py-1 accent-strong">
                 {{ {'draft': 'Entwurf', 'released': 'Freigegeben'}.get(
                     version.status, version.status
                 ) }}
@@ -72,7 +72,7 @@
             </span>
             {% endif %}
             {% if version.optimization and version.optimization.valid %}
-            <span class="rounded-full bg-emerald-100 px-3 py-1 text-emerald-900">Optimiert für {{ version.optimization.system_name }}</span>
+            <span class="rounded-full accent-active px-3 py-1 accent-strong">Optimiert für {{ version.optimization.system_name }}</span>
             {% endif %}
             {% endif %}
         </div>
@@ -157,7 +157,7 @@
         <div class="divide-y divide-slate-200">
             {% for group in version.ingredients | groupby('ingredient_type') %}
             <section class="p-5">
-                <h3 class="mb-3 font-semibold text-emerald-800">
+                <h3 class="mb-3 font-semibold accent-strong">
                     {{ categories.get(group.grouper, group.grouper) }}
                 </h3>
 
@@ -220,7 +220,7 @@
             {% for step in version.steps %}
             <li class="rounded-xl border border-slate-200 bg-white p-5">
                 <div class="flex items-start gap-3">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 font-semibold text-emerald-800">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full accent-soft font-semibold accent-strong">
                         {{ step.position }}
                     </span>
 

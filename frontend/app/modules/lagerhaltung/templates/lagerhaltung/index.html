@@ -1,10 +1,8 @@
 {% extends "base.html" %}
 {% block title %}Lagerhaltung · Brausteuerung{% endblock %}
 {% block content %}
-<section class="mx-auto max-w-7xl rounded-xl border border-slate-200 bg-white p-6">
-    <h2 class="text-lg font-semibold">Geplante Funktionen</h2>
-    <p class="mt-2">Rohstoffe und Chargen verwalten und den Verbrauch je Sud erfassen.</p>
-    <p class="mt-3 text-slate-600">Rezeptmengen verändern derzeit keinen Lagerbestand.</p>
-    <a class="mt-5 inline-block text-emerald-800 underline" href="{{ url_for('rezepte.index') }}">Zur Rezeptliste</a>
-</section>
+{% with goal="Rohstoffe und Chargen verwalten und den Verbrauch je Sud erfassen.",
+        limitation="Rezeptmengen verändern derzeit keinen Lagerbestand." %}
+    {% include "components/planned_module.html" %}
+{% endwith %}
 {% endblock %}

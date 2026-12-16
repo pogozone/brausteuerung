@@ -8,13 +8,13 @@
 
     <a href="{{ url_for('rezepte.index') }}"
        aria-current="{{ 'false' if chats_active else 'page' }}"
-       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+       class="nav-tab">
         Rezepte
     </a>
 
     <a href="{{ url_for('rezepte.chats') }}"
        aria-current="{{ 'page' if chats_active else 'false' }}"
-       class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">
+       class="nav-tab">
         Chats
     </a>
 </nav>

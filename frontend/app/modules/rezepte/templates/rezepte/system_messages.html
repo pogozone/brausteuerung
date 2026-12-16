@@ -4,9 +4,9 @@
 <section class="mx-auto max-w-5xl space-y-6">
 
   <p>Hier steht, welche Systemnachrichten bei Chat, Zusammenfassung und Umwandlung gesendet werden. Die Reihenfolge folgt der Position; inaktive Einträge werden nicht gesendet. Dateien im Prompt-Verzeichnis werden nicht automatisch geladen.</p>
-  <p>„Ausgewählte Rolle“ verwendet den Text aus <a class="text-emerald-700 underline" href="{{ url_for('rezepte.role_system') }}">Role System</a>. Die Textanweisungen sind hier direkt bearbeitbar.</p>
+  <p>„Ausgewählte Rolle“ verwendet den Text aus <a class="accent-text underline" href="{{ url_for('rezepte.role_system') }}">Role System</a>. Die Textanweisungen sind hier direkt bearbeitbar.</p>
   {% if error %}<p role="alert" data-form-error data-fields="{{ error_field or '' }}" class="rounded bg-red-50 p-3 text-red-800">{{ error }}</p>{% endif %}
-  {% if saved %}<p role="status" class="rounded bg-emerald-50 p-3 text-emerald-800">Änderung gespeichert.</p>{% endif %}
+  {% if saved %}<p role="status" class="rounded accent-soft p-3 accent-strong">Änderung gespeichert.</p>{% endif %}
   {% set labels = {'chat': 'Chat', 'summary': 'Zusammenfassung', 'conversion': 'Umwandlung ins Rezept'} %}
   {% for step, label in labels.items() %}
   <section class="space-y-4 rounded-lg border bg-white p-5">
@@ -22,7 +22,7 @@
       <input type="hidden" name="step" value="{{ step }}">
       <label class="block">Inhalt (bei Textanweisung oder RAG-Quelle)<textarea id="system-message-{{ item.id }}-content" name="content" rows="5" class="mt-1 w-full rounded border p-2">{{ item.content }}</textarea></label>
       <label class="inline-flex items-center gap-2"><input type="checkbox" name="enabled" {{ 'checked' if item.enabled }}>Aktiv</label>
-      <div class="flex gap-4"><button name="action" value="save" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800">Speichern</button><button name="action" value="delete" formnovalidate onclick="return confirm('Systemnachricht wirklich löschen?')" class="text-red-700 underline">Löschen</button></div>
+      <div class="flex gap-4"><button name="action" value="save" class="rounded action-primary px-4 py-2">Speichern</button><button name="action" value="delete" formnovalidate onclick="return confirm('Systemnachricht wirklich löschen?')" class="text-red-700 underline">Löschen</button></div>
     </form>
     {% else %}<p class="text-sm text-slate-500">Für diesen Schritt ist keine Systemnachricht konfiguriert.</p>{% endfor %}
     <details class="rounded bg-slate-100 p-3"><summary class="cursor-pointer font-medium">Aktuell gesendete Systemnachrichten anzeigen</summary>
@@ -40,7 +40,7 @@
       <label>Position<input id="system-message-new-position" name="position" type="number" min="1" max="1000" value="30" required class="block w-full rounded border p-2"></label>
       <label class="sm:col-span-2">Inhalt (bei Textanweisung oder RAG-Kontext)<textarea id="system-message-new-content" name="content" rows="6" class="block w-full rounded border p-2"></textarea></label>
       <label><input type="checkbox" name="enabled" checked> Aktiv</label>
-      <button name="action" value="save" class="rounded bg-emerald-700 px-4 py-2 text-white hover:bg-emerald-800">Hinzufügen</button>
+      <button name="action" value="save" class="rounded action-primary px-4 py-2">Hinzufügen</button>
     </form>
   </section>
 </section>

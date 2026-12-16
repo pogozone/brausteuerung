@@ -6,9 +6,13 @@
 
     <title>{% block title %}Brausteuerung{% endblock %}</title>
 
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/utilities.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/switch.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/busy.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/interactions.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/modules.css') }}">
 
     {% block styles %}{% endblock %}
 </head>
@@ -20,7 +24,7 @@
     </a>
 
     <header class="border-b border-slate-200 bg-white">
-        <div class="flex items-center justify-between gap-6 px-6 py-5 lg:px-10">
+        <div class="flex flex-wrap items-center justify-between gap-6 px-6 py-5 lg:px-10">
             <a href="{{ url_for('rezepte.index') }}"
                class="text-lg font-semibold tracking-tight">
                 Brausteuerung
@@ -29,7 +33,7 @@
             <nav aria-label="Hauptnavigation" class="flex flex-wrap gap-4">
                 {% for item in nav_main %}
                 <a href="{{ url_for(item.endpoint) }}" aria-current="{{ 'page' if request.blueprint == item.module else 'false' }}"
-                   class="text-sm font-medium text-slate-600 hover:text-emerald-900 aria-[current=page]:text-emerald-700 aria-[current=page]:underline">{{ item.label }}</a>
+                   class="text-sm font-medium text-slate-600 main-link">{{ item.label }}</a>
                 {% endfor %}
             </nav>
         </div>
@@ -42,7 +46,7 @@
             <nav aria-label="Modulnavigation" class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
                 {% for entry in nav_module.sections %}
                 <a href="{{ url_for(entry.endpoint) }}" aria-current="{{ 'page' if nav_section and nav_section.id == entry.id else 'false' }}"
-                   class="rounded-md px-4 py-2 text-sm font-medium text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">{{ entry.label }}</a>
+                   class="font-medium nav-tab">{{ entry.label }}</a>
                 {% endfor %}
             </nav>
             {% endif %}
@@ -51,7 +55,7 @@
             <nav aria-label="Featurenavigation" class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
                 {% for entry in nav_section.features %}
                 <a href="{{ url_for(entry.endpoint) }}" aria-current="{{ 'page' if nav_feature and nav_feature.id == entry.id else 'false' }}"
-                   class="rounded-md px-4 py-2 text-sm text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 aria-[current=page]:bg-emerald-50 aria-[current=page]:text-emerald-700">{{ entry.label }}</a>
+                   class="nav-tab">{{ entry.label }}</a>
                 {% endfor %}
             </nav>
             {% endif %}

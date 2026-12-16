@@ -27,7 +27,7 @@
 
             <div class="flex items-center gap-4 text-sm">
                 <a href="{{ url_for('rezepte.role_system', edit=role.id) }}"
-                   class="text-emerald-700">
+                   class="accent-text">
                     Bearbeiten
                 </a>
 
@@ -36,7 +36,7 @@
 
                     <button name="action"
                             value="{{ 'deactivate' if role.active else 'activate' }}"
-                            class="cursor-pointer text-emerald-700">
+                            class="cursor-pointer accent-text">
                         {{ 'Deaktivieren' if role.active else 'Aktivieren' }}
                     </button>
 
@@ -82,7 +82,7 @@
 
         <button name="action"
                 value="save"
-                class="rounded-md bg-emerald-700 px-4 py-2 text-white">
+                class="rounded-md action-primary px-4 py-2">
             Speichern
         </button>
 

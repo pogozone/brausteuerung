@@ -5,7 +5,7 @@
     <h2 class="text-xl font-semibold">„{{ name }}“ archivieren?</h2>
     <p>Das Rezept verschwindet aus der aktiven Liste und der Rezeptsuche. Alle Versionen bleiben gespeichert.</p>
     <form method="post">
-        <button class="rounded bg-emerald-800 px-4 py-2 text-white" name="confirm" value="yes">Archivieren</button>
+        <button class="rounded action-primary px-4 py-2" name="confirm" value="yes">Archivieren</button>
     </form>
     <a class="inline-block underline" href="{{ url_for('rezepte.index') }}">Zur Rezeptliste</a>
 </section>

@@ -6,7 +6,7 @@
      data-check-url="{{ url_for('rezepte.check_recipe', recipe_id=0) }}"
      class="space-y-4">
 
-    <p data-editor-mode class="text-sm font-semibold text-emerald-700">
+    <p data-editor-mode class="text-sm font-semibold accent-text">
         Neues Rezept
     </p>
 
@@ -29,21 +29,21 @@
         <button type="button"
                 data-editor-save
                 disabled
-                class="rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-50">
+                class="rounded-md action-primary px-4 py-2 text-sm font-medium disabled:opacity-50">
             Rezept anlegen
         </button>
 
         <button type="button"
                 data-editor-save-version
                 disabled
-                class="rounded-md border border-emerald-700 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">
+                class="rounded-md border accent-outline px-4 py-2 text-sm font-medium accent-strong accent-hover disabled:opacity-50">
             Als neue Version speichern
         </button>
 
         <button type="button"
                 data-editor-check
                 hidden
-                class="rounded-md border border-emerald-700 px-4 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-50 disabled:opacity-50">
+                class="rounded-md border accent-outline px-4 py-2 text-sm font-medium accent-strong accent-hover disabled:opacity-50">
             Rezept prüfen
         </button>
 
