@@ -1,1 +1,0 @@
-"""Platzhalter; noch keine Implementierung."""
