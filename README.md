@@ -55,6 +55,10 @@ Für Lagerhaltung, Belegungsplanung, Sudprotokolle, Benutzerverwaltung und Gerä
 
 Zwei Flask-Anwendungen teilen sich die Arbeit. Das Frontend rendert die Seiten und leitet fachliche Anfragen an das Backend weiter. Das Backend stellt die REST-API unter `/api/v1` bereit, validiert Eingaben und verwaltet die Fachdaten. Ein separater Prozess aktualisiert bei Bedarf die Suchindizes.
 
+[![Systemübersicht mit Weboberfläche, Backend, Datenhaltung, KI-Diensten und Indexer](docs/diagrams/system-architecture.svg)](docs/diagrams/system-architecture.svg)
+
+[KI-Aufrufe vom Chat zum Rezept](docs/architektur.md#vom-chat-zum-rezept) · [Anpassung an die Brauanlage](docs/architektur.md#anpassung-an-die-brauanlage) · [Bearbeitbare Übersicht](docs/diagrams/system-architecture.mmd)
+
 | Aufgabe | Technologien |
 | --- | --- |
 | Weboberfläche | Flask, Jinja, JavaScript, HTML, CSS |

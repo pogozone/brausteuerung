@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="953" viewBox="0 0 1200 953" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+<title id="title">Adapting a recipe</title><desc id="desc">The calculation preserves the original water ratio. The brewer reviews the result before saving.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 8 8"><path d="M0 0L8 4L0 8Z" fill="#435b70"/></marker></defs>
+<rect width="1200" height="953" rx="20" fill="#fafbfc"/>
+<path d="M42 120H1158" stroke="#cfdae2"/>
+<text x="42" y="52" text-anchor="start" font-size="34" fill="#163750" font-weight="700">Adapting a recipe</text>
+<text x="42" y="91" text-anchor="start" font-size="21" fill="#455d70" font-weight="400">The calculation preserves the original water ratio. The brewer reviews the result before saving.</text>
+<text x="1158" y="51" text-anchor="end" font-size="17" fill="#994617" font-weight="700">BRAUSTEUERUNG   /   03</text>
+<rect x="39.0" y="158" width="332" height="94" rx="14" fill="#f1ebfc" stroke="#67449d" stroke-width="1.7" />
+<path transform="translate(56.0 179) scale(.83)" d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="none" stroke="#67449d" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="215" y="198" text-anchor="middle" font-size="23" fill="#67449d" font-weight="700">AI-assisted draft</text>
+<text x="205" y="230" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">From the recipe chat</text>
+<rect x="434.0" y="158" width="332" height="94" rx="14" fill="#e3f5ef" stroke="#056957" stroke-width="1.7" />
+<path transform="translate(451.0 179) scale(.83)" d="M1 3h22v18H1z M1 9h22 M5 6h1 M10 6h1" fill="none" stroke="#056957" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="198" text-anchor="middle" font-size="23" fill="#056957" font-weight="700">Recipe editor</text>
+<text x="600" y="230" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Enter or revise a recipe</text>
+<rect x="829.0" y="158" width="332" height="94" rx="14" fill="#fff3ca" stroke="#795605" stroke-width="1.7" />
+<path transform="translate(846.0 179) scale(.83)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" fill="none" stroke="#795605" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="1005" y="198" text-anchor="middle" font-size="23" fill="#795605" font-weight="700">Source version</text>
+<text x="995" y="230" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Stored recipe and steps</text>
+<rect x="39.0" y="343" width="332" height="94" rx="14" fill="#fcebdc" stroke="#994617" stroke-width="1.7" />
+<path transform="translate(56.0 364) scale(.83)" d="M4 10h16v6q0 5-5 5H9q-5 0-5-5Z M2 10h20 M7 6q-2-2 0-4 M13 6q-2-2 0-4 M19 6q-2-2 0-4" fill="none" stroke="#994617" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="215" y="383" text-anchor="middle" font-size="23" fill="#994617" font-weight="700">System profile</text>
+<text x="205" y="415" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Water, mash and kettle limits</text>
+<rect x="434.0" y="343" width="332" height="94" rx="14" fill="#e8f1fb" stroke="#183f68" stroke-width="1.7" />
+<path transform="translate(451.0 364) scale(.83)" d="M2 3h8v8H2z M14 3h8v8h-8z M2 15h8v7H2z M14 15h8v7h-8z" fill="none" stroke="#183f68" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="383" text-anchor="middle" font-size="23" fill="#183f68" font-weight="700">Check inputs</text>
+<text x="600" y="415" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Version, profile and water target</text>
+<rect x="829.0" y="343" width="332" height="94" rx="14" fill="#fcebdc" stroke="#994617" stroke-width="1.7" />
+<path transform="translate(846.0 364) scale(.83)" d="M4 10h16v6q0 5-5 5H9q-5 0-5-5Z M2 10h20 M7 6q-2-2 0-4 M13 6q-2-2 0-4 M19 6q-2-2 0-4" fill="none" stroke="#994617" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="1005" y="383" text-anchor="middle" font-size="23" fill="#994617" font-weight="700">Scale quantities</text>
+<text x="995" y="415" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Water, ingredients and additions</text>
+<rect x="39.0" y="532" width="332" height="94" rx="14" fill="#fff3ca" stroke="#795605" stroke-width="1.7" />
+<path transform="translate(56.0 553) scale(.83)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" fill="none" stroke="#795605" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="215" y="572" text-anchor="middle" font-size="23" fill="#795605" font-weight="700">New version</text>
+<text x="205" y="604" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Linked to the brewing system</text>
+<rect x="434.0" y="532" width="332" height="94" rx="14" fill="#e8f1fb" stroke="#183f68" stroke-width="1.7" />
+<path transform="translate(451.0 553) scale(.83)" d="M2 3h8v8H2z M14 3h8v8h-8z M2 15h8v7H2z M14 15h8v7h-8z" fill="none" stroke="#183f68" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="572" text-anchor="middle" font-size="23" fill="#183f68" font-weight="700">Recheck on save</text>
+<text x="600" y="604" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Source, profile and amounts</text>
+<rect x="829.0" y="532" width="332" height="94" rx="14" fill="#e3f5ef" stroke="#056957" stroke-width="1.7" />
+<path transform="translate(846.0 553) scale(.83)" d="M1 3h22v18H1z M1 9h22 M5 6h1 M10 6h1" fill="none" stroke="#056957" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="1005" y="572" text-anchor="middle" font-size="23" fill="#056957" font-weight="700">Review preview</text>
+<text x="995" y="604" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Check warnings and edit amounts</text>
+<rect x="39.0" y="740" width="332" height="94" rx="14" fill="#f1f3f6" stroke="#596678" stroke-width="1.7" stroke-dasharray="8 6"/>
+<path transform="translate(56.0 761) scale(.83)" d="M12 2 A10 10 0 1 1 11.99 2 M12 6v6l5 3" fill="none" stroke="#596678" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="215" y="780" text-anchor="middle" font-size="23" fill="#596678" font-weight="700">Brew plan</text>
+<text x="205" y="812" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Prepare the process</text>
+<rect x="434.0" y="740" width="332" height="94" rx="14" fill="#f1f3f6" stroke="#596678" stroke-width="1.7" stroke-dasharray="8 6"/>
+<path transform="translate(451.0 761) scale(.83)" d="M12 2 A10 10 0 1 1 11.99 2 M12 6v6l5 3" fill="none" stroke="#596678" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="780" text-anchor="middle" font-size="23" fill="#596678" font-weight="700">Device control</text>
+<text x="600" y="812" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Run the brew plan</text>
+<rect x="829.0" y="740" width="332" height="94" rx="14" fill="#f1f3f6" stroke="#596678" stroke-width="1.7" stroke-dasharray="8 6"/>
+<path transform="translate(846.0 761) scale(.83)" d="M12 2 A10 10 0 1 1 11.99 2 M12 6v6l5 3" fill="none" stroke="#596678" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="1005" y="780" text-anchor="middle" font-size="23" fill="#596678" font-weight="700">Batch log</text>
+<text x="995" y="812" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Record actual measurements</text>
+<path d="M371.0 205 L434.0 205" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<path d="M766.0 205 L829.0 205" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="402" y="191" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Save</text>
+<path d="M995 252 L995 318 L600 318 L600 343" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="792" y="303" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Select version</text>
+<path d="M371.0 390 L434.0 390" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<path d="M766.0 390 L829.0 390" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<path d="M995 437 L995 532" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="1050" y="490" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Preview</text>
+<path d="M829.0 579 L766.0 579" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="797" y="565" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Save</text>
+<path d="M434.0 579 L371.0 579" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<path d="M205 626 L205 740" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" stroke-dasharray="8 6"/>
+<text x="263" y="688" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Planned</text>
+<path d="M371.0 787 L434.0 787" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" stroke-dasharray="8 6"/>
+<path d="M766.0 787 L829.0 787" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" stroke-dasharray="8 6"/>
+<path transform="translate(50 902) scale(.8)" d="M1 3h22v18H1z M1 9h22 M5 6h1 M10 6h1" stroke="#056957" stroke-width="2" fill="none"/>
+<text x="80" y="919" text-anchor="start" font-size="18" fill="#056957" font-weight="600">Interface</text>
+<path transform="translate(237 902) scale(.8)" d="M2 3h8v8H2z M14 3h8v8h-8z M2 15h8v7H2z M14 15h8v7h-8z" stroke="#183f68" stroke-width="2" fill="none"/>
+<text x="267" y="919" text-anchor="start" font-size="18" fill="#183f68" font-weight="600">Application</text>
+<path transform="translate(424 902) scale(.8)" d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" stroke="#67449d" stroke-width="2" fill="none"/>
+<text x="454" y="919" text-anchor="start" font-size="18" fill="#67449d" font-weight="600">AI services</text>
+<path transform="translate(611 902) scale(.8)" d="M4 10h16v6q0 5-5 5H9q-5 0-5-5Z M2 10h20 M7 6q-2-2 0-4 M13 6q-2-2 0-4 M19 6q-2-2 0-4" stroke="#994617" stroke-width="2" fill="none"/>
+<text x="641" y="919" text-anchor="start" font-size="18" fill="#994617" font-weight="600">Brewing</text>
+<path transform="translate(798 902) scale(.8)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" stroke="#795605" stroke-width="2" fill="none"/>
+<text x="828" y="919" text-anchor="start" font-size="18" fill="#795605" font-weight="600">Data</text>
+<path transform="translate(985 902) scale(.8)" d="M12 2 A10 10 0 1 1 11.99 2 M12 6v6l5 3" stroke="#596678" stroke-width="2" fill="none"/>
+<text x="1015" y="919" text-anchor="start" font-size="18" fill="#596678" font-weight="600">Planned</text>
+</svg>

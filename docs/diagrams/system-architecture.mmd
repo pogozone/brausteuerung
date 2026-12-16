@@ -1,0 +1,26 @@
+%% System architecture
+flowchart TD
+    Browser["Browser · HTML · JavaScript"]:::web
+    UI["Flask frontend · Jinja · port 5000"]:::web
+    Trace["Langfuse · Optional trace export"]:::ai
+    API["Flask backend   /   REST API   /   port 5001 · Recipes     •     Hardware     •     Glossary     •     Analytics     •     AI requests and tracing"]:::app
+    Browser -->|HTTP| UI
+    UI -->|/api/v1 · JSON, files and streams| API
+    API -->|Traces| Trace
+    Files["File storage · Images and PDFs"]:::data
+    API -->|Read / write| Files
+    DB["SQL database · SQLite or MySQL"]:::data
+    API -->|Data / index jobs| DB
+    Q["Qdrant · Vectors · port 6333"]:::data
+    API -->|Search| Q
+    AI["AI providers · OpenAI or OpenRouter"]:::ai
+    API -->|Model calls| AI
+    Worker["Background indexer · Processes pending recipe and hardware revisions"]:::app
+    Worker -->|Read PDF text| Files
+    Worker -->|Track revisions| DB
+    Worker -->|Update index| Q
+    Worker -->|Embeddings| AI
+    classDef web fill:#e3f5ef,stroke:#056957,color:#056957,stroke-width:2px
+    classDef app fill:#e8f1fb,stroke:#183f68,color:#183f68,stroke-width:2px
+    classDef ai fill:#f1ebfc,stroke:#67449d,color:#67449d,stroke-width:2px
+    classDef data fill:#fff3ca,stroke:#795605,color:#795605,stroke-width:2px

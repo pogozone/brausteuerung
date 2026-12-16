@@ -1,0 +1,31 @@
+%% Adapting a recipe
+flowchart TD
+    Draft["AI-assisted draft · From the recipe chat"]:::ai
+    Edit["Recipe editor · Enter or revise a recipe"]:::web
+    Version["Source version · Stored recipe and steps"]:::data
+    Profile["System profile · Water, mash and kettle limits"]:::brew
+    Load["Check inputs · Version, profile and water target"]:::app
+    Scale["Scale quantities · Water, ingredients and additions"]:::brew
+    New["New version · Linked to the brewing system"]:::data
+    Verify["Recheck on save · Source, profile and amounts"]:::app
+    Preview["Review preview · Check warnings and edit amounts"]:::web
+    Plan["Brew plan · Prepare the process"]:::plan
+    Control["Device control · Run the brew plan"]:::plan
+    Log["Batch log · Record actual measurements"]:::plan
+    Draft --> Edit
+    Edit -->|Save| Version
+    Version -->|Select version| Load
+    Profile --> Load
+    Load --> Scale
+    Scale -->|Preview| Preview
+    Preview -->|Save| Verify
+    Verify --> New
+    New -.->|Planned| Plan
+    Plan -.-> Control
+    Control -.-> Log
+    classDef web fill:#e3f5ef,stroke:#056957,color:#056957,stroke-width:2px
+    classDef app fill:#e8f1fb,stroke:#183f68,color:#183f68,stroke-width:2px
+    classDef ai fill:#f1ebfc,stroke:#67449d,color:#67449d,stroke-width:2px
+    classDef brew fill:#fcebdc,stroke:#994617,color:#994617,stroke-width:2px
+    classDef data fill:#fff3ca,stroke:#795605,color:#795605,stroke-width:2px
+    classDef plan fill:#f1f3f6,stroke:#596678,color:#596678,stroke-width:2px,stroke-dasharray:6 4

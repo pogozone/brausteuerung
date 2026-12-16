@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" role="img" aria-labelledby="title desc" font-family="Arial, Helvetica, sans-serif">
+<title id="title">System architecture</title><desc id="desc">Arrows show who initiates an operation. The indexer runs separately from web requests.</desc>
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 8 8"><path d="M0 0L8 4L0 8Z" fill="#435b70"/></marker></defs>
+<rect width="1200" height="840" rx="20" fill="#fafbfc"/>
+<path d="M42 120H1158" stroke="#cfdae2"/>
+<text x="42" y="52" text-anchor="start" font-size="34" fill="#163750" font-weight="700">System architecture</text>
+<text x="42" y="91" text-anchor="start" font-size="21" fill="#455d70" font-weight="400">Arrows show who initiates an operation. The indexer runs separately from web requests.</text>
+<text x="1158" y="51" text-anchor="end" font-size="17" fill="#994617" font-weight="700">BRAUSTEUERUNG   /   01</text>
+<rect x="48.0" y="160" width="310" height="94" rx="14" fill="#e3f5ef" stroke="#056957" stroke-width="1.7" />
+<path transform="translate(65.0 181) scale(.83)" d="M1 3h22v18H1z M1 9h22 M5 6h1 M10 6h1" fill="none" stroke="#056957" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="213" y="200" text-anchor="middle" font-size="23" fill="#056957" font-weight="700">Browser</text>
+<text x="203" y="232" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">HTML · JavaScript</text>
+<rect x="442.0" y="160" width="316" height="94" rx="14" fill="#e3f5ef" stroke="#056957" stroke-width="1.7" />
+<path transform="translate(459.0 181) scale(.83)" d="M1 3h22v18H1z M1 9h22 M5 6h1 M10 6h1" fill="none" stroke="#056957" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="200" text-anchor="middle" font-size="23" fill="#056957" font-weight="700">Flask frontend</text>
+<text x="600" y="232" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Jinja · port 5000</text>
+<rect x="842.0" y="160" width="310" height="94" rx="14" fill="#f1ebfc" stroke="#67449d" stroke-width="1.7" />
+<path transform="translate(859.0 181) scale(.83)" d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="none" stroke="#67449d" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="1007" y="200" text-anchor="middle" font-size="23" fill="#67449d" font-weight="700">Langfuse</text>
+<text x="997" y="232" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Optional trace export</text>
+<rect x="48.0" y="347" width="1104" height="94" rx="14" fill="#e8f1fb" stroke="#183f68" stroke-width="1.7" />
+<path transform="translate(65.0 368) scale(.83)" d="M2 3h8v8H2z M14 3h8v8h-8z M2 15h8v7H2z M14 15h8v7h-8z" fill="none" stroke="#183f68" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="387" text-anchor="middle" font-size="23" fill="#183f68" font-weight="700">Flask backend   /   REST API   /   port 5001</text>
+<text x="600" y="419" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Recipes     •     Hardware     •     Glossary     •     Analytics     •     AI requests and tracing</text>
+<path d="M358.0 207 L442.0 207" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="400" y="192" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">HTTP</text>
+<path d="M600 254 L600 347" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="777" y="306" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">/api/v1 · JSON, files and streams</text>
+<path d="M997 347 L997 254" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="1044" y="306" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Traces</text>
+<rect x="48.0" y="517" width="264" height="94" rx="14" fill="#fff3ca" stroke="#795605" stroke-width="1.7" />
+<path transform="translate(65.0 538) scale(.83)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" fill="none" stroke="#795605" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="190" y="557" text-anchor="middle" font-size="23" fill="#795605" font-weight="700">File storage</text>
+<text x="180" y="589" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Images and PDFs</text>
+<path d="M90 441 L90 517" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="194" y="487" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Read / write</text>
+<rect x="328.0" y="517" width="264" height="94" rx="14" fill="#fff3ca" stroke="#795605" stroke-width="1.7" />
+<path transform="translate(345.0 538) scale(.83)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" fill="none" stroke="#795605" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="470" y="557" text-anchor="middle" font-size="23" fill="#795605" font-weight="700">SQL database</text>
+<text x="460" y="589" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">SQLite or MySQL</text>
+<path d="M370 441 L370 517" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="474" y="487" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Data / index jobs</text>
+<rect x="608.0" y="517" width="264" height="94" rx="14" fill="#fff3ca" stroke="#795605" stroke-width="1.7" />
+<path transform="translate(625.0 538) scale(.83)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" fill="none" stroke="#795605" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="750" y="557" text-anchor="middle" font-size="23" fill="#795605" font-weight="700">Qdrant</text>
+<text x="740" y="589" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Vectors · port 6333</text>
+<path d="M650 441 L650 517" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="754" y="487" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Search</text>
+<rect x="888.0" y="517" width="264" height="94" rx="14" fill="#f1ebfc" stroke="#67449d" stroke-width="1.7" />
+<path transform="translate(905.0 538) scale(.83)" d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" fill="none" stroke="#67449d" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="1030" y="557" text-anchor="middle" font-size="23" fill="#67449d" font-weight="700">AI providers</text>
+<text x="1020" y="589" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">OpenAI or OpenRouter</text>
+<path d="M930 441 L930 517" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="1034" y="487" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Model calls</text>
+<rect x="48.0" y="669" width="1104" height="94" rx="14" fill="#e8f1fb" stroke="#183f68" stroke-width="1.7" />
+<path transform="translate(65.0 690) scale(.83)" d="M2 3h8v8H2z M14 3h8v8h-8z M2 15h8v7H2z M14 15h8v7h-8z" fill="none" stroke="#183f68" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.1"/>
+<text x="610" y="709" text-anchor="middle" font-size="23" fill="#183f68" font-weight="700">Background indexer</text>
+<text x="600" y="741" text-anchor="middle" font-size="19" fill="#182f43" font-weight="500">Processes pending recipe and hardware revisions</text>
+<path d="M90 669 L90 611" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="196" y="646" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Read PDF text</text>
+<path d="M370 669 L370 611" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="476" y="646" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Track revisions</text>
+<path d="M650 669 L650 611" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="756" y="646" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Update index</text>
+<path d="M930 669 L930 611" stroke="#435b70" fill="none" stroke-width="2.4" marker-end="url(#arrow)" />
+<text x="1036" y="646" text-anchor="middle" font-size="18" fill="#394e61" font-weight="600">Embeddings</text>
+<path transform="translate(50 789) scale(.8)" d="M1 3h22v18H1z M1 9h22 M5 6h1 M10 6h1" stroke="#056957" stroke-width="2" fill="none"/>
+<text x="80" y="806" text-anchor="start" font-size="18" fill="#056957" font-weight="600">Interface</text>
+<path transform="translate(330 789) scale(.8)" d="M2 3h8v8H2z M14 3h8v8h-8z M2 15h8v7H2z M14 15h8v7h-8z" stroke="#183f68" stroke-width="2" fill="none"/>
+<text x="360" y="806" text-anchor="start" font-size="18" fill="#183f68" font-weight="600">Application</text>
+<path transform="translate(610 789) scale(.8)" d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z" stroke="#67449d" stroke-width="2" fill="none"/>
+<text x="640" y="806" text-anchor="start" font-size="18" fill="#67449d" font-weight="600">AI services</text>
+<path transform="translate(890 789) scale(.8)" d="M2 5C2 0 22 0 22 5S2 10 2 5V19C2 24 22 24 22 19V5 M2 12C2 17 22 17 22 12" stroke="#795605" stroke-width="2" fill="none"/>
+<text x="920" y="806" text-anchor="start" font-size="18" fill="#795605" font-weight="600">Data</text>
+</svg>

@@ -1,0 +1,31 @@
+%% From chat to recipe
+flowchart TD
+    User["User message · Question and chat history"]:::web
+    Context["Build context · Role, prompts and sampling"]:::app
+    RAG["Recipe search · Qdrant + SQL · optional"]:::data
+    Tools["Tool dispatcher · Approved recipe versions only"]:::app
+    Model["Chat model · Stream replies or request tools"]:::ai
+    Reply["Chat response · Review the conversation"]:::web
+    Check["Validate draft · JSON Schema and boil timing"]:::app
+    Convert["Conversion call · Extract structured recipe data"]:::ai
+    Summary["Summary call · No retrieval or tools"]:::ai
+    Editor["Recipe editor · Review and edit the draft"]:::web
+    Save["Manual save · Confirm the recipe version"]:::brew
+    SQL["SQL database · Recipe, version and index job"]:::data
+    User --> Context
+    RAG --> Context
+    Context -->|Model request| Model
+    Model -->|Call| Tools
+    Tools -->|Result| Model
+    Model --> Reply
+    Reply -->|User requests conversion| Summary
+    Summary --> Convert
+    Convert --> Check
+    Check -->|Valid draft| Editor
+    Editor --> Save
+    Save --> SQL
+    classDef web fill:#e3f5ef,stroke:#056957,color:#056957,stroke-width:2px
+    classDef app fill:#e8f1fb,stroke:#183f68,color:#183f68,stroke-width:2px
+    classDef ai fill:#f1ebfc,stroke:#67449d,color:#67449d,stroke-width:2px
+    classDef brew fill:#fcebdc,stroke:#994617,color:#994617,stroke-width:2px
+    classDef data fill:#fff3ca,stroke:#795605,color:#795605,stroke-width:2px
