@@ -6,6 +6,7 @@ Die folgenden Beispiele beziehen sich auf die lokale Basis `http://127.0.0.1:500
 | --- | --- | --- |
 | GET | `/rezepte` | Rezeptliste |
 | GET | `/rezepte/{id}` | Einzelnes Rezept |
+| POST | `/rezepte/delete/{id}` | Rezept archivieren und Suchindex zur Aktualisierung vormerken. Versionen bleiben gespeichert. |
 | POST | `/rezepte/brauknecht` | Chat |
 | GET | `/rezepte/rag/status` | Indexstand |
 | POST | `/rezepte/rag/search` | Testsuche |

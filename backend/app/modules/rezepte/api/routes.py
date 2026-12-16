@@ -42,7 +42,7 @@ rezepte_api.register_blueprint(recipe_versions_api)
 @rezepte_api.route("", methods=["GET"])
 def list_recipes():
     recipes = db.session.scalars(
-        db.select(Recipe).order_by(Recipe.name)
+        db.select(Recipe).where(Recipe.archived.is_(False)).order_by(Recipe.name)
     ).all()
 
     return {
@@ -120,31 +120,23 @@ def update_recipe(recipe_id):
     return RecipeService.update(recipe_id, data)
 
 @rezepte_api.route("/delete/<int:recipe_id>", methods=["POST"])
-def delete_recipe():
-    """not really delete but make it invisible in frontend"""
-    return {"recipe": None}
+def delete_recipe(recipe_id):
+    """Blendet das Rezept aus und aktualisiert den Suchindex atomar."""
+    from ..application.rag import queue
+    recipe = db.session.get(Recipe, recipe_id)
+    if recipe is None:
+        return {"error": "Rezept nicht gefunden."}, 404
+    if not recipe.archived:
+        try:
+            recipe.archived = True
+            for version in recipe.versions:
+                queue(version)
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            return {"error": "Archivierung fehlgeschlagen."}, 500
+    return {"recipe_id": recipe_id, "archived": True}
 
-
-
-
-"""
-CRUD:
-add_recipe
-get_recipe
-update_recipe
-delete_recipe
-
-list_recipes
-
-add_ingredient
-get_ingredient
-update_ingredient
-delete_ingredient
-
-list_ingredients
-
-tests
-"""
 
 @rezepte_api.post('/<int:recipe_id>/adaptations/preview')
 def preview_adaptation(recipe_id):

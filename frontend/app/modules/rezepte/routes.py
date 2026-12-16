@@ -16,7 +16,7 @@ def index():
         response.raise_for_status()
 
     except requests.RequestException:
-        return {"error": "Die Rezept-API ist nicht erreichbar."}, 502
+        return render_template("rezepte/error.html", error="Die Rezept-API ist nicht erreichbar."), 502
 
     return render_template(
         "rezepte/list.html",
@@ -70,9 +70,26 @@ def edit(recipe_id):
         url_for("rezepte.develop", recipe_id=recipe_id, view="editor")
     )
 
-@blueprint.get("/<int:recipe_id>/archivieren/")
+@blueprint.route("/<int:recipe_id>/archivieren/", methods=["GET", "POST"])
 def archive(recipe_id):
-    return render_template("rezepte/archive.html", recipe_id=recipe_id)
+    base = current_app.config["BACKEND_API_URL"].rstrip("/") + "/rezepte"
+    try:
+        if request.method == "POST":
+            if request.form.get("confirm") != "yes":
+                return render_template("rezepte/error.html", error="Bestätigung fehlt."), 400
+            response = requests.post(f"{base}/delete/{recipe_id}", timeout=10)
+        else:
+            response = requests.get(f"{base}/{recipe_id}", timeout=10)
+        if response.status_code == 404:
+            return render_template("rezepte/error.html", error="Rezept nicht gefunden."), 404
+        response.raise_for_status()
+        if request.method == "POST":
+            if response.json().get("archived") is not True:
+                raise ValueError("Keine Bestätigung")
+            return redirect(url_for("rezepte.index"), code=303)
+        return render_template("rezepte/archive.html", name=response.json()["name"])
+    except (requests.RequestException, ValueError, KeyError):
+        return render_template("rezepte/error.html", error="Archivierung nicht bestätigt. Bitte die Rezeptliste prüfen."), 502
 
 @blueprint.get("/develop/")
 def develop():

@@ -21,6 +21,7 @@ mysql = ["PyMySQL[rsa]>=1.1,<2"]
 
 [dependency-groups]
 dev = [
+    "nodejs-wheel>=24,<25",
     "pytest>=8,<10",
     "pytest-cov>=5,<8",
     "pytest-socket>=0.7,<1",

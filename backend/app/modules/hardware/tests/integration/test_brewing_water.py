@@ -74,86 +74,22 @@ def test_frontend_water_field_and_detail(front, client, http_backend):
     assert "80.000 l" in detail.text
 
 
-def test_chat_request_does_not_send_excluded_hardware(client, role, monkeypatch):
-    import json
-    from backend.app.modules.rezepte.application import brauknecht_controller
-    from backend.app.modules.rezepte.api import brauknecht
-
-    for name, limit in (("Passend", "80"), ("Zu klein", "60")):
-        client.post(BASE, json={"name": name, "equipment_profile": {
-            "max_brewing_water_l": limit}})
-    monkeypatch.setattr(brauknecht, "search", lambda *_: [])
-    monkeypatch.setattr(brauknecht, "search_hardware", lambda *_: [{
-        "name": "Zu klein", "text": "Zu klein"}])
-    captured = []
-
-    class Stream:
-        def iter_lines(self, **_):
-            yield b'data: ' + json.dumps({"choices": [{"delta": {}, "finish_reason": "stop"}]}).encode()
-            yield b'data: [DONE]'
-        def close(self):
-            pass
-
-    def open_stream(self, messages, tools=None, operation=None):
-        captured.append((messages, tools))
-        self.last_payload = {"messages": messages, "tools": tools}
-        return Stream()
-
-    monkeypatch.setattr(brauknecht_controller.BrauknechtClient, "open_stream", open_stream)
+def test_recipe_chat_rejects_hardware_tool(client, role):
     response = client.post("/api/v1/rezepte/brauknecht", json={
-        "messages": [{"role": "user", "content": "Welche Anlage passt für Hauptguss 50 l und Nachguss 30 l?"}],
+        "messages": [{"role": "user", "content": "Welche Anlage passt?"}],
         "tools_enabled": True, "selected_tools": ["find_suitable_brewing_systems"],
     })
-    assert response.status_code == 200
-    assert b"[DONE]" in response.data
-    assert "Zu klein" not in json.dumps(captured[0][0])
-    assert [tool["function"]["name"] for tool in captured[0][1]] == ["find_suitable_brewing_systems"]
-    general = client.post("/api/v1/rezepte/brauknecht", json={
-        "messages": [{"role": "user", "content": "Welche Hardware habe ich insgesamt?"}],
-        "tools_enabled": False,
-    })
-    assert general.status_code == 200
-    assert b"[DONE]" in general.data
-    assert "Zu klein" in json.dumps(captured[-1][0])
+    assert response.status_code == 400
+    assert "Rezept-Chat" in response.json["error"]
 
 
-def test_selected_tool_runs_and_followup_contains_only_eligible_system(client, role, monkeypatch):
+def test_water_tool_returns_only_eligible_system(client):
     import json
-    from backend.app.modules.rezepte.application import brauknecht_controller
-
     for name, limit in (("Passend", "80"), ("Zu klein", "60")):
-        client.post(BASE, json={"name": name, "equipment_profile": {
-            "max_brewing_water_l": limit}})
-    sent = []
-
-    class Stream:
-        def __init__(self, chunks):
-            self.chunks = chunks
-        def iter_lines(self, **_):
-            for chunk in self.chunks:
-                yield b"data: " + (json.dumps(chunk).encode() if isinstance(chunk, dict) else chunk)
-        def close(self):
-            pass
-
-    def open_stream(self, messages, tools=None, operation=None):
-        sent.append(json.loads(json.dumps(messages)))
-        self.last_payload = {"messages": messages, "tools": tools}
-        if len(sent) == 1:
-            return Stream([{"choices": [{"delta": {"tool_calls": [{
-                "index": 0, "id": "call-water", "function": {
-                    "name": "find_suitable_brewing_systems",
-                    "arguments": '{"mash_water_l":50,"sparge_water_l":30}',
-                }}]}, "finish_reason": "tool_calls"}]}, b"[DONE]"])
-        return Stream([{"choices": [{"delta": {"content": "Passend"}, "finish_reason": "stop"}]}, b"[DONE]"])
-
-    monkeypatch.setattr(brauknecht_controller.BrauknechtClient, "open_stream", open_stream)
-    response = client.post("/api/v1/rezepte/brauknecht", json={
-        "messages": [{"role": "user", "content": "Welche Anlage passt für Hauptguss 50 und Nachguss 30?"}],
-        "tools_enabled": True, "selected_tools": ["find_suitable_brewing_systems"], "rag_enabled": False,
-    })
-    assert response.status_code == 200 and b"[DONE]" in response.data
-    assert len(sent) == 2
-    result = json.loads(sent[1][-1]["content"])
+        assert client.post(BASE, json={"name": name, "equipment_profile": {
+            "max_brewing_water_l": limit}}).status_code == 201
+    result = ToolDispatcher.execute("find_suitable_brewing_systems",
+                                    json.dumps({"mash_water_l":50,"sparge_water_l":30}))
     assert result["brauwasser_gesamt_l"] == "80"
     assert [system["name"] for system in result["systems"]] == ["Passend"]
-    assert "Zu klein" not in json.dumps(sent[1])
+    assert "Zu klein" not in json.dumps(result)

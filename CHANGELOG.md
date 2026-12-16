@@ -1,5 +1,12 @@
 # Änderungen
 
+## 16. Dezember 2026 · Archivierung und Tests
+
+- Rezeptarchivierung mit Bestätigung und Aktualisierung des Suchindex ergänzt.
+- Bei Backendfehlern bleiben die Navigation und eine Fehlermeldung sichtbar.
+- Der Verbrauchsbericht zeigt kleine Beträge mit sechs Nachkommastellen.
+- Testdatenbank, simulierte Provider und Regressionstests aktualisiert. GitHub Actions führt pytest mit der bisherigen Abdeckungsgrenze aus.
+
 ## 16. Dezember 2026 · Installation
 
 - Paketdefinitionen im Projektstamm gebündelt, Python ab 3.12 vorgesehen und geprüfte Paketversionen für pip und uv festgeschrieben.

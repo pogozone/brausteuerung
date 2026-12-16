@@ -4,7 +4,7 @@ Stand 16. Dezember 2026. Die Übersicht beschreibt den Quellcode des Prototyps. 
 
 | Bereich | Vorhanden | Offene Punkte |
 | --- | --- | --- |
-| Rezepte | Chat, Umwandlung, Editor, Rezeptversionen und Anpassung | [Archivierungsfälle](tests/README.md) abschließen und den vollständigen Ablauf prüfen |
+| Rezepte | Chat, Umwandlung, Editor, Rezeptversionen und Anpassung | Wiederherstellung archivierter Rezepte in der Oberfläche vorsehen |
 | Hardware | Anlagenprofile, Komponenten, Bilder, Dokumente und Recherche | Reale Profilwerte und Grenzfälle an Testanlagen prüfen |
 | Suche | Getrennte Rezept- und Hardwareindizes | Trefferqualität anhand wiederholbarer Beispielfragen bewerten |
 | Auswertungen | Verbrauch, Kosten, Traces und Monitoring | Vollständigkeit je Anbieter überprüfen |

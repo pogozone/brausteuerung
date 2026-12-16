@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Rezepte · Brausteuerung{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl space-y-4 rounded-xl border bg-white p-6">
+    <h2 class="text-xl font-semibold">„{{ name }}“ archivieren?</h2>
+    <p>Das Rezept verschwindet aus der aktiven Liste und der Rezeptsuche. Alle Versionen bleiben gespeichert.</p>
+    <form method="post">
+        <button class="rounded bg-emerald-800 px-4 py-2 text-white" name="confirm" value="yes">Archivieren</button>
+    </form>
+    <a class="inline-block underline" href="{{ url_for('rezepte.index') }}">Zur Rezeptliste</a>
+</section>
+{% endblock %}

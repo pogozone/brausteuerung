@@ -82,6 +82,11 @@ class AnalyticsTests(unittest.TestCase):
             "BACKEND_API_URL": "http://backend.test/api/v1",
             "AI_USD_TO_EUR": "0.90", "AI_PROVIDER": "openrouter",
             "AI_MODEL": "openai/test", "OPEN_ROUTER_API_KEY": "test-only",
+            "AI_OPENROUTER_CHAT_URL": "https://provider.test/chat",
+            "AI_OPENROUTER_IMAGE_URL": "https://provider.test/image",
+            "AI_OPENROUTER_GENERATION_URL": "https://provider.test/generation",
+            "AI_OPENAI_CHAT_URL": "https://provider.test/openai",
+            "AI_IMAGE_PROVIDER": "openrouter", "AI_IMAGE_MODEL": "test-image",
         })
         self.environment.start()
         self.app = create_app()
@@ -144,7 +149,7 @@ class AnalyticsTests(unittest.TestCase):
         with patch("backend.app.core.ai_http.requests.post", return_value=FakeResponse(status=429)):
             with self.assertRaises(requests.HTTPError):
                 BrauknechtClient().open_stream([])
-        self.assertEqual([row.status for row in self.rows()], ["failed", "failed"])
+        self.assertEqual([row.status for row in self.rows()], ["failed", "failed", "failed"])
 
     def test_provider_stream_error(self):
         """Verhindert einen Erfolgsstatus nach einem Anbieterfehler im Stream."""
@@ -317,7 +322,7 @@ class AnalyticsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json["statistics"]["rezepte"]["recipes"], 1)
         self.assertEqual(response.json["statistics"]["rezepte"]["versions"], 1)
-        self.assertEqual(response.json["modules_with_api"], 3)
+        self.assertEqual(response.json["modules_with_api"], 4)
 
     def test_frontend_render_and_api_error(self):
         """Rendert die Auswertungsseite über gemockte Backend-HTTP-Antworten."""
@@ -326,11 +331,11 @@ class AnalyticsTests(unittest.TestCase):
         usage = self.client.get("/api/v1/auswertungen/usage").json
         client = frontend_app().test_client()
         with patch("frontend.app.modules.auswertungen.routes.requests.get", side_effect=[FakeResponse(body=overview), FakeResponse(body=usage)]):
-            response = client.get("/auswertungen/")
+            response = client.get("/auswertungen/berichte/")
             self.assertEqual(response.status_code, 200)
             self.assertIn("KI-Verbrauch", response.text)
         with patch("frontend.app.modules.auswertungen.routes.requests.get", side_effect=requests.Timeout()):
-            response = client.get("/auswertungen/")
+            response = client.get("/auswertungen/berichte/")
             self.assertEqual(response.status_code, 502)
             self.assertIn('role="alert"', response.text)
 
@@ -390,7 +395,9 @@ class AnalyticsTests(unittest.TestCase):
                 list(response.iter_lines())
                 response.close()
                 get.assert_called_once()
-        row, = self.rows()
+        rows = self.rows()
+        self.assertEqual(sum(r.operation == "generation" for r in rows), 1)
+        row, = [r for r in rows if r.operation != "generation"]
         self.assertEqual((row.input_tokens, row.output_tokens, row.total_tokens), (120, 30, 150))
         self.assertEqual(row.cost_eur, Decimal("0.0036"))
         data = self.client.get("/api/v1/auswertungen/usage").json
@@ -413,7 +420,9 @@ class AnalyticsTests(unittest.TestCase):
         with patch("backend.app.core.ai_http.requests.post", return_value=fake):
             with patch("backend.app.modules.auswertungen.recording.requests.get", return_value=FakeResponse(status=403)):
                 list(BrauknechtClient().open_stream([]).iter_lines())
-        row, = self.rows()
+        rows = self.rows()
+        self.assertEqual(sum(r.operation == "generation" for r in rows), 1)
+        row, = [r for r in rows if r.operation != "generation"]
         self.assertEqual(row.status, "success")
         self.assertIsNone(row.total_tokens)
         self.assertIsNone(row.cost_original)
@@ -431,7 +440,9 @@ class AnalyticsTests(unittest.TestCase):
             with patch("backend.app.core.ai_http.requests.post") as post:
                 self.assertEqual(repair()["changed"], 1)
                 post.assert_not_called()
-        row, = self.rows()
+        rows = self.rows()
+        self.assertEqual(sum(r.operation == "generation" for r in rows), 1)
+        row, = [r for r in rows if r.operation != "generation"]
         self.assertEqual(row.input_tokens, 90)
         self.assertEqual(row.total_tokens, 100)
         self.assertEqual(row.cost_eur, Decimal("0.008"))
@@ -450,7 +461,9 @@ class AnalyticsTests(unittest.TestCase):
             scheduled.assert_called_once()
         with patch("backend.repair_ai_usage.requests.get", return_value=FakeResponse(body=generation)):
             self.assertEqual(repair()["changed"], 1)
-        row, = self.rows()
+        rows = self.rows()
+        self.assertEqual(sum(r.operation == "generation" for r in rows), 1)
+        row, = [r for r in rows if r.operation != "generation"]
         self.assertEqual(row.total_tokens, 20)
         self.assertEqual(row.cost_original, Decimal("0.001"))
 
@@ -477,9 +490,9 @@ class AnalyticsTests(unittest.TestCase):
         overview = self.client.get("/api/v1/auswertungen/overview").json
         usage = self.client.get("/api/v1/auswertungen/usage").json
         with patch("frontend.app.modules.auswertungen.routes.requests.get", side_effect=[FakeResponse(body=overview), FakeResponse(body=usage)]):
-            response = frontend_app().test_client().get("/auswertungen/")
+            response = frontend_app().test_client().get("/auswertungen/berichte/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("0.002000 USD", response.text)
+        self.assertIn("0,002000 USD", response.text)
         self.assertIn("150", response.text)
 
 

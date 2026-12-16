@@ -7,7 +7,7 @@ Wie lässt sich ein erprobtes Bier auf einer kleineren Anlage brauen? Brausteuer
 
 ## Vom Gespräch zur Rezeptversion
 
-1. **Entwerfen.** Im Chat einen Bierstil und die gewünschten Aromen beschreiben. Bei Bedarf vorhandene Rezepte oder Anlagendaten über die semantische Suche einbeziehen.
+1. **Entwerfen.** Im Chat einen Bierstil und die gewünschten Aromen beschreiben. Bei Bedarf vorhandene Rezepte über die semantische Suche einbeziehen.
 2. **Prüfen.** Den Gesprächsstand in ein strukturiertes Rezept umwandeln. Im JSON-Editor Hauptguss, Nachguss, Zutaten, Zugaben und Rastzeiten kontrollieren.
 3. **Anpassen.** Eine gespeicherte Version und ein Anlagenprofil auswählen. Mengen und Warnungen in der Vorschau prüfen und das Ergebnis als eigene Version speichern.
 4. **Nachvollziehen.** In den Auswertungen KI-Aufrufe, Verbrauch, Kosten und Laufzeiten untersuchen. Die verfügbaren Messwerte hängen vom Anbieter ab.

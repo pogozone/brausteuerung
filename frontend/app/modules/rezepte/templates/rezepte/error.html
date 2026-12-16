@@ -1,20 +1,8 @@
 {% extends "base.html" %}
-
-{% block title %}Rezepte nicht verfügbar{% endblock %}
-
+{% block title %}Rezepte · Brausteuerung{% endblock %}
 {% block content %}
-<section class="panel empty-state" aria-labelledby="page-title">
-    <h3 id="page-title">Rezepte nicht verfügbar</h3>
-
-    <p role="alert">
-        Die Rezeptliste konnte nicht von der API geladen werden.
-    </p>
-
-    <a
-        class="button button--primary"
-        href="{{ url_for('rezepte.index') }}"
-    >
-        Erneut versuchen
-    </a>
+<section class="mx-auto max-w-3xl space-y-4 rounded-xl border bg-white p-6">
+    <p role="alert" class="text-red-800">{{ error }}</p>
+    <a class="inline-block underline" href="{{ url_for('rezepte.index') }}">Zur Rezeptliste</a>
 </section>
 {% endblock %}

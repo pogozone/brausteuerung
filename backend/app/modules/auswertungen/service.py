@@ -1,5 +1,5 @@
 """Aggregiert Kennzahlen und Verbrauch mit portablen SQL-Abfragen."""
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from flask import current_app
@@ -144,7 +144,7 @@ def dashboard(hours=24):
     from datetime import timedelta
     if hours not in (24, 168, 720):
         raise ValueError('Zeitraum muss 24, 168 oder 720 Stunden betragen.')
-    since = datetime.utcnow() - timedelta(hours=hours)
+    since = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=hours)
     condition = AIUsage.created_at >= since
     totals = db.session.execute(db.select(
         func.count(AIUsage.id).label('requests'),
@@ -170,7 +170,7 @@ def dashboard(hours=24):
     recent = db.session.scalars(db.select(AIUsage).where(condition)
                                 .order_by(AIUsage.created_at.desc(), AIUsage.id.desc()).limit(50)).all()
     return {
-        'hours': hours, 'generated_at': datetime.utcnow().isoformat() + 'Z',
+        'hours': hours, 'generated_at': datetime.now(UTC).replace(tzinfo=None).isoformat() + 'Z',
         'totals': serialized(dict(totals)),
         'features': [serialized(dict(row)) for row in features],
         'trend': [serialized(dict(row)) for row in trend],

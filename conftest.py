@@ -36,9 +36,9 @@ def app(tmp_path, monkeypatch):
     application = create_app()
     application.config.update(TESTING=True)
     with application.app_context():
-        def foreign_keys(connection, _):
+        def foreign_keys(connection, _, proxy):
             connection.execute("PRAGMA foreign_keys=ON")
-        event.listen(db.engine, "connect", foreign_keys)
+        event.listen(db.engine, "checkout", foreign_keys)
         db.create_all()
         yield application
         db.session.remove()

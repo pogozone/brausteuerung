@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 
 
-def german_number(value, unit=None):
+def german_number(value, unit=None, places=None):
     """Formats counts as integers and money/percentages to two decimal places."""
     if value is None:
         return "unbekannt"
@@ -13,7 +13,8 @@ def german_number(value, unit=None):
         return str(value)
     if not number.is_finite():
         return str(value)
-    places = 2 if unit in ("USD", "EUR", "€", "%") else 0
+    if places is None:
+        places = 2 if unit in ("USD", "EUR", "€", "%") else 0
     with localcontext() as context:
         context.prec = max(context.prec, len(number.as_tuple().digits) + 2)
         rounded = number.quantize(

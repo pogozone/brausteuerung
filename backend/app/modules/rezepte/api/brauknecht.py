@@ -141,14 +141,15 @@ def brauknecht():
             )[-8000:]
             if rag_enabled:
                 hits = search(search_context)
-            available = {hit["version_id"]: hit for hit in hits}
-            if any(version_id not in available for version_id in selected_versions):
-                raise ValueError("Die Rezeptauswahl ist veraltet. Treffer bitte aktualisieren.")
-            allowed = {version_id: available[version_id] for version_id in selected_versions}
-            recipe_context = "\n\n".join(
-                f"[Rezept {hit['name']}, Version {hit['version']}, ID {hit['version_id']}]\n{hit['text']}"
-                for hit in allowed.values()
-            )
+            with span("rag.context.build", {"selected": len(selected_versions)}):
+                available = {hit["version_id"]: hit for hit in hits}
+                if any(version_id not in available for version_id in selected_versions):
+                    raise ValueError("Die Rezeptauswahl ist veraltet. Treffer bitte aktualisieren.")
+                allowed = {version_id: available[version_id] for version_id in selected_versions}
+                recipe_context = "\n\n".join(
+                    f"[Rezept {hit['name']}, Version {hit['version']}, ID {hit['version_id']}]\n{hit['text']}"
+                    for hit in allowed.values()
+                )
             transmitted_messages = [
                 *([selected_role(data.get("role_id"))]
                   if operation == "summary" and role_enabled else []),

@@ -2,7 +2,6 @@
 import pytest
 from uuid import uuid4
 from pathlib import Path
-import subprocess
 from backend.database import db
 
 
@@ -92,10 +91,18 @@ def test_editor_rejects_missing_versions(front,monkeypatch,response_factory):
     assert front.test_client().get("/rezepte/develop/load/1/").status_code==422
 
 
-@pytest.mark.known_bug
-@pytest.mark.xfail(strict=True, reason="BUG-F01: Template rezepte/archive.html fehlt")
-def test_archive_page_exists(front):
-    assert front.test_client().get("/rezepte/1/archivieren/").status_code==200
+def test_archive_page_exists(front, http_backend, saved_recipe):
+    web = front.test_client()
+    path = f"/rezepte/{saved_recipe.id}/archivieren/"
+    page = web.get(path)
+    assert page.status_code == 200 and saved_recipe.display_name in page.text
+    assert web.post(path).status_code == 400
+    assert not saved_recipe.archived
+    assert web.post(path, data={"confirm":"yes"}).status_code == 303
+    db.session.refresh(saved_recipe)
+    assert saved_recipe.archived and saved_recipe.versions
+    assert saved_recipe.display_name not in web.get("/rezepte/").text
+    assert web.get("/rezepte/99999/archivieren/").status_code == 404
 
 
 def test_sampling_sliders_load_and_save_independent_profiles(front, http_backend):
@@ -142,6 +149,7 @@ def test_sampling_invalid_value_reports_field_and_entered_value(front, http_back
 
 
 def test_sampling_sliders_update_output_immediately():
+    from nodejs_wheel.executable import call_node
     script_path = (
         Path(__file__).resolve().parents[2]
         / "static"
@@ -174,8 +182,11 @@ range.value = "0.4";
 range.listeners.input();
 if (output.textContent !== "0.4") throw new Error("Live-Anzeige wurde nicht aktualisiert");
 """
-    result = subprocess.run(
-        ["node", "-e", node_script, str(script_path)],
+    result = call_node(
+        "-e", node_script, str(script_path),
+        return_completed_process=True,
+        timeout=20,
+        encoding="utf-8",
         capture_output=True,
         text=True,
     )

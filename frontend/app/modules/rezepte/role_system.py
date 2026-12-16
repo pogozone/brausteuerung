@@ -65,7 +65,7 @@ class RoleSystemView(MethodView):
             roles = response.json()["roles"]
 
         except (requests.RequestException, ValueError, KeyError):
-            return "Die Role-System-API ist nicht verfügbar.", 502
+            return render_template("rezepte/error.html", error="Die Role-System-API ist nicht verfügbar."), 502
 
         if values is None:
             values = {"name": "", "content": ""}

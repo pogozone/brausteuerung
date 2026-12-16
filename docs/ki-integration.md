@@ -43,7 +43,7 @@ Die semantische Suche ergänzt den Prompt um ähnliche Inhalte. Werkzeuge beantw
 
 Gescannte PDFs ohne Textschicht erfordern eine separate Texterkennung. Nach einem Modellwechsel neue Collections verwenden und die Daten erneut indexieren, wenn die Vektoren inkompatibel sind.
 
-Das Brauwasserwerkzeug berücksichtigt Anlagen mit bekannter und ausreichender Wassergrenze. Auch eine 2.000-l-Anlage kann für 80 l als Treffer erscheinen. Eine Mindestfüllmenge lässt sich aus dieser Obergrenze nicht ableiten.
+Im Rezeptchat sind nur die freigegebenen Rezepttreffer und deren Details als Werkzeuge verfügbar. Der Hardwareindex bleibt separat über die administrative Testsuche erreichbar. Das Brauwasserwerkzeug gehört zur Anlagenprüfung und berücksichtigt Anlagen mit bekannter und ausreichender Wassergrenze. Auch eine 2.000-l-Anlage kann für 80 l als Treffer erscheinen. Eine Mindestfüllmenge lässt sich aus dieser Obergrenze nicht ableiten.
 
 ## Daten und Kosten
 

@@ -157,8 +157,6 @@ def test_add_must_preserve_complete_recipe(client,recipe_data):
     assert len(detail["versions"][0]["steps"])==len(recipe_data["steps"])
 
 
-@pytest.mark.known_bug
-@pytest.mark.xfail(strict=True, reason="BUG-R02: delete_recipe fehlt der Parameter recipe_id und archiviert nicht")
 def test_archive_endpoint_must_mark_recipe(client,saved_recipe):
     result=client.post(BASE+f"/delete/{saved_recipe.id}")
     assert result.status_code==200
@@ -177,12 +175,10 @@ def test_new_version_preserves_steps_and_additions(client,saved_recipe,recipe_da
     assert len(client.get(f"{BASE}/{saved_recipe.id}").json["versions"][-1]["steps"])==1
 
 
-@pytest.mark.known_bug
-@pytest.mark.xfail(strict=True, reason="BUG-R02: Handler ist noch ein Platzhalter und archiviert keinen Datensatz")
 def test_archive_handler_changes_state(app,saved_recipe):
-    """Prüft auch den Handlerkörper unabhängig vom fehlerhaften URL-Parameter."""
+    """Prüft auch den Handlerkörper unabhängig vom Routing."""
     from backend.app.modules.rezepte.api.routes import delete_recipe
     with app.test_request_context(f"{BASE}/delete/{saved_recipe.id}",method="POST"):
-        delete_recipe()
+        delete_recipe(saved_recipe.id)
     db.session.expire_all()
     assert db.session.get(Recipe,saved_recipe.id).archived is True

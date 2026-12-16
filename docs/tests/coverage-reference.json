@@ -1,0 +1,574 @@
+{
+  "environment": "Linux x86_64, CPython 3.12.16, pytest 9.2.0",
+  "percent": "93.91%",
+  "files": {
+    "backend/__init__.py": [
+      0,
+      0
+    ],
+    "backend/app/__init__.py": [
+      50,
+      54
+    ],
+    "backend/app/core/ai_config.py": [
+      35,
+      41
+    ],
+    "backend/app/core/ai_http.py": [
+      235,
+      255
+    ],
+    "backend/app/core/ai_logging.py": [
+      99,
+      110
+    ],
+    "backend/app/core/langfuse_tracing.py": [
+      107,
+      115
+    ],
+    "backend/app/core/tracing.py": [
+      234,
+      251
+    ],
+    "backend/app/modules/auswertungen/__init__.py": [
+      0,
+      0
+    ],
+    "backend/app/modules/auswertungen/auto_repair.py": [
+      36,
+      37
+    ],
+    "backend/app/modules/auswertungen/models.py": [
+      96,
+      96
+    ],
+    "backend/app/modules/auswertungen/monitoring.py": [
+      428,
+      461
+    ],
+    "backend/app/modules/auswertungen/recording.py": [
+      166,
+      195
+    ],
+    "backend/app/modules/auswertungen/registry.py": [
+      3,
+      3
+    ],
+    "backend/app/modules/auswertungen/routes.py": [
+      78,
+      78
+    ],
+    "backend/app/modules/auswertungen/service.py": [
+      135,
+      142
+    ],
+    "backend/app/modules/auswertungen/tests/integration/test_langfuse_tracing.py": [
+      70,
+      70
+    ],
+    "backend/app/modules/auswertungen/tests/integration/test_monitoring.py": [
+      218,
+      218
+    ],
+    "backend/app/modules/auswertungen/tests/integration/test_tracing.py": [
+      233,
+      236
+    ],
+    "backend/app/modules/auswertungen/tests/integration/test_transport.py": [
+      18,
+      18
+    ],
+    "backend/app/modules/auswertungen/tests/unit/test_values.py": [
+      23,
+      23
+    ],
+    "backend/app/modules/glossary/__init__.py": [
+      0,
+      0
+    ],
+    "backend/app/modules/glossary/routes.py": [
+      67,
+      67
+    ],
+    "backend/app/modules/hardware/__init__.py": [
+      0,
+      0
+    ],
+    "backend/app/modules/hardware/api/routes.py": [
+      368,
+      384
+    ],
+    "backend/app/modules/hardware/application/component_images.py": [
+      92,
+      100
+    ],
+    "backend/app/modules/hardware/application/research.py": [
+      154,
+      176
+    ],
+    "backend/app/modules/hardware/application/unicode_text.py": [
+      16,
+      16
+    ],
+    "backend/app/modules/hardware/infrastructure/persistence/migrations/brewing_water.py": [
+      13,
+      13
+    ],
+    "backend/app/modules/hardware/infrastructure/persistence/models.py": [
+      79,
+      79
+    ],
+    "backend/app/modules/hardware/statistics.py": [
+      5,
+      5
+    ],
+    "backend/app/modules/hardware/tests/integration/test_api.py": [
+      86,
+      87
+    ],
+    "backend/app/modules/hardware/tests/integration/test_brewing_water.py": [
+      72,
+      72
+    ],
+    "backend/app/modules/hardware/tests/integration/test_document_rendering.py": [
+      11,
+      11
+    ],
+    "backend/app/modules/hardware/tests/unit/test_provider_io.py": [
+      64,
+      64
+    ],
+    "backend/app/modules/hardware/tests/unit/test_validation.py": [
+      58,
+      58
+    ],
+    "backend/app/modules/rezepte/__init__.py": [
+      0,
+      0
+    ],
+    "backend/app/modules/rezepte/api/brauknecht.py": [
+      198,
+      222
+    ],
+    "backend/app/modules/rezepte/api/chat_archive.py": [
+      135,
+      156
+    ],
+    "backend/app/modules/rezepte/api/chat_list.py": [
+      46,
+      52
+    ],
+    "backend/app/modules/rezepte/api/rag.py": [
+      43,
+      43
+    ],
+    "backend/app/modules/rezepte/api/recipe_conversion.py": [
+      60,
+      68
+    ],
+    "backend/app/modules/rezepte/api/recipe_versions.py": [
+      8,
+      8
+    ],
+    "backend/app/modules/rezepte/api/role_system.py": [
+      91,
+      99
+    ],
+    "backend/app/modules/rezepte/api/routes.py": [
+      133,
+      143
+    ],
+    "backend/app/modules/rezepte/api/sampling.py": [
+      15,
+      15
+    ],
+    "backend/app/modules/rezepte/api/system_messages.py": [
+      144,
+      154
+    ],
+    "backend/app/modules/rezepte/application/adaptation.py": [
+      94,
+      103
+    ],
+    "backend/app/modules/rezepte/application/adaptation_service.py": [
+      130,
+      149
+    ],
+    "backend/app/modules/rezepte/application/boil_timing.py": [
+      85,
+      90
+    ],
+    "backend/app/modules/rezepte/application/brauknecht_client.py": [
+      27,
+      32
+    ],
+    "backend/app/modules/rezepte/application/brauknecht_controller.py": [
+      141,
+      151
+    ],
+    "backend/app/modules/rezepte/application/context_usage.py": [
+      25,
+      25
+    ],
+    "backend/app/modules/rezepte/application/rag.py": [
+      218,
+      260
+    ],
+    "backend/app/modules/rezepte/application/recipe_conversion.py": [
+      141,
+      148
+    ],
+    "backend/app/modules/rezepte/application/recipe_draft.py": [
+      116,
+      126
+    ],
+    "backend/app/modules/rezepte/application/recipe_version_service.py": [
+      58,
+      64
+    ],
+    "backend/app/modules/rezepte/application/rezept_service.py": [
+      158,
+      175
+    ],
+    "backend/app/modules/rezepte/application/sampling.py": [
+      79,
+      81
+    ],
+    "backend/app/modules/rezepte/application/style_catalog.py": [
+      56,
+      59
+    ],
+    "backend/app/modules/rezepte/application/tool_dispatcher.py": [
+      44,
+      52
+    ],
+    "backend/app/modules/rezepte/application/tools/brewing_water.py": [
+      56,
+      62
+    ],
+    "backend/app/modules/rezepte/application/tools/recipe_tools.py": [
+      80,
+      84
+    ],
+    "backend/app/modules/rezepte/application/tools/recipe_validation.py": [
+      213,
+      216
+    ],
+    "backend/app/modules/rezepte/infrastructure/persistence/adaptation_model.py": [
+      17,
+      17
+    ],
+    "backend/app/modules/rezepte/infrastructure/persistence/migrations/draft_storage.py": [
+      3,
+      3
+    ],
+    "backend/app/modules/rezepte/infrastructure/persistence/migrations/optimization.py": [
+      3,
+      3
+    ],
+    "backend/app/modules/rezepte/infrastructure/persistence/models.py": [
+      131,
+      131
+    ],
+    "backend/app/modules/rezepte/statistics.py": [
+      5,
+      5
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_adaptation_stage_three_api.py": [
+      75,
+      75
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_ai_api.py": [
+      35,
+      35
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_api.py": [
+      129,
+      129
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_chat_water_prompt.py": [
+      24,
+      24
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_conversion_stage_two.py": [
+      69,
+      69
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_hardware_rag.py": [
+      52,
+      52
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_recipe_steps.py": [
+      14,
+      14
+    ],
+    "backend/app/modules/rezepte/tests/integration/test_stage_one_chat.py": [
+      75,
+      75
+    ],
+    "backend/app/modules/rezepte/tests/unit/test_adaptation_stage_three.py": [
+      35,
+      35
+    ],
+    "backend/app/modules/rezepte/tests/unit/test_ai_flow.py": [
+      115,
+      115
+    ],
+    "backend/app/modules/rezepte/tests/unit/test_edit_fields.py": [
+      17,
+      17
+    ],
+    "backend/app/modules/rezepte/tests/unit/test_stage_one.py": [
+      46,
+      47
+    ],
+    "backend/app/modules/rezepte/tests/unit/test_style_catalog.py": [
+      31,
+      31
+    ],
+    "backend/create_tables.py": [
+      58,
+      68
+    ],
+    "backend/create_tables_hardware.py": [
+      15,
+      19
+    ],
+    "backend/create_tables_hardware_uploads.py": [
+      15,
+      19
+    ],
+    "backend/database.py": [
+      2,
+      2
+    ],
+    "backend/index_recipes.py": [
+      73,
+      78
+    ],
+    "backend/init_chat_archive.py": [
+      12,
+      14
+    ],
+    "backend/init_db.py": [
+      16,
+      18
+    ],
+    "backend/init_role_system.py": [
+      13,
+      15
+    ],
+    "backend/normalize_hardware_unicode.py": [
+      57,
+      82
+    ],
+    "backend/repair_ai_usage.py": [
+      106,
+      123
+    ],
+    "backend/update_ai_dashboard.py": [
+      22,
+      27
+    ],
+    "backend/update_ai_monitoring.py": [
+      22,
+      29
+    ],
+    "backend/update_ai_tracing.py": [
+      24,
+      31
+    ],
+    "backend/update_auswertungen.py": [
+      13,
+      15
+    ],
+    "backend/update_chat_archive.py": [
+      26,
+      32
+    ],
+    "frontend/__init__.py": [
+      0,
+      0
+    ],
+    "frontend/app/__init__.py": [
+      42,
+      44
+    ],
+    "frontend/app/config.py": [
+      3,
+      3
+    ],
+    "frontend/app/formatting.py": [
+      38,
+      38
+    ],
+    "frontend/app/modules/__init__.py": [
+      0,
+      0
+    ],
+    "frontend/app/modules/auswertungen/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/auswertungen/routes.py": [
+      120,
+      132
+    ],
+    "frontend/app/modules/auswertungen/tests/integration/test_monitoring.py": [
+      44,
+      44
+    ],
+    "frontend/app/modules/auswertungen/tests/integration/test_pages.py": [
+      42,
+      42
+    ],
+    "frontend/app/modules/belegungsplanung/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/belegungsplanung/routes.py": [
+      5,
+      5
+    ],
+    "frontend/app/modules/benutzer/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/benutzer/routes.py": [
+      5,
+      5
+    ],
+    "frontend/app/modules/glossary/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/glossary/routes.py": [
+      19,
+      19
+    ],
+    "frontend/app/modules/hardware/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/hardware/api/client.py": [
+      10,
+      13
+    ],
+    "frontend/app/modules/hardware/routes.py": [
+      85,
+      89
+    ],
+    "frontend/app/modules/hardware/tests/integration/test_pages.py": [
+      39,
+      39
+    ],
+    "frontend/app/modules/lagerhaltung/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/lagerhaltung/routes.py": [
+      5,
+      5
+    ],
+    "frontend/app/modules/protokolle/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/protokolle/routes.py": [
+      5,
+      5
+    ],
+    "frontend/app/modules/rezepte/__init__.py": [
+      30,
+      30
+    ],
+    "frontend/app/modules/rezepte/brauknecht.py": [
+      69,
+      71
+    ],
+    "frontend/app/modules/rezepte/chat_comparison.py": [
+      5,
+      5
+    ],
+    "frontend/app/modules/rezepte/chat_list.py": [
+      41,
+      41
+    ],
+    "frontend/app/modules/rezepte/rag.py": [
+      30,
+      30
+    ],
+    "frontend/app/modules/rezepte/recipe_conversion.py": [
+      30,
+      34
+    ],
+    "frontend/app/modules/rezepte/recipe_edit.py": [
+      77,
+      82
+    ],
+    "frontend/app/modules/rezepte/recipe_version.py": [
+      19,
+      19
+    ],
+    "frontend/app/modules/rezepte/recipe_versions.py": [
+      23,
+      25
+    ],
+    "frontend/app/modules/rezepte/role_system.py": [
+      41,
+      44
+    ],
+    "frontend/app/modules/rezepte/routes.py": [
+      146,
+      161
+    ],
+    "frontend/app/modules/rezepte/sampling.py": [
+      57,
+      57
+    ],
+    "frontend/app/modules/rezepte/system_messages.py": [
+      40,
+      40
+    ],
+    "frontend/app/modules/rezepte/tests/integration/test_adaptation_stage_three_front.py": [
+      25,
+      25
+    ],
+    "frontend/app/modules/rezepte/tests/integration/test_chat_proxies.py": [
+      41,
+      41
+    ],
+    "frontend/app/modules/rezepte/tests/integration/test_hop_timing.py": [
+      135,
+      135
+    ],
+    "frontend/app/modules/rezepte/tests/integration/test_pages.py": [
+      119,
+      119
+    ],
+    "frontend/app/modules/rezepte/tests/integration/test_recipe_drafts.py": [
+      122,
+      122
+    ],
+    "frontend/app/modules/rezepte/tests/unit/test_recipe_edit.py": [
+      7,
+      7
+    ],
+    "frontend/app/modules/steuerung/__init__.py": [
+      3,
+      3
+    ],
+    "frontend/app/modules/steuerung/routes.py": [
+      5,
+      5
+    ],
+    "frontend/app/monitoring_session.py": [
+      22,
+      22
+    ],
+    "frontend/app/navigation.py": [
+      85,
+      85
+    ]
+  }
+}

@@ -1,6 +1,7 @@
 """Prüft die YAML-Navigation in tatsächlich gerenderten Flask-Seiten."""
 import os
 import unittest
+import requests
 from unittest.mock import patch
 
 os.environ.setdefault('BACKEND_API_URL', 'http://127.0.0.1:9999/api/v1')
@@ -40,7 +41,8 @@ class NavigationTest(unittest.TestCase):
                 for level in ('Hauptnavigation', 'Modulnavigation', 'Featurenavigation'):
                     self.assertEqual(text.count(f'aria-label="{level}"'), 1)
 
-    def test_backend_failures_keep_page_navigation_and_status(self):
+    @patch("requests.get", side_effect=requests.ConnectionError())
+    def test_backend_failures_keep_page_navigation_and_status(self, mocked_get):
         with self.app.test_client() as client:
             for path in ('/rezepte/', '/rezepte/admin/role-system/'):
                 with self.subTest(path=path):

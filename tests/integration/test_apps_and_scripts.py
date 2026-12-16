@@ -14,7 +14,7 @@ def test_backend_root(client):
     assert client.get("/").json["api"]=="/api/v1"
 
 
-@pytest.mark.parametrize("name", ["create_tables","create_tables_hardware","create_tables_hardware_uploads", "init_chat_archive", "init_role_system", "update_auswertungen", "update_chat_archive"])
+@pytest.mark.parametrize("name", ["create_tables","create_tables_hardware","create_tables_hardware_uploads", "init_chat_archive", "init_role_system", "update_auswertungen", "update_chat_archive", "update_ai_monitoring", "update_ai_tracing", "update_ai_dashboard"])
 def test_initialization_preserves_data(app,monkeypatch,name):
     module=importlib.import_module("backend."+name)
     monkeypatch.setattr(module,"create_app",lambda:app)
@@ -41,6 +41,6 @@ def test_repair_script_entrypoint_uses_temporary_database(app,monkeypatch,capsys
     monkeypatch.setattr(repair_ai_usage,"load_dotenv",lambda *args,**kwargs:False)
     monkeypatch.setattr("sys.argv",["repair_ai_usage"])
     repair_ai_usage.main()
-    assert "Keine neuen Modellanfragen" in capsys.readouterr().out
+    assert "Verbrauch geprüft: 0; ergänzt: 0." in capsys.readouterr().out
     monkeypatch.setattr("sys.argv",["repair_ai_usage","--limit","0"])
     with pytest.raises(SystemExit):repair_ai_usage.main()
