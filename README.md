@@ -1,47 +1,33 @@
 # Brausteuerung
 
-## Brauwassergrenze und Chat-Tools
+**KI-gestützte Rezeptentwicklung und Anlagenverwaltung für kleine Brauereien**  
+Prototyp in Entwicklung · Stand 16. Dezember 2026
 
-Im Anlagenprofil kann `max_brewing_water_l` als maximale Summe aus Hauptguss
-und Nachguss hinterlegt werden. Bestehende Anlagen behalten ohne Eintrag `NULL`;
-ihre Eignung ist anhand dieser Grenze nicht prüfbar. Die Rezeptanpassung weist
-auf fehlende Grenzen hin und lehnt eine Überschreitung ab. Maische- und
-Kochvolumen bleiben eigenständige Prüfungen.
+Wie lässt sich ein erprobtes Bier auf einer kleineren Anlage brauen? Brausteuerung verbindet einen Rezeptassistenten mit versionierten Rezepten und technischen Anlagenprofilen. Der Assistent „Brauknecht“ hilft beim Entwurf. Die Anwendung prüft die Struktur des Rezepts und berechnet die Mengen für die Zielanlage.
 
-Im Rezept-Chat lässt sich jedes Tool über Checkboxen auswählen. Das
-Brauwasser-Tool erwartet Hauptguss und Nachguss als eindeutige Literangaben und
-liefert ausschließlich Anlagen mit hinterlegter, nicht überschrittener Grenze.
-Für allgemeine Hardwarefragen bleibt der Bestandskontext verfügbar.
+## Vom Gespräch zur Rezeptversion
 
-Die Bedingung `Hauptguss + Nachguss <= max_brewing_water_l` ist ausschließlich
-eine obere Grenze: Eine Anlage mit 2.000 l wird für 80 l Brauwasser dadurch
-**nicht ausgeschlossen**. Dafür wäre zusätzlich eine minimale Sudgröße oder
-ein zulässiger Betriebsbereich nötig.
+1. **Entwerfen.** Im Chat einen Bierstil und die gewünschten Aromen beschreiben. Bei Bedarf vorhandene Rezepte oder Anlagendaten über die semantische Suche einbeziehen.
+2. **Prüfen.** Den Gesprächsstand in ein strukturiertes Rezept umwandeln. Im JSON-Editor Hauptguss, Nachguss, Zutaten, Zugaben und Rastzeiten kontrollieren.
+3. **Anpassen.** Eine gespeicherte Version und ein Anlagenprofil auswählen. Mengen und Warnungen in der Vorschau prüfen und das Ergebnis als eigene Version speichern.
+4. **Nachvollziehen.** In den Auswertungen KI-Aufrufe, Verbrauch, Kosten und Laufzeiten untersuchen. Die verfügbaren Messwerte hängen vom Anbieter ab.
 
-Projektgerüst für eine modulare Brauereiverwaltung.
+### Beispiel aus der Braupraxis
 
-- Backend: Python/Flask, REST-API und JSON.
-- Frontend: separate Flask-Anwendung mit Jinja, HTML, CSS und JavaScript.
-- Jedes Modul kapselt Fachlogik, Datenzugriffe und REST-Schnittstellen; die Oberfläche besitzt einen eigenen Blueprint je Modul.
-- Gemeinsame Templates: frontend/app/templates/. Moduleigene Templates: frontend/app/modules/<modul>/templates/<modul>/.
-- Jedes Verzeichnis enthält eine kurze README.
+Ein Rezept verwendet 50 l Hauptguss und 30 l Nachguss. Bei 30 l verfügbarem Brauwasser beträgt der Faktor 30 / 80 = 0,375. Aus 8 kg Malz werden 3 kg. Das ursprüngliche Gussverhältnis ergibt **18,75 l Hauptguss und 11,25 l Nachguss**. Wer auf der kleinen Anlage mit 20 l und 10 l arbeitet, muss die Aufteilung gesondert prüfen.
 
-Das Frontend kann die sieben Modulstartseiten rendern. Backend, fachliche Funktionen, Datenbanken und Deployment sind noch nicht implementiert. Startanleitung: docs/entwicklung.md.
+Die Berechnung erhält Zielwerte wie Stammwürze und Bittere. Ob die Anlage sie erreicht, hängt unter anderem von Ausbeute und Hopfenausnutzung ab. Die direkte Gerätesteuerung ist [geplant](docs/roadmap.md).
 
-## KI-Provider
+## Lokal ausprobieren
 
-Alle Providerzugänge stehen in der `.env` der Projektwurzel. Die vollständige Liste steht in `.env.example`; die benötigten Zeilen daraus in die bestehende `.env` übernehmen und Schlüssel und Modellnamen ergänzen. Es werden nur die für die gewählten Provider und Aufrufarten benötigten URLs und Schlüssel geprüft. Die Anwendung liest sie ausschließlich in `backend/app/core/ai_config.py`; sämtliche KI-Anfragen (Chat, Hardware, Bilder, Embeddings und Verbrauchsnachfragen) verwenden `backend/app/core/ai_http.py`. Hardware-Quellen und die Qdrant-Datenbank sind keine KI-Provider.
+Für einen ersten Rundgang genügen Python und eine lokale SQLite-Datenbank. Die [Installationsanleitung](docs/installation.md) beschreibt die Einrichtung unter Windows und Linux sowie den optionalen Betrieb mit KI und Qdrant.
 
-## Rezeptsuche (RAG)
+Nach vollständiger Konfiguration startet `python start_app.py` die Dienste. Die Oberfläche läuft auf [Port 5000](http://127.0.0.1:5000/), das Backend auf [Port 5001](http://127.0.0.1:5001/).
 
-In der Projektwurzel RAG mit einem Befehl starten:
+## Technik und Dokumentation
 
-```powershell
-py.exe .\start_rag.py
-```
+Zwei Flask-Anwendungen verbinden eine Jinja- und JavaScript-Oberfläche mit einer REST-API. SQLAlchemy verwaltet die Fachdaten. Qdrant liefert ähnliche Dokumente für die KI. Für die Ablaufverfolgung steht optional Langfuse zur Verfügung.
 
-Das Skript startet Qdrant über Docker Compose, legt fehlende SQL-Tabellen an, indexiert vorhandene Rezeptversionen und Brauanlagen und übernimmt anschließend neue Änderungen. Es bleibt dafür geöffnet; mit Strg+C beenden. Beim nächsten Start macht es automatisch weiter. Docker Desktop muss installiert und gestartet sein. Die bestehende `.env` benötigt `SQLALCHEMY_DATABASE_URI` und `OPEN_ROUTER_API_KEY`. Backend und Frontend werden weiterhin wie bisher gestartet.
-
-Im Adminreiter „Rezeptsuche (RAG)“ sind Indexstand und Testsuche für Rezepte und Hardware sichtbar. Neben Rezepten werden Brauanlagen, Equipment-Profile, Komponenten und extrahierbarer PDF-Text in einem separaten Hardwareindex verwendet; gescannte PDFs und Bilder werden nicht per OCR ausgewertet. Im Chat lässt sich die Suche je Anfrage ausschalten. Die Nachrichten, mit denen Rezept- und Hardwaretreffer an die KI gehen, sind unter „Systemnachrichten“ getrennt konfigurierbar.
-
-Optional: `QDRANT_URL` (Standard `http://localhost:6333`), `RAG_COLLECTION` (Standard `recipe_versions`) und `HARDWARE_RAG_COLLECTION` (Standard `hardware_assets`). Für RAG muss `EMBEDDING_MODEL` gesetzt sein; Standardwert ist `openai/text-embedding-3-small`. Der Schlüssel braucht Zugriff auf das gewählte Embeddingmodell. Ein geändertes Embeddingmodell kann neue Collections und eine erneute Indexierung erfordern.
+- [Architektur und Datenfluss](docs/architektur.md) · [Datenmodell](docs/datenmodell.md) · [API](docs/api/README.md)
+- [KI, Werkzeuge und Rezeptsuche](docs/ki-integration.md) · [Architekturentscheidungen](docs/decisions/README.md)
+- [Entwicklung](docs/entwicklung.md) · [Tests](docs/tests/README.md) · [Änderungen](CHANGELOG.md)

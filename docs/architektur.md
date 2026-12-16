@@ -1,9 +1,28 @@
 # Architektur
 
-Ein Flask-Backend stellt die REST-API unter /api/v1 bereit. Datenaustausch erfolgt in JSON, auch zwischen Backend-Modulen. Jedes Backend-Modul besitzt seine eigene Datenhaltung.
+Die Weboberfläche und die fachliche API laufen in getrennten Python-Prozessen. Ein dritter Prozess aktualisiert die Suchindizes. Die Fachmodule im Backend teilen sich die SQLAlchemy-Instanz aus `backend/database.py`.
 
-Eine getrennte Flask-Weboberfläche rendert HTML mit Jinja. Ihre moduleigenen Blueprints registrieren templates/ und static/ relativ zum jeweiligen Modul. Gemeinsame Vorlagen liegen in frontend/app/templates/.
+```mermaid
+flowchart TD
+    Browser -->|HTML und Formulare| UI["Flask-Frontend · 5000"]
+    UI -->|HTTP| API["Flask-Backend · 5001"]
+    API --> SQL[("SQL-Datenbank")]
+    API -->|Ähnlichkeitssuche| Q[("Qdrant · 6333")]
+    API -->|Chat und Werkzeuge| AI["KI-Dienste"]
+    Worker["RAG-Indexer"] -->|Indexaufträge| SQL
+    Worker -->|Embeddings anfordern| AI
+    Worker -->|Vektoren schreiben| Q
+```
 
-Frontend-Seitenrouten liefern HTML; die fachliche Backend-API liefert JSON. Frontend-Code greift ausschließlich über REST auf fachliche Daten zu. Browser-JavaScript kann ergänzend die REST-API verwenden. Hardwaretreiber verwenden die erforderlichen Geräteprotokolle.
+## Verantwortlichkeiten
 
-Die Steuerung führt Braupläne unabhängig von Webanfragen aus. Backend-Fachfunktionen, API-Clients, Datenhaltung und Steuerungsruntime sind im Gerüst noch Platzhalter.
+| Einstieg | Aufgabe |
+| --- | --- |
+| `frontend/app/__init__.py` | Registriert Blueprints, Formatierungsfilter und die Monitoring-Sitzung. |
+| `backend/app/__init__.py` | Initialisiert Datenbank und API-Blueprints für Rezepte, Hardware, Glossar und Auswertungen. |
+| `backend/app/modules/rezepte/application/` | Koordiniert Chat, Konvertierung, Suche und Anpassung. |
+| `backend/app/modules/hardware/` | Verwaltet Anlagen, Profile, Komponenten, Bilder und Dokumente. |
+| `backend/app/core/` | Bündelt Providerkonfiguration, HTTP-Aufrufe, Logging und Tracing. |
+| `start_rag.py` | Startet Qdrant und die laufende Indexierung. |
+
+Eine wichtige Kopplung liegt in der Rezeptsuche. Sie liest Hardwaremodelle direkt aus der gemeinsamen Persistenz. Änderungen am Anlagenprofil können daher auch die Suche betreffen. Die [Modulkommunikation](modulkommunikation.md) beschreibt die Übergänge im Detail.

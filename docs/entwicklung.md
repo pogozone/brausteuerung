@@ -1,13 +1,19 @@
-# Entwicklung
+# Entwicklung und Demodurchlauf
 
-## Frontend-Vorschau
+Die [Installation](installation.md) beschreibt den Einzelstart der Flask-Prozesse und den Gesamtstart mit Qdrant. Für die folgenden Prüfungen eine separate Demo-Datenbank verwenden.
 
-```sh
-cd frontend
-python3 -m venv .venv
-. .venv/bin/activate
-pip install -e .
-flask --app app:create_app run --port 5000
-```
+## Die Anpassung reproduzierbar prüfen
 
-Die Modulstartseiten sind als Jinja-Gerüst verfügbar. Fachliche Funktionen und REST-Aufrufe sind noch nicht implementiert. Backend und Compose-Konfiguration sind weiterhin Platzhalter.
+1. In der Hardwareverwaltung eine Testanlage mit 30 l maximalem Brauwasser, 35 l Maischevolumen und 40 l Kochvolumen anlegen.
+2. Eine Rezeptversion mit 50 l Hauptguss, 30 l Nachguss, 8 kg Pilsner Malz und einem vollständigen Maischeplan vorbereiten. Bei einem KI-Entwurf diese Angaben nach der Umwandlung im Editor kontrollieren.
+3. In der Anpassung diese Version und die Testanlage auswählen. Die Vorschau ohne kleinere Wasservorgabe berechnen. Erwartet werden Faktor 0,375, 18,75 l Hauptguss, 11,25 l Nachguss und 3 kg Pilsner Malz.
+4. Eine Vorgabe von 31 l muss an der 30-l-Grenze scheitern. Die [API](api/README.md) erlaubt dieselbe Prüfung unabhängig von der Oberfläche.
+5. Die gültige Vorschau erneut berechnen, als Version speichern und beide Versionen vergleichen. Die Ausgangsversion soll ihre ursprünglichen Mengen behalten.
+
+## Den Beitrag der KI zeigen
+
+Mit vorhandenen, indexierten Rezepten dieselbe Anfrage einmal mit und einmal ohne Rezeptsuche stellen. Beispielsweise „Entwirf ein trockenes IPA mit Hüll Melon und nenne verwendete Vorlagen.“ Die ausgewählten Quellen und die übernommenen Mengen prüfen. Im Anschluss die Aufrufe in den Auswertungen vergleichen. Unterschiede im Antworttext allein belegen keinen Abruf aus dem Index.
+
+## Änderungen absichern
+
+Bei Änderungen an Mengen die [Berechnungsregeln](modulkommunikation.md) prüfen. Für neue Fehlerfälle zuerst einen Test mit konkreter Eingabe und erwartetem Ergebnis ergänzen. Anschließend den [Gesamtlauf](tests/README.md) ausführen. `pack_context.py` dient dem Quelltextexport. Die exportierten Dateien ersetzen keine Sicherung der Datenbank oder der lokalen Konfiguration.
